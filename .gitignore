@@ -1,7 +1,8 @@
 # ===== Bo plan va ghi chu rieng cua M1 (KHONG commit) =====
 /CLAUDE.md
 /CLAUDE.local.md
-/docs/
+/docs/*
+!/docs/DECISIONS.md
 /.claude/settings.local.json
 
 # ===== Secrets va cau hinh cuc bo =====
