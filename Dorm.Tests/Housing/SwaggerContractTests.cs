@@ -1,0 +1,40 @@
+using System.Text.Json;
+using Dorm.Tests.Support;
+using FluentAssertions;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
+
+namespace Dorm.Tests.Housing;
+
+/// <summary>Khong can DB: chi doc swagger.json de dam bao du 25 route M1.</summary>
+public class SwaggerContractTests
+{
+    [Fact]
+    public async Task Swagger_lists_all_25_m1_routes()
+    {
+        await using var factory = TestHost.Create(new Dictionary<string, string?>
+        {
+                ["ConnectionStrings:Default"] = "Host=localhost;Database=swagger_only",
+                ["Jwt:Key"] = TestHost.RandomJwtKey(),
+            });
+
+        var json = await factory.CreateClient().GetStringAsync("/swagger/v1/swagger.json");
+        using var doc = JsonDocument.Parse(json);
+
+        var operations = doc.RootElement.GetProperty("paths").EnumerateObject()
+            .SelectMany(p => p.Value.EnumerateObject().Select(m => $"{m.Name.ToUpperInvariant()} {p.Name}"))
+            .ToList();
+
+        operations.Should().BeEquivalentTo(new[]
+        {
+            "POST /api/auth/register", "POST /api/auth/login",
+            "GET /api/buildings", "GET /api/buildings/{id}", "POST /api/buildings", "PUT /api/buildings/{id}", "DELETE /api/buildings/{id}",
+            "GET /api/rooms", "GET /api/rooms/{id}", "POST /api/rooms", "PUT /api/rooms/{id}", "DELETE /api/rooms/{id}",
+            "GET /api/rooms/{roomId}/beds", "POST /api/rooms/{roomId}/beds", "PUT /api/beds/{id}", "DELETE /api/beds/{id}",
+            "GET /api/residents", "GET /api/residents/{id}", "PUT /api/residents/{id}",
+            "POST /api/residents/{id}/approve", "POST /api/residents/{id}/reject",
+            "GET /api/contracts", "GET /api/contracts/{id}", "POST /api/contracts", "POST /api/contracts/{id}/terminate",
+        });
+    }
+}
