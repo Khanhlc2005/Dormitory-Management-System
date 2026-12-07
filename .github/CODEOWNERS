@@ -1,0 +1,20 @@
+# TODO: thay placeholder bang GitHub handle that cua dong doi.
+*                              @Khanhlc2005
+/Dorm.Api/Modules/Access/      @Khanhlc2005
+/Dorm.Api/Modules/Housing/     @Khanhlc2005
+/Dorm.Application/Modules/Access/   @Khanhlc2005
+/Dorm.Application/Modules/Housing/  @Khanhlc2005
+/Dorm.Infrastructure/Modules/Access/   @Khanhlc2005
+/Dorm.Infrastructure/Modules/Housing/  @Khanhlc2005
+/Dorm.Tests/Housing/           @Khanhlc2005
+/dorm-web/src/features/housing/  @Khanhlc2005
+/Dorm.Api/Modules/Billing/     @M2-HANDLE
+/Dorm.Application/Modules/Billing/  @M2-HANDLE
+/Dorm.Infrastructure/Modules/Billing/  @M2-HANDLE
+/dorm-web/src/features/billing/  @M2-HANDLE
+/Dorm.Api/Modules/Service/     @M3-HANDLE
+/Dorm.Application/Modules/Service/  @M3-HANDLE
+/Dorm.Infrastructure/Modules/Service/  @M3-HANDLE
+/Dorm.Api/Shared/              @M3-HANDLE
+/Dorm.Application/Shared/      @M3-HANDLE
+/dorm-web/src/features/service/  @M3-HANDLE

@@ -1,22 +1,66 @@
-# Build / IDE
+# ===== Bo plan va ghi chu rieng cua M1 (KHONG commit) =====
+/CLAUDE.md
+/CLAUDE.local.md
+/docs/*
+!/docs/DECISIONS.md
+/.claude/settings.local.json
+
+# ===== Secrets va cau hinh cuc bo =====
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+appsettings.Local.json
+secrets.json
+*.pubxml
+*.pubxml.user
+*.PublishSettings
+*.pem
+*.pfx
+*.key
+*.p12
+postman/*.local.json
+postman/*.secret.json
+
+# ===== .NET =====
+[Bb]in/
+[Oo]bj/
+publish/
+artifacts/
 .vs/
-bin/
-obj/
 *.user
 *.suo
 *.slnx
+*.userprefs
+*.DotSettings.user
 TestResults/
+coverage/
+*.trx
+*.coverage
+*.coveragexml
+.nuget/
+*.nupkg
+
+# ===== Node / Vite =====
 node_modules/
 dist/
+.vite/
+.cache/
+*.tsbuildinfo
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
 
-# Secrets
-.env
-*.pubxml
-appsettings.*.local.json
+# ===== Docker / DB local =====
+pgdata/
+postgres-data/
+*.sqlite
+*.db
 
-# Private planning files (khong commit)
-CLAUDE.md
-CLAUDE.local.md
-docs/plan/
-docs/reference/
-docs/DEFENSE-NOTES.md
+# ===== IDE / OS =====
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+.DS_Store
+Thumbs.db
