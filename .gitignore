@@ -1,0 +1,22 @@
+# Build / IDE
+.vs/
+bin/
+obj/
+*.user
+*.suo
+*.slnx
+TestResults/
+node_modules/
+dist/
+
+# Secrets
+.env
+*.pubxml
+appsettings.*.local.json
+
+# Private planning files (khong commit)
+CLAUDE.md
+CLAUDE.local.md
+docs/plan/
+docs/reference/
+docs/DEFENSE-NOTES.md
