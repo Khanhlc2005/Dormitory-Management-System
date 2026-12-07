@@ -59,6 +59,26 @@ public class AuthLoginTests(PostgresFixture pg) : IClassFixture<PostgresFixture>
     }
 
     [DockerFact]
+    public async Task Role_in_token_is_enforced_by_authorize_attributes()
+    {
+        await using var factory = CreateFactory();
+        var client = factory.CreateClient();
+
+        async Task<HttpStatusCode> GetBuildingsAs(string email)
+        {
+            var login = await client.PostAsJsonAsync("/api/auth/login", new LoginRequest(email, DemoPassword));
+            var token = (await login.Content.ReadFromJsonAsync<LoginResponse>())!.Token;
+            var request = new HttpRequestMessage(HttpMethod.Get, "/api/buildings");
+            request.Headers.Authorization = new("Bearer", token);
+            return (await client.SendAsync(request)).StatusCode;
+        }
+
+        // 501 = da qua phan quyen (route con la stub).
+        (await GetBuildingsAs("admin@dorm.test")).Should().Be(HttpStatusCode.NotImplemented);
+        (await GetBuildingsAs("resident@dorm.test")).Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [DockerFact]
     public async Task Protected_route_without_token_returns_401()
     {
         await using var factory = CreateFactory();

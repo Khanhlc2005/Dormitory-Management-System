@@ -36,11 +36,11 @@ public class AuthService(UserManager<AppUser> users, AppDbContext db, IOptions<J
         var expires = DateTime.UtcNow.AddMinutes(_jwt.ExpiryMinutes);
         var claims = new List<Claim>
         {
+            // Ten claim ngan, khop NameClaimType/RoleClaimType trong Program.cs (MapInboundClaims = false).
             new(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
-            new(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new(JwtRegisteredClaimNames.Email, user.Email ?? string.Empty),
-            new(ClaimTypes.Name, user.FullName),
-            new(ClaimTypes.Role, role),
+            new("name", user.FullName),
+            new("role", role),
         };
         var creds = new SigningCredentials(
             new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwt.Key)), SecurityAlgorithms.HmacSha256);
