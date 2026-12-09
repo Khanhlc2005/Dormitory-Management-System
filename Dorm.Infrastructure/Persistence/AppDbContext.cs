@@ -1,5 +1,7 @@
 using Dorm.Infrastructure.Common;
 using Dorm.Infrastructure.Modules.Access;
+using Dorm.Infrastructure.Modules.Audit.Entities;
+using Dorm.Infrastructure.Modules.Billing.Entities;
 using Dorm.Infrastructure.Modules.Housing.Entities;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -14,6 +16,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Bed> Beds => Set<Bed>();
     public DbSet<Resident> Residents => Set<Resident>();
     public DbSet<Contract> Contracts => Set<Contract>();
+
+    // Billing (M2)
+    public DbSet<Tariff> Tariffs => Set<Tariff>();
+
+    // Audit (dung chung)
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

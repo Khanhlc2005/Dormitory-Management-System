@@ -19,6 +19,12 @@
 | D-14 | Test cần Docker dùng `[DockerFact]`: bỏ qua trên máy không có Docker, luôn chạy khi `CI=true` | Máy local chưa cài Docker; CI Ubuntu có sẵn | 2026-12-07 | Phase 1 | — |
 | D-15 | CI quét secret bằng gitleaks 8.30.1 (`secrets.yml`), không bỏ qua `.md` | Bắt secret lỡ commit của cả nhóm | 2026-12-07 | Phase 1 | M1 chốt |
 | D-16 | JWT dùng claim ngắn `sub`, `email`, `name`, `role`; đọc user id bằng `User.FindFirst("sub")` | Khớp `MapInboundClaims = false`; claim URI dài làm mọi role bị 403 | 2026-12-07 | Phase 1 | Báo M2, M3 |
+| D-17 | M2 làm theo từng use case, thứ tự UC08 → UC14; mỗi UC xong mới sang UC tiếp | Dễ kiểm soát, dễ review | 2026-12-08 | M2 Billing | M2 chốt |
+| D-18 | Nhánh của M2 cho UC08: `nguyentien/Tariff` | M2 chọn tên | 2026-12-08 | M2 Billing | M2 chốt; quy ước kế hoạch là `feat/<module>-<mô-tả>`, cần nhóm xác nhận |
+| D-19 | Mỗi `UtilityType` chỉ có 1 tariff hiện hành: unique filtered index `ux_tariff_current_per_type` (`EffectiveTo IS NULL`); tạo tariff mới tự đóng tariff cũ (`EffectiveTo = EffectiveFrom mới − 1`) trong 1 lần SaveChanges | BR-17; chặn cả 2 request tạo cùng lúc | 2026-12-08 | UC08, BR-17 | M2 chốt |
+| D-20 | BR-18 (tariff đã dùng không sửa đơn giá): tạm trả "chưa dùng", đánh dấu `TODO(UC09)`; nối với `UtilityReading.TariffId` khi làm UC09 | Bảng UtilityReading chưa có | 2026-12-08 | UC08, BR-18 | M2 chốt |
+| D-21 | Thêm 4 route tariff vào `SwaggerContractTests` (file của M1) | Test đang kiểm đúng danh sách route; thêm route mới làm test fail | 2026-12-08 | UC08 | M2 chốt; chờ M1 duyệt trong PR |
+| D-22 | Mọi quyết định của M2 đã được M2 đồng ý đều ghi vào file này | Có một chỗ tra cứu chung cho nhóm và cho báo cáo | 2026-12-09 | M2 | M2 chốt |
 
 ## Cả nhóm cần biết (sau Phase 1)
 

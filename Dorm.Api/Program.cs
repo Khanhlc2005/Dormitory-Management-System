@@ -1,6 +1,7 @@
 using System.Text;
 using Dorm.Application.Modules.Access.Services;
 using Dorm.Application.Modules.Access.Validators;
+using Dorm.Application.Modules.Billing.Services;
 using Dorm.Infrastructure.Modules.Access;
 using Dorm.Infrastructure.Persistence;
 using FluentValidation;
@@ -50,6 +51,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddAuthorization();
 
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<ITariffService, TariffService>();
 builder.Services.AddValidatorsFromAssemblyContaining<LoginRequestValidator>();
 
 builder.Services.AddControllers();
