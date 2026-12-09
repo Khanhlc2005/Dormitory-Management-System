@@ -19,6 +19,8 @@
 | D-14 | Test cần Docker dùng `[DockerFact]`: bỏ qua trên máy không có Docker, luôn chạy khi `CI=true` | Máy local chưa cài Docker; CI Ubuntu có sẵn | 2026-12-07 | Phase 1 | — |
 | D-15 | CI quét secret bằng gitleaks 8.30.1 (`secrets.yml`), không bỏ qua `.md` | Bắt secret lỡ commit của cả nhóm | 2026-12-07 | Phase 1 | M1 chốt |
 | D-16 | JWT dùng claim ngắn `sub`, `email`, `name`, `role`; đọc user id bằng `User.FindFirst("sub")` | Khớp `MapInboundClaims = false`; claim URI dài làm mọi role bị 403 | 2026-12-07 | Phase 1 | Báo M2, M3 |
+| D-17 | Áp migration lên DB Azure bằng cách app tự migrate (`Database__MigrateOnStartup=true` chỉ ở Azure) | Runner GitHub không vào được Postgres Flexible Server; App Service thì vào được; hợp với 1 instance B1 | 2026-12-09 | Phase 2 | M1 chốt |
+
 
 ## Cả nhóm cần biết (sau Phase 1)
 
