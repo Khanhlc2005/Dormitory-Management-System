@@ -1,0 +1,228 @@
+using Dorm.Application.Modules.Billing.Dtos;
+using Dorm.Application.Modules.Billing.Validators;
+using Dorm.Application.Modules.Housing._Temp;
+using Dorm.Infrastructure.Modules.Access;
+using Dorm.Infrastructure.Modules.Billing.Entities;
+using Dorm.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace Dorm.Application.Modules.Billing.Services;
+
+public interface IReadingService
+{
+    Task<PagedResult<ReadingDto>> ListAsync(ReadingListQuery query, CancellationToken ct = default);
+    Task<ReadingDto?> GetAsync(int id, CancellationToken ct = default);
+    Task<BillingResult<ReadingDto>> CreateAsync(CreateReadingRequest request, int readerId, CancellationToken ct = default);
+    Task<BillingResult<ReadingDto>> UpdateAsync(int id, UpdateReadingRequest request, int readerId, CancellationToken ct = default);
+}
+
+/// <summary>UC09 - Ghi chi so dien/nuoc thu cong. BR-18 -> BR-24.</summary>
+public class ReadingService(AppDbContext db, TimeProvider clock) : IReadingService
+{
+    private static readonly TimeZoneInfo VnTimeZone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Ho_Chi_Minh");
+
+    /// <summary>BR-22: ngay ghi toi da 5 ngay dau cua thang M+1.</summary>
+    public const int ReadingGraceDays = 5;
+
+    public async Task<PagedResult<ReadingDto>> ListAsync(ReadingListQuery query, CancellationToken ct = default)
+    {
+        var q = db.UtilityReadings.AsNoTracking().AsQueryable();
+        if (query.RoomId is { } roomId) q = q.Where(r => r.RoomId == roomId);
+        if (query.BuildingId is { } buildingId) q = q.Where(r => r.Room.BuildingId == buildingId);
+        if (MonthText.TryParse(query.Month, out var month)) q = q.Where(r => r.Month == month);
+        if (UtilityTypeNames.IsValid(query.UtilityType))
+        {
+            var type = UtilityTypeNames.Parse(query.UtilityType!);
+            q = q.Where(r => r.UtilityType == type);
+        }
+        var search = query.Search?.Trim();
+        if (!string.IsNullOrEmpty(search))
+            q = q.Where(r => EF.Functions.ILike(r.Room.RoomNumber, $"%{search}%")
+                          || EF.Functions.ILike(r.Room.Building.Code, $"%{search}%"));
+
+        var desc = string.Equals(query.Order, "desc", StringComparison.OrdinalIgnoreCase);
+        // ThenBy(Id) de phan trang on dinh (D-35)
+        q = query.Sort?.ToLowerInvariant() switch
+        {
+            "room" => (desc ? q.OrderByDescending(r => r.Room.Building.Code).ThenByDescending(r => r.Room.RoomNumber)
+                            : q.OrderBy(r => r.Room.Building.Code).ThenBy(r => r.Room.RoomNumber)).ThenBy(r => r.Id),
+            "consumption" => (desc ? q.OrderByDescending(r => r.Consumption) : q.OrderBy(r => r.Consumption)).ThenBy(r => r.Id),
+            "readingdate" => (desc ? q.OrderByDescending(r => r.ReadingDate) : q.OrderBy(r => r.ReadingDate)).ThenBy(r => r.Id),
+            // Mac dinh: thang moi nhat truoc
+            _ => (desc || query.Sort is null ? q.OrderByDescending(r => r.Month) : q.OrderBy(r => r.Month))
+                .ThenBy(r => r.RoomId).ThenBy(r => r.UtilityType).ThenBy(r => r.Id),
+        };
+
+        var page = Math.Max(1, query.Page);
+        var pageSize = Math.Clamp(query.PageSize, 1, 100);
+        var total = await q.CountAsync(ct);
+        var rows = await WithDetails(q).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+        var locked = await LockedKeysAsync(rows, ct);
+        return new PagedResult<ReadingDto>(
+            rows.Select(r => ToDto(r, locked.Contains((r.RoomId, r.Month)))).ToList(), page, pageSize, total);
+    }
+
+    public async Task<ReadingDto?> GetAsync(int id, CancellationToken ct = default)
+    {
+        var r = await WithDetails(db.UtilityReadings.AsNoTracking()).FirstOrDefaultAsync(x => x.Id == id, ct);
+        return r is null ? null : ToDto(r, await IsLockedAsync(r.RoomId, r.Month, ct));
+    }
+
+    public async Task<BillingResult<ReadingDto>> CreateAsync(CreateReadingRequest request, int readerId, CancellationToken ct = default)
+    {
+        MonthText.TryParse(request.Month, out var month); // validator da kiem dinh dang
+        var type = UtilityTypeNames.Parse(request.UtilityType);
+
+        // BR-19: khong cho thang o tuong lai
+        var thisMonth = FirstOfMonth(Today());
+        if (month > thisMonth)
+            return Bad($"Month khong duoc sau thang hien tai ({MonthText.Format(thisMonth)}).", "BR-19");
+
+        // BR-22: ngay ghi trong thang M hoac toi da 5 ngay dau thang M+1
+        if (DateWindowError(month, request.ReadingDate) is { } dateError) return Bad(dateError, "BR-22");
+
+        // BR-24: phong (va toa) dang hoat dong
+        var room = await db.Rooms.AsNoTracking().Include(r => r.Building).FirstOrDefaultAsync(r => r.Id == request.RoomId, ct);
+        if (room is null) return BillingResult<ReadingDto>.NotFound("Khong tim thay phong.");
+        if (!room.IsActive || !room.Building.IsActive)
+            return Conflict("Phong hoac toa nha da vo hieu hoa, khong nhap chi so (BR-24).", "BR-24");
+
+        // BR-22: nguoi ghi la user dang hoat dong, role MaintenanceStaff hoac DormitoryAdmin
+        if (!await IsValidReaderAsync(readerId, ct))
+            return Conflict("Nguoi ghi phai la MaintenanceStaff hoac DormitoryAdmin dang hoat dong (BR-22).", "BR-22");
+
+        // BR-19: moi (Room, Month, UtilityType) chi 1 reading
+        if (await db.UtilityReadings.AnyAsync(r => r.RoomId == room.Id && r.Month == month && r.UtilityType == type, ct))
+            return Conflict($"Phong da co chi so {type} thang {MonthText.Format(month)} (BR-19).", "BR-19");
+
+        // BR-21: Previous = Current cua reading gan nhat truoc do; khong cho chen thang cu hon reading moi nhat
+        var latest = await db.UtilityReadings.AsNoTracking()
+            .Where(r => r.RoomId == room.Id && r.UtilityType == type)
+            .OrderByDescending(r => r.Month).FirstOrDefaultAsync(ct);
+        decimal previous;
+        if (latest is null)
+        {
+            if (request.PreviousReading is not { } first)
+                return Bad("Reading dau tien cua phong: phai nhap PreviousReading (chi so dau ky) (BR-21).", "BR-21");
+            previous = first;
+        }
+        else
+        {
+            if (latest.Month > month)
+                return Conflict($"Da co chi so thang {MonthText.Format(latest.Month)}; khong nhap bo sung thang cu hon (BR-21).", "BR-21");
+            if (request.PreviousReading is { } given && given != latest.CurrentReading)
+                return Bad($"PreviousReading phai bang chi so moi cua thang {MonthText.Format(latest.Month)} ({latest.CurrentReading}) (BR-21).", "BR-21");
+            previous = latest.CurrentReading;
+        }
+
+        // BR-20
+        if (request.CurrentReading < previous)
+            return Bad($"CurrentReading ({request.CurrentReading}) phai >= PreviousReading ({previous}) (BR-20).", "BR-20");
+
+        // BR-18: tariff cung loai, co hieu luc vao ngay 1 cua thang M (D-40)
+        var tariff = await db.Tariffs.AsNoTracking()
+            .Where(t => t.UtilityType == type && t.EffectiveFrom <= month && (t.EffectiveTo == null || t.EffectiveTo >= month))
+            .OrderByDescending(t => t.EffectiveFrom).FirstOrDefaultAsync(ct);
+        if (tariff is null)
+            return Conflict($"Khong co tariff {type} hieu luc ngay {month:yyyy-MM-dd} (BR-18).", "BR-18");
+
+        var reading = new UtilityReading
+        {
+            RoomId = room.Id, Month = month, UtilityType = type,
+            PreviousReading = previous, CurrentReading = request.CurrentReading,
+            TariffId = tariff.Id, ReaderId = readerId, ReadingDate = request.ReadingDate,
+            Source = ReadingSource.Manual,
+        };
+        db.UtilityReadings.Add(reading);
+        try { await db.SaveChangesAsync(ct); }
+        catch (DbUpdateException ex) when (IsUniqueViolation(ex))
+        {
+            // 2 request cung luc cho cung (Room, Month, UtilityType)
+            return Conflict($"Phong da co chi so {type} thang {MonthText.Format(month)} (BR-19).", "BR-19");
+        }
+        return BillingResult<ReadingDto>.Ok((await GetAsync(reading.Id, ct))!);
+    }
+
+    public async Task<BillingResult<ReadingDto>> UpdateAsync(int id, UpdateReadingRequest request, int readerId, CancellationToken ct = default)
+    {
+        var reading = await db.UtilityReadings.Include(r => r.Room).ThenInclude(r => r.Building)
+            .FirstOrDefaultAsync(r => r.Id == id, ct);
+        if (reading is null) return BillingResult<ReadingDto>.NotFound("Khong tim thay chi so.");
+
+        if (DateWindowError(reading.Month, request.ReadingDate) is { } dateError) return Bad(dateError, "BR-22");
+        if (!reading.Room.IsActive || !reading.Room.Building.IsActive)
+            return Conflict("Phong hoac toa nha da vo hieu hoa, khong sua chi so (BR-24).", "BR-24");
+        if (!await IsValidReaderAsync(readerId, ct))
+            return Conflict("Nguoi ghi phai la MaintenanceStaff hoac DormitoryAdmin dang hoat dong (BR-22).", "BR-22");
+
+        // BR-23: khoa khi phong/thang da co hoa don chua huy
+        if (await IsLockedAsync(reading.RoomId, reading.Month, ct))
+            return Conflict("Phong da co hoa don chua huy cho thang nay; huy hoa don truoc khi sua chi so (BR-23).", "BR-23");
+
+        // BR-21: thang sau da lay CurrentReading nay lam Previous -> khong sua de giu chuoi chi so lien mach
+        if (await db.UtilityReadings.AnyAsync(r => r.RoomId == reading.RoomId && r.UtilityType == reading.UtilityType && r.Month > reading.Month, ct))
+            return Conflict("Da co chi so cua thang sau; khong sua chi so thang nay (BR-21).", "BR-21");
+
+        // BR-20
+        if (request.CurrentReading < reading.PreviousReading)
+            return Bad($"CurrentReading ({request.CurrentReading}) phai >= PreviousReading ({reading.PreviousReading}) (BR-20).", "BR-20");
+
+        reading.CurrentReading = request.CurrentReading;
+        reading.ReadingDate = request.ReadingDate;
+        reading.ReaderId = readerId;
+        await db.SaveChangesAsync(ct);
+        return BillingResult<ReadingDto>.Ok((await GetAsync(reading.Id, ct))!);
+    }
+
+    private static IQueryable<UtilityReading> WithDetails(IQueryable<UtilityReading> q) =>
+        q.Include(r => r.Room).ThenInclude(r => r.Building).Include(r => r.Tariff).Include(r => r.Reader);
+
+    private async Task<bool> IsValidReaderAsync(int userId, CancellationToken ct) =>
+        await db.Users.AnyAsync(u => u.Id == userId && u.IsActive, ct)
+        && await (from ur in db.UserRoles
+                  join role in db.Roles on ur.RoleId equals role.Id
+                  where ur.UserId == userId && (role.Name == Roles.MaintenanceStaff || role.Name == Roles.DormitoryAdmin)
+                  select ur).AnyAsync(ct);
+
+    /// <summary>BR-23: phong/thang co hoa don chua huy.</summary>
+    private Task<bool> IsLockedAsync(int roomId, DateOnly month, CancellationToken ct) =>
+        db.Invoices.AnyAsync(i => i.RoomId == roomId && i.Month == month && i.Status != InvoiceStatus.Cancelled, ct);
+
+    private async Task<HashSet<(int, DateOnly)>> LockedKeysAsync(List<UtilityReading> rows, CancellationToken ct)
+    {
+        if (rows.Count == 0) return [];
+        var roomIds = rows.Select(r => r.RoomId).Distinct().ToList();
+        var months = rows.Select(r => r.Month).Distinct().ToList();
+        var keys = await db.Invoices.AsNoTracking()
+            .Where(i => roomIds.Contains(i.RoomId) && months.Contains(i.Month) && i.Status != InvoiceStatus.Cancelled)
+            .Select(i => new { i.RoomId, i.Month }).Distinct().ToListAsync(ct);
+        return keys.Select(k => (k.RoomId, k.Month)).ToHashSet();
+    }
+
+    /// <summary>BR-22: ReadingDate trong [ngay 1 thang M, ngay 5 thang M+1].</summary>
+    private static string? DateWindowError(DateOnly month, DateOnly readingDate)
+    {
+        var last = month.AddMonths(1).AddDays(ReadingGraceDays - 1);
+        return readingDate < month || readingDate > last
+            ? $"ReadingDate phai tu {month:yyyy-MM-dd} den {last:yyyy-MM-dd} (BR-22)."
+            : null;
+    }
+
+    private static bool IsUniqueViolation(DbUpdateException ex) =>
+        ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
+
+    private DateOnly Today() =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), VnTimeZone).DateTime);
+
+    private static DateOnly FirstOfMonth(DateOnly d) => new(d.Year, d.Month, 1);
+
+    private static BillingResult<ReadingDto> Bad(string title, string rule) => BillingResult<ReadingDto>.BadRequest(title, rule);
+    private static BillingResult<ReadingDto> Conflict(string title, string rule) => BillingResult<ReadingDto>.Conflict(title, rule);
+
+    private static ReadingDto ToDto(UtilityReading r, bool locked) => new(
+        r.Id, r.RoomId, r.Room.RoomNumber, r.Room.BuildingId, r.Room.Building.Code,
+        MonthText.Format(r.Month), r.UtilityType.ToString(), r.PreviousReading, r.CurrentReading, r.Consumption,
+        r.TariffId, r.Tariff.Code, r.Tariff.UnitPrice, r.ReaderId, r.Reader.FullName,
+        r.ReadingDate, r.Source.ToString(), locked);
+}

@@ -65,3 +65,6 @@ Mỗi lần dùng AI một dòng. ID trùng với `03-prompt-log/<member>.md`.
 | AI-059 | M2 | Claude | Code | Sửa pattern staffCode trong XSD; viết mô tả PR #3 | Tiến sửa gợi ý AI (AI-053) | lxml: ST001 pass, MS001 chặn | chưa commit (PR #3) |
 | AI-060 | M2 | Claude | Tests | Sửa góp ý PR #3: BR-18, EmbeddedResource XSD, test ràng buộc DB | Tiến góp ý; điểm 5 chờ quyết | Chờ build + test | chưa commit (PR #3) |
 | AI-061 | M2 | Claude | Design | Chốt giữ Invoice.ResidentId/RoomId làm ảnh chụp | Dùng | — | chưa commit (PR #3) |
+| AI-062 | M2 | Claude | Review | Review PR #5 của M1 | Chờ Tiến quyết | git diff | PR #5 |
+| AI-063 | M2 | Claude | Code | UC09 Readings API + test BR-18 → BR-24 | Chờ duyệt thiết kế | Chờ build + test | chưa commit |
+| AI-064 | M2 | Claude | Tests | Kết quả test UC09; soạn commit + PR | Chờ | dotnet test 57, 0 failed | chưa commit |
