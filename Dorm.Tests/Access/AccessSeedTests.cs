@@ -6,12 +6,12 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Dorm.Tests.Housing;
+namespace Dorm.Tests.Access;
 
-/// <summary>StaffCode cua user demo phai khop XSD cua M2 (Reader/@staffCode: MS[0-9]{3} hoac AD[0-9]{3}).</summary>
+/// <summary>StaffCode cua user demo phai khop XSD cua M2 (Reader/@staffCode: (ST|AD)[0-9]{3}).</summary>
 public class AccessSeedTests(PostgresFixture pg) : IClassFixture<PostgresFixture>
 {
-    private static readonly Regex StaffCodePattern = new("^(MS|AD)[0-9]{3}$");
+    private static readonly Regex StaffCodePattern = new("^(ST|AD)[0-9]{3}$");
 
     [Fact]
     public void Staff_and_admin_demo_users_have_staff_code_matching_xsd_pattern()
@@ -28,8 +28,8 @@ public class AccessSeedTests(PostgresFixture pg) : IClassFixture<PostgresFixture
     public void Demo_staff_codes_are_the_agreed_values_and_unique()
     {
         var codes = AccessSeed.DemoUsers.ToDictionary(u => u.Email, u => u.StaffCode);
-        codes["staff@dorm.test"].Should().Be("MS001");
-        codes["staff2@dorm.test"].Should().Be("MS002");
+        codes["staff@dorm.test"].Should().Be("ST001");
+        codes["staff2@dorm.test"].Should().Be("ST002");
         codes["admin@dorm.test"].Should().Be("AD001");
 
         AccessSeed.DemoUsers.Where(u => u.StaffCode != null).Select(u => u.StaffCode)
@@ -68,9 +68,50 @@ public class AccessSeedTests(PostgresFixture pg) : IClassFixture<PostgresFixture
 
         all.Should().HaveCount(AccessSeed.DemoUsers.Count);
         all.Should().OnlyContain(u => u.IsActive);
-        all.Single(u => u.Email == "staff@dorm.test").StaffCode.Should().Be("MS001");
-        all.Single(u => u.Email == "staff2@dorm.test").StaffCode.Should().Be("MS002");
+        all.Single(u => u.Email == "staff@dorm.test").StaffCode.Should().Be("ST001");
+        all.Single(u => u.Email == "staff2@dorm.test").StaffCode.Should().Be("ST002");
         all.Single(u => u.Email == "admin@dorm.test").StaffCode.Should().Be("AD001");
         all.Where(u => u.StaffCode != null).Select(u => u.StaffCode).Should().OnlyHaveUniqueItems();
+    }
+
+    [DockerFact]
+    public async Task Reseed_resets_changed_staff_code_of_demo_users_only()
+    {
+        var password = "Aa1!" + Guid.NewGuid().ToString("N");
+        var settings = new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:Default"] = pg.ConnectionString,
+            ["Jwt:Key"] = TestHost.RandomJwtKey(),
+            ["Seed:Enabled"] = "true",
+            ["Seed:DemoPassword"] = password,
+            ["Database:MigrateOnStartup"] = "true",
+        };
+        var otherEmail = $"other-{Guid.NewGuid():N}@example.test";
+
+        await using var factory = TestHost.Create(settings);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+
+            // Gia lap DB da seed theo ma cu (MS001) truoc khi doi sang XSD (ST|AD).
+            var staff = (await users.FindByEmailAsync("staff@dorm.test"))!;
+            staff.StaffCode = "MS001";
+            (await users.UpdateAsync(staff)).Succeeded.Should().BeTrue();
+
+            // User ngoai DemoUsers: seed khong duoc dong vao.
+            var other = new AppUser
+            {
+                UserName = otherEmail, Email = otherEmail, FullName = "Other Staff",
+                StaffCode = "ST900", IsActive = true,
+            };
+            (await users.CreateAsync(other, password)).Succeeded.Should().BeTrue();
+
+            await AccessSeed.SeedAsync(scope.ServiceProvider);
+        }
+
+        using var check = factory.Services.CreateScope();
+        var after = check.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+        (await after.FindByEmailAsync("staff@dorm.test"))!.StaffCode.Should().Be("ST001");
+        (await after.FindByEmailAsync(otherEmail))!.StaffCode.Should().Be("ST900");
     }
 }

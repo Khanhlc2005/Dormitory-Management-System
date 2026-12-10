@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.AspNetCore.Hosting;
 
-namespace Dorm.Tests.Housing;
+namespace Dorm.Tests.Access;
 
 public class AuthLoginTests(PostgresFixture pg) : IClassFixture<PostgresFixture>
 {
