@@ -1,0 +1,25 @@
+import React from 'react';
+import { EmptyState } from '../components/common';
+import { PageHeader } from '../layouts/PageHeader';
+
+interface PlaceholderPageProps {
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  owner: string;
+}
+
+export const PlaceholderPage: React.FC<PlaceholderPageProps> = ({
+  eyebrow,
+  title,
+  subtitle,
+  owner,
+}) => (
+  <div>
+    <PageHeader eyebrow={eyebrow} title={title} subtitle={subtitle} />
+    <EmptyState
+      title={`Module đang được phát triển (${owner})`}
+      description="Route và phân quyền đã sẵn sàng trong khung Frontend dùng chung."
+    />
+  </div>
+);
