@@ -1,14 +1,69 @@
-# 01 — AI Tool Register (M3: Khánh Vũ)
+# 01 – Tool register
 
-> Lưu ý: Bảng này ghi nhận phần sử dụng AI của thành viên **Khánh Vũ (M3 — Service & Insight)**. Thành viên M1 (Khánh Bùi) và M2 (Tiến) sẽ bổ sung các dòng của mình vào chung file này khi merge PR.
-> Không có mật khẩu, JWT key, connection string thật hay dữ liệu cá nhân thật nào được đưa vào công cụ AI (tuân thủ `D-15` và mục 14 của `ke_hoach.md`).
+Mỗi lần dùng AI một dòng. ID trùng với `03-prompt-log/<member>.md`.
 
-| ID | Member | Tool / Model | Phase | Evidence Tag | Decision (Accept / Modify / Reject) | Verification | Commit / PR |
+| ID | Member | Tool | Phase | Mục đích | Decision | Verification | Commit |
 |---|---|---|---|---|---|---|---|
-| AI-M3-001 | Khánh Vũ (M3) | Antigravity (Gemini) | Phase 0 — Chuẩn bị môi trường & phân tích tài liệu UI | `deployment` | Accept (đọc `ke_hoach.md`, kiểm tra SDK `.NET 10` / `Node 22` / Docker, trích xuất đặc tả UI từ prototype qua Chrome DevTools sang `_local_docs/ui_spec_khanh_vu.md`) | `docker exec dorm-db pg_isready`, `dotnet test` (19/19 pass), Swagger `200 OK` | *(cập nhật sau khi push PR)* |
-| AI-M3-002 | Khánh Vũ (M3) | Antigravity (Gemini) | Phase 1 — Shared Kit BE, 4 Entity Service, Migration & `AuditSaveChangesInterceptor` | `code`, `tests` | Modify (tách `ICurrentUserAccessor` để không kéo `AspNetCore` vào `Dorm.Infrastructure`; bổ sung cơ chế 2 pha `SavingChanges`/`SavedChanges` cho PK tự sinh và chặn sửa/xóa `AuditLog` theo `BR-41`) | `dotnet ef database update` thành công (`20261210085533_M3_ServiceAndAudit`), xác nhận 4 bảng trong Postgres, `dotnet test` 23/23 pass | *(cập nhật sau khi push PR)* |
-| AI-M3-003 | Khánh Vũ (M3) | Antigravity (Gemini) | Phase 2 — Repairs API (`BR-36`→`BR-40`), AuditLog API & `ServiceSeed` | `code`, `tests` | Modify (xử lý flush `old.IsCurrent = false` trước khi insert `Assignment` mới trong cùng transaction để không vi phạm filtered unique index; sửa 1 dòng `SwaggerContractTests` từ `BeEquivalentTo` sang `Contain`) | `dotnet build` (0 lỗi), `dotnet test` 27/27 pass gồm toàn bộ test M1 & `RepairAndAuditApiTests` | *(cập nhật sau khi push PR)* |
-| AI-M3-004 | Khánh Vũ (M3) | Antigravity (Gemini) | Phase 3 — Dashboard API (4 endpoint aggregate), KPI & Unit/Integration Tests | `occupancy`, `anomalies`, `dashboards`, `tests` | Modify (tách `ReportCalculations` thành pure functions để unit test `OccupancyRate`, `OpenRepairs`, `ClassifyAbnormalUsage`, `BR-37`; sửa kiểu literal `100` → `100.0` trong `[InlineData]`; xử lý an toàn `0`/`[]` khi bảng Billing của M2 chưa merge) | `dotnet test` 66/66 pass (0 fail, 0 skip) | *(cập nhật sau khi push PR)* |
-| AI-M3-005 | Khánh Vũ (M3) | Antigravity (Gemini) | Phase 4 — Khung Frontend dùng chung (`dorm-web/`) | `code`, `dashboards` | Modify (bản đầu `LoginPage.tsx` dùng 1 card đơn giản → thành viên kiểm tra thấy lệch thiết kế mẫu và yêu cầu sửa lại thành layout 2 cột split-screen chuẩn prototype) | `npm run build` (0 lỗi TS), kiểm chứng live 7/7 bước trên Chrome (đăng nhập Admin/Resident, Sidebar đổi theo role, badge `3 open`, `RoleGuard` → `403`) | *(cập nhật sau khi push PR)* |
-| AI-M3-006 | Khánh Vũ (M3) | Antigravity (Gemini) | Phase 5 — 3 màn hình FE (`Repairs`, `Dashboard`, `Audit Log`) & E2E | `dashboards`, `code`, `tests` | Accept + Modify (bổ sung 2 endpoint lookup `/api/repairs/assignable-staff` và `/api/repairs/available-rooms` để không hardcode ID; đối chiếu audit bổ sung `AbnormalUsage:High/Low` vào `appsettings.json` và đổi `destroyOnClose` → `destroyOnHidden`) | `npm run build` (0 lỗi), `dotnet test` 66/66 pass, E2E 5/5 bước trên Chrome (42/42 API call `200`/`201`, 0 lỗi JS) | *(cập nhật sau khi push PR)* |
-| AI-M3-007 | Khánh Vũ (M3) | Antigravity (Gemini) | Phase 6 — Postman Collection, Báo cáo M3 & AI-Usage | `tests`, `code` | Accept + Review (kiểm tra đảm bảo không chứa mật khẩu/secret trong JSON & Markdown theo `D-15`) | Validate JSON Postman Collection, chạy lại `dotnet test` (66/66) & `npm run build`, `git status` sạch | *(cập nhật sau khi push PR)* |
+| AI-001 | M2 | Claude | Planning | Tóm tắt đề SSI-05: vai trò, thực thể, BR, yêu cầu kỹ thuật, rubric | Dùng | Đối chiếu file đề gốc | — (không đổi code) |
+| AI-002 | M2 | Claude | Design | Review 23 sequence diagram so với đề | Dùng tham khảo | Tự xem lại diagram | — (không đổi code) |
+| AI-003 | M2 | Claude | Code | Xác định UC thuộc module Billing | Dùng | — | — (không đổi code) |
+| AI-004 | M2 | Claude | Planning | Hỏi vị trí nút Refresh trong Visual Studio | Dùng | — | — (không đổi code) |
+| AI-005 | M2 | Claude | Planning | Hỏi khái niệm Business Rule | Dùng | — | — (không đổi code) |
+| AI-006 | M2 | Claude | Requirements | Viết SRS UC08 Manage Tariff | Dùng (bản nháp) | — | — (không đổi code) |
+| AI-007 | M2 | Claude | Requirements | Viết tiếp SRS UC09–UC14 | Sửa: BR-26..28, 32..34 phải lấy theo file kế hoạch (AI-040) | Đối chiếu file kế hoạch 09/12 | — (không đổi code) |
+| AI-008 | M2 | Claude | Requirements | Góp ý tiêu đề tài liệu SRS | Dùng | — | — (không đổi code) |
+| AI-009 | M2 | Claude | Planning | Hỏi làm xác thực/phân quyền hay chức năng trước | Dùng | — | — (không đổi code) |
+| AI-010 | M2 | Claude | Code | Xin quy tắc đặt tên khi viết code | Dùng | — | — (không đổi code) |
+| AI-011 | M2 | Claude | Planning | Áp dụng project mẫu của giảng viên | — | — | — (không đổi code) |
+| AI-012 | M2 | Claude | Planning | Đọc project mẫu EquipmentManagement | Dùng tham khảo | — | — (không đổi code) |
+| AI-013 | M2 | Claude | Planning | Hỏi mẫu có áp dụng cho Tariff; yêu cầu áp vào project | Bác bỏ: Tiến từ chối cấp quyền lần đầu | — | — (không đổi code) |
+| AI-014 | M2 | Claude | Code | Áp dụng phần phù hợp của mẫu | Bác bỏ: viết lại theo quy ước nhóm (AI-022) | Đối chiếu code nhóm đã merge | — (không đổi code) |
+| AI-015 | M2 | Claude | AI-Usage | Hỏi điểm cải tiến mà vẫn giữ cấu trúc mẫu | Dùng tham khảo | — | — (không đổi code) |
+| AI-016 | M2 | Claude | Planning | Hỏi điểm tối ưu hơn mẫu | Dùng tham khảo | — | — (không đổi code) |
+| AI-017 | M2 | Claude | Code | Yêu cầu làm từng use case | Sửa cách làm của AI: làm từng UC (D-17) | — | — (không đổi code) |
+| AI-018 | M2 | Claude | Planning | Hỏi đặt file Tariff ở project nào | Sai: repo không có Domain; sửa sau khi đọc repo (AI-021) | Đọc cấu trúc repo | — (không đổi code) |
+| AI-019 | M2 | Claude | Code | Bắt đầu UC08 | Dùng | git status | — (không đổi code) |
+| AI-020 | M2 | Claude | Planning | Xác nhận đã git pull | Dùng | git log | — (không đổi code) |
+| AI-021 | M2 | Claude | Code | Đọc toàn bộ code mới trước khi viết | Dùng | — | — (không đổi code) |
+| AI-022 | M2 | Claude | Code | Làm UC08 theo quy ước nhóm trên nhánh mới | Sửa: đổi tên nhánh thành nguyentien/Tariff (D-18) | Build + test (AI-030, AI-036) | a35ff2a |
+| AI-023 | M2 | Claude | Review | Tạo tác vụ tự động review PR | Dùng | — | — (không đổi code) |
+| AI-024 | M2 | Claude | Planning | Lập kế hoạch đến 17/12 | Dùng | — | — (không đổi code) |
+| AI-025 | M2 | Claude | AI-Usage | Trình bày lại prompt log | Dùng | — | — (không đổi code) |
+| AI-026 | M2 | Claude | Planning | Đề nghị viết lại câu chữ prompt gốc | Tiến chấp nhận giữ nguyên văn | — | — (không đổi code) |
+| AI-027 | M2 | Claude | AI-Usage | Tạo file tổng hợp prompt log | Dùng | — | — (không đổi code) |
+| AI-028 | M2 | Claude | Code | Hỏi màn hình commit của GitHub Desktop | Dùng | — | — (không đổi code) |
+| AI-029 | M2 | Claude | Code | Hỏi bước tiếp theo | Dùng | — | — (không đổi code) |
+| AI-030 | M2 | Claude | Code | Báo kết quả build | Dùng | dotnet build: thành công | a35ff2a |
+| AI-031 | M2 | Claude | Code | Hỏi việc nào cần bàn với nhóm | Dùng | — | — (không đổi code) |
+| AI-032 | M2 | Claude | Planning | Hỏi về file .env | Dùng | — | — (không đổi code) |
+| AI-033 | M2 | Claude | Code | Làm theo hướng dẫn .env của M1 | Dùng | — | — (không đổi code) |
+| AI-034 | M2 | Claude | Planning | Báo tiến độ | Dùng | — | — (không đổi code) |
+| AI-035 | M2 | Claude | Code | Báo kết quả tạo migration | Dùng | Đọc file migration | a35ff2a |
+| AI-036 | M2 | Claude | Code | Báo kết quả test | Dùng | dotnet test: 19/19 pass | a35ff2a |
+| AI-037 | M2 | Claude | AI-Usage | Thiết lập quy trình ghi log AI (agent prompt + agent ghi-log) | Dùng | Đọc lại phần đầu file log | — (không đổi code) |
+| AI-038 | M2 | Claude | Code | Review UC08 | Chờ Tiến quyết định sửa | Chỉ đọc code, không build | — (không đổi code) |
+| AI-039 | M2 | Claude | Review | Tổ chức 3 agent: prompt, review, ghi-log | Tiến chốt tạm 3 agent | — | — (không đổi code) |
+| AI-040 | M2 | Claude | Code | Đọc kế hoạch triển khai của nhóm | Dùng | Đối chiếu code với kế hoạch | — (không đổi code) |
+| AI-041 | M2 | Claude | AI-Usage | Hỏi trách nhiệm với AuditLog | Dùng | — | — (không đổi code) |
+| AI-042 | M2 | Claude | Planning | Xác nhận vai trò | Dùng | — | — (không đổi code) |
+| AI-043 | M2 | Claude | Planning | Kiểm tra tiến độ D1 | Dùng | Đối chiếu lịch mục 11.4 | — (không đổi code) |
+| AI-044 | M2 | Claude | AI-Usage | Hỏi cách làm gói AI-Usage | Dùng | — | — (không đổi code) |
+| AI-045 | M2 | Claude | Planning | Đặt quy tắc ghi quyết định | Dùng | Đọc lại DECISIONS.md | chưa commit |
+| AI-046 | M2 | Claude | Code | Viết mô tả commit/PR UC08 | Dùng | — | a35ff2a |
+| AI-047 | M2 | Claude | Code | Liệt kê việc quan trọng trước khi commit | Dùng | — | — (không đổi code) |
+| AI-048 | M2 | Claude | AI-Usage | Rà soát thư mục AI-Usage | Dùng (chốt ở AI-052) | Quét log không có secret | — (không đổi code) |
+| AI-049 | M2 | Claude | Code | Lập kế hoạch ngày 10/12 | Dùng | — | — (không đổi code) |
+| AI-050 | M2 | Claude | Planning | Hỏi Claude Code có tự ghi log/quyết định | Dùng | — | — (không đổi code) |
+| AI-051 | M2 | Claude | Planning | Tạo CLAUDE.md cục bộ | Dùng | git check-ignore CLAUDE.md | — (file cục bộ, không commit) |
+| AI-052 | M2 | Claude | AI-Usage | Chốt 5 quyết định về gói AI-Usage | Dùng | Đọc lại cấu trúc thư mục | chưa commit |
+| AI-053 | M2 | Claude | Code | Entity + config UtilityReading, Invoice, InvoiceLine, Payment; nháp XSD | Chờ Tiến duyệt | XSD kiểm bằng lxml; chưa build | chưa commit |
+| AI-054 | M2 | Claude | Review | Phân tích review PR #2 của M1 | Chốt ở AI-055 | Đối chiếu kế hoạch mục 4 | PR #2 |
+| AI-055 | M2 | Claude | Code | Sửa PR #2 điểm 1–4, 6–7; tách nhánh Billing | Dùng | Chờ build + test | chưa commit (PR #2) |
+| AI-056 | M2 | Claude | Tests | Sửa 3 điểm Tiến review: FixedTimeProvider, ThenBy(Id), test 409 | Tiến sửa gợi ý AI (AI-055) | Chờ build + test | chưa commit (PR #2) |
+| AI-M3-001 | Khánh Vũ (M3) | Antigravity (Gemini) | Planning / Design | Đọc `ke_hoach.md`, kiểm tra SDK & Docker, trích xuất UI spec từ prototype (`ui_spec_khanh_vu.md`) | Dùng | `docker exec dorm-db pg_isready`, `dotnet test` 19/19, Swagger `200 OK` | `feat/service-shared-kit` |
+| AI-M3-002 | Khánh Vũ (M3) | Antigravity (Gemini) | Code / Database | Backend Shared Kit (`PagedResult`, `QueryParams`, `GlobalExceptionHandler`), 4 entity Service, `AuditSaveChangesInterceptor`, migration `M3_ServiceAndAudit` | Sửa: tách `ICurrentUserAccessor`, cơ chế 2 pha PK & chặn sửa `AuditLog` (`BR-41`) | `dotnet ef database update`, 4 bảng Postgres, `dotnet test` 23/23 | `7a6141e` |
+| AI-M3-003 | Khánh Vũ (M3) | Antigravity (Gemini) | Code / API | Repairs API (`BR-36`→`BR-40`), AuditLog API & `ServiceSeed` | Sửa: flush `old.IsCurrent=false` trước khi insert mới; sửa `SwaggerContractTests` (`Contain`) | `dotnet build` 0 lỗi, `dotnet test` 27/27 | `e876e69` |
+| AI-M3-004 | Khánh Vũ (M3) | Antigravity (Gemini) | Code / Tests | Dashboard API (4 endpoint aggregate) & 39 Unit/Integration Tests | Sửa: tách `ReportCalculations`, sửa literal `100` → `100.0`, xử lý `0`/`[]` cho Billing | `dotnet test` 66/66 pass | `ae4f415` |
+| AI-M3-005 | Khánh Vũ (M3) | Antigravity (Gemini) | Code / Frontend | Khung Frontend dùng chung (`dorm-web`: `MainLayout`, `AuthContext`, `RoleGuard`, Shared Components) | Bác bỏ giao diện Login 1 card, yêu cầu làm lại 2 cột split-screen khớp prototype | `npm run build` 0 lỗi, kiểm chứng live 7/7 bước trên Chrome | `21a347c` |
+| AI-M3-006 | Khánh Vũ (M3) | Antigravity (Gemini) | Code / Frontend | 3 màn hình FE (`Repairs`, `Dashboard`, `Audit Log`) & E2E | Sửa: thêm 2 endpoint lookup, thêm `AbnormalUsage` vào `appsettings.json`, sửa `destroyOnHidden` | `npm run build` 0 lỗi, E2E 5/5 bước (42/42 HTTP `200`/`201`) | `21a347c` |
+| AI-M3-007 | Khánh Vũ (M3) | Antigravity (Gemini) | Tests / Docs | Postman Collection (`38` requests), bản thảo báo cáo M3 & gói `AI-Usage` | Rà soát không chứa secret (`D-15`) | Validate JSON, `dotnet test` 66/66, `npm run build` pass | `91527a6`, `c6e4138` |

@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Dorm.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261210085533_M3_ServiceAndAudit")]
+    [Migration("20261210100157_M3_ServiceAndAudit")]
     partial class M3_ServiceAndAudit
     {
         /// <inheritdoc />
@@ -135,6 +135,57 @@ namespace Dorm.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("UserNameIndex");
 
                     b.ToTable("AspNetUsers", (string)null);
+                });
+
+            modelBuilder.Entity("Dorm.Infrastructure.Modules.Billing.Entities.Tariff", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("EffectiveFrom")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("EffectiveTo")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasColumnType("numeric(18,0)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UtilityType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("UtilityType")
+                        .IsUnique()
+                        .HasDatabaseName("ux_tariff_current_per_type")
+                        .HasFilter("\"EffectiveTo\" IS NULL");
+
+                    b.ToTable("Tariffs", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_tariff_dates", "\"EffectiveTo\" IS NULL OR \"EffectiveTo\" >= \"EffectiveFrom\"");
+
+                            t.HasCheckConstraint("ck_tariff_unit_price", "\"UnitPrice\" > 0");
+                        });
                 });
 
             modelBuilder.Entity("Dorm.Infrastructure.Modules.Housing.Entities.Bed", b =>

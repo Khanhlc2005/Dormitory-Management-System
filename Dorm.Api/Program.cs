@@ -2,6 +2,7 @@ using System.Text;
 using Dorm.Api.Common;
 using Dorm.Application.Modules.Access.Services;
 using Dorm.Application.Modules.Access.Validators;
+using Dorm.Application.Modules.Billing.Services;
 using Dorm.Application.Modules.Service.Services;
 using Dorm.Infrastructure.Modules.Access;
 using Dorm.Infrastructure.Modules.Service;
@@ -56,6 +57,8 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IRepairService, RepairService>();
 builder.Services.AddScoped<IAuditLogService, AuditLogService>();
 builder.Services.AddScoped<IReportService, ReportService>();
+builder.Services.AddScoped<ITariffService, TariffService>();
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddValidatorsFromAssemblyContaining<LoginRequestValidator>();
 
 builder.Services.AddControllers();
