@@ -6,8 +6,15 @@ using Dorm.Infrastructure.Persistence;
 using Dorm.Tests.Support;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace Dorm.Tests.Billing;
+
+/// <summary>Dong ho co dinh: test va service dung chung 1 "hom nay", khong lech khi chay qua nua dem.</summary>
+public sealed class FixedTimeProvider(DateTimeOffset utcNow) : TimeProvider
+{
+    public override DateTimeOffset GetUtcNow() => utcNow;
+}
 
 /// <summary>Validator UtilityType: chi nhan ten enum, khong nhan so (review PR #2, diem 1).</summary>
 public class TariffValidatorTests
@@ -33,12 +40,12 @@ public class TariffValidatorTests
         _validator.Validate(Request(type)).IsValid.Should().BeFalse();
 }
 
-/// <summary>BR-17 va D-31, chay tren PostgreSQL that (Testcontainers).</summary>
+/// <summary>BR-17, D-31, D-33, chay tren PostgreSQL that (Testcontainers).</summary>
 public class TariffServiceTests(PostgresFixture pg) : IClassFixture<PostgresFixture>
 {
-    private static readonly DateOnly Today =
-        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow,
-            TimeZoneInfo.FindSystemTimeZoneById("Asia/Ho_Chi_Minh")).DateTime);
+    // 10/12/2026 05:00 UTC = 12:00 gio VN -> "hom nay" luon la 10/12/2026
+    private static readonly TimeProvider Clock = new FixedTimeProvider(new DateTimeOffset(2026, 12, 10, 5, 0, 0, TimeSpan.Zero));
+    private static readonly DateOnly Today = new(2026, 12, 10);
 
     private async Task<AppDbContext> FreshDbAsync()
     {
@@ -48,7 +55,7 @@ public class TariffServiceTests(PostgresFixture pg) : IClassFixture<PostgresFixt
         return db;
     }
 
-    private static TariffService Service(AppDbContext db) => new(db, TimeProvider.System);
+    private static TariffService Service(AppDbContext db) => new(db, Clock);
 
     [DockerFact]
     public async Task BR17_creating_new_tariff_closes_current_one()
@@ -62,8 +69,7 @@ public class TariffServiceTests(PostgresFixture pg) : IClassFixture<PostgresFixt
 
         result.IsSuccess.Should().BeTrue();
         await using var check = pg.NewContext();
-        var old = await check.Tariffs.SingleAsync(t => t.Code == "ELEC-OLD");
-        old.EffectiveTo.Should().Be(from.AddDays(-1));
+        (await check.Tariffs.SingleAsync(t => t.Code == "ELEC-OLD")).EffectiveTo.Should().Be(from.AddDays(-1));
         (await check.Tariffs.SingleAsync(t => t.Code == "ELEC-NEW")).EffectiveTo.Should().BeNull();
     }
 
@@ -90,5 +96,50 @@ public class TariffServiceTests(PostgresFixture pg) : IClassFixture<PostgresFixt
 
         result.StatusCode.Should().Be(400);
         (await db.Tariffs.CountAsync()).Should().Be(0);
+    }
+
+    [DockerFact]
+    public async Task Duplicate_code_returns_409()
+    {
+        await using var db = await FreshDbAsync();
+        db.Tariffs.Add(new Tariff { Code = "DUP", UtilityType = UtilityType.Water, UnitPrice = 15000, EffectiveFrom = Today });
+        await db.SaveChangesAsync();
+
+        var result = await Service(db).CreateAsync(new CreateTariffRequest("DUP", "Electricity", 3000, Today));
+
+        result.StatusCode.Should().Be(409);
+    }
+
+    /// <summary>
+    /// D-33: hai request tao tariff hien hanh cung loai cung luc. Interceptor chen tariff "doi thu" ngay truoc
+    /// SaveChanges (sau buoc kiem tra cua service) -> unique index ux_tariff_current_per_type bao 23505 -> 409.
+    /// </summary>
+    [DockerFact]
+    public async Task Concurrent_current_tariff_unique_violation_returns_409()
+    {
+        await (await FreshDbAsync()).DisposeAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseNpgsql(pg.ConnectionString)
+            .AddInterceptors(new InsertRivalBeforeSave(pg))
+            .Options;
+        await using var db = new AppDbContext(options);
+
+        var result = await Service(db).CreateAsync(new CreateTariffRequest("ELEC-A", "Electricity", 3000, Today));
+
+        result.StatusCode.Should().Be(409);
+        await using var check = pg.NewContext();
+        (await check.Tariffs.Select(t => t.Code).ToListAsync()).Should().BeEquivalentTo("ELEC-RIVAL");
+    }
+
+    private sealed class InsertRivalBeforeSave(PostgresFixture pg) : SaveChangesInterceptor
+    {
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken ct = default)
+        {
+            await using var rival = pg.NewContext();
+            rival.Tariffs.Add(new Tariff { Code = "ELEC-RIVAL", UtilityType = UtilityType.Electricity, UnitPrice = 2900, EffectiveFrom = Today });
+            await rival.SaveChangesAsync(ct);
+            return result;
+        }
     }
 }

@@ -48,8 +48,9 @@ public class TariffService(AppDbContext db, TimeProvider clock) : ITariffService
         var desc = string.Equals(query.Order, "desc", StringComparison.OrdinalIgnoreCase);
         q = query.Sort?.ToLowerInvariant() switch
         {
-            "code" => desc ? q.OrderByDescending(t => t.Code) : q.OrderBy(t => t.Code),
-            "unitprice" => desc ? q.OrderByDescending(t => t.UnitPrice) : q.OrderBy(t => t.UnitPrice),
+            // ThenBy(Id) de thu tu on dinh khi trung gia tri -> phan trang khong lap/sot dong
+            "code" => (desc ? q.OrderByDescending(t => t.Code) : q.OrderBy(t => t.Code)).ThenBy(t => t.Id),
+            "unitprice" => (desc ? q.OrderByDescending(t => t.UnitPrice) : q.OrderBy(t => t.UnitPrice)).ThenBy(t => t.Id),
             // Mac dinh: moi nhat len dau
             _ => desc || query.Sort is null
                 ? q.OrderByDescending(t => t.EffectiveFrom).ThenBy(t => t.UtilityType).ThenBy(t => t.Id)

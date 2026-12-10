@@ -36,6 +36,9 @@
 | D-31 | Tariff mới không được có `EffectiveFrom` trước hôm nay (giờ Asia/Ho_Chi_Minh) → 400 | Tránh đóng biểu giá cũ hồi tố, làm sai hóa đơn đã lập (review PR #2 điểm 6) | 2026-12-10 | UC08, BR-17 | M2 chốt |
 | D-32 | Quyền xem Tariff dùng `Roles.ReadMasterData` (Admin, MaintenanceStaff, Finance, Manager); chỉ FinanceOfficer tạo/sửa | Theo bảng phân quyền mục 4 kế hoạch (review PR #2 điểm 7) | 2026-12-10 | UC08 | M2 chốt |
 | D-33 | Validate tên enum từ chuỗi bằng so tên (`UtilityTypeNames.IsValid`), không phân biệt hoa thường, không dùng `Enum.TryParse`; chỉ bắt `DbUpdateException` khi là lỗi unique (SqlState 23505) | Review PR #2 điểm 1, 2 | 2026-12-10 | UC08 | M2 chốt |
+| D-34 | Test Tariff dùng `FixedTimeProvider` (ngày cố định 10/12/2026 giờ VN) truyền vào service, không tính "hôm nay" riêng trong test | Tránh lệch ngày khi test chạy qua nửa đêm | 2026-12-10 | UC08, test | M2 chốt |
+| D-35 | Mọi kiểu sort của danh sách Tariff đều có `ThenBy(Id)` | Phân trang ổn định khi trùng Code/UnitPrice | 2026-12-10 | UC08 | M2 chốt |
+| D-36 | Test 409: trùng Code (kiểm tra trước) và trùng tariff hiện hành cùng loại do 2 request đồng thời (interceptor chèn bản ghi ngay trước SaveChanges → lỗi 23505) | Chứng minh nhánh xử lý unique violation (D-33) | 2026-12-10 | UC08, test | M2 chốt |
 
 ## Cả nhóm cần biết (sau Phase 1)
 
