@@ -1,0 +1,233 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Dorm.Application.Common;
+using Dorm.Application.Modules.Access.Dtos;
+using Dorm.Application.Modules.Service.Dtos;
+using Dorm.Infrastructure.Modules.Access;
+using Dorm.Infrastructure.Modules.Housing.Entities;
+using Dorm.Infrastructure.Modules.Service;
+using Dorm.Infrastructure.Persistence;
+using Dorm.Tests.Support;
+using FluentAssertions;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Dorm.Tests.Service;
+
+public class RepairAndAuditApiTests(PostgresFixture pg) : IClassFixture<PostgresFixture>
+{
+    private static readonly string DemoPassword = "Aa1!" + Guid.NewGuid().ToString("N");
+
+    private WebApplicationFactory<Program> CreateFactory() =>
+        TestHost.Create(new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:Default"] = pg.ConnectionString,
+            ["Jwt:Key"] = TestHost.RandomJwtKey(),
+            ["Seed:Enabled"] = "true",
+            ["Seed:DemoPassword"] = DemoPassword,
+            ["Database:MigrateOnStartup"] = "true",
+        });
+
+    private static async Task<(HttpClient Client, LoginResponse Login)> LoginAsAsync(
+        WebApplicationFactory<Program> factory, string email)
+    {
+        var client = factory.CreateClient();
+        var res = await client.PostAsJsonAsync("/api/auth/login", new LoginRequest(email, DemoPassword));
+        res.StatusCode.Should().Be(HttpStatusCode.OK, $"login as {email} should succeed");
+        var login = (await res.Content.ReadFromJsonAsync<LoginResponse>())!;
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login.Token);
+        return (client, login);
+    }
+
+    [DockerFact]
+    public async Task ServiceSeed_creates_all_six_statuses_and_is_idempotent()
+    {
+        await using var factory = CreateFactory();
+        var (adminClient, _) = await LoginAsAsync(factory, "admin@dorm.test");
+
+        var list = await adminClient.GetFromJsonAsync<PagedResult<RepairListItemDto>>("/api/repairs?pageSize=50");
+        list.Should().NotBeNull();
+        list!.Items.Select(x => x.Status).Distinct().Should().Contain(
+            ["Submitted", "Assigned", "InProgress", "Completed", "Rejected", "Cancelled"]);
+
+        var countBefore = list.TotalCount;
+
+        // Chay lai ServiceSeed lan 2 -> idempotent, khong nhan doi ban ghi.
+        using (var scope = factory.Services.CreateScope())
+        {
+            await ServiceSeed.SeedAsync(scope.ServiceProvider);
+        }
+
+        var listAfter = await adminClient.GetFromJsonAsync<PagedResult<RepairListItemDto>>("/api/repairs?pageSize=50");
+        listAfter!.TotalCount.Should().Be(countBefore);
+    }
+
+    [DockerFact]
+    public async Task Authorization_401_and_403_for_repairs_and_audit_logs()
+    {
+        await using var factory = CreateFactory();
+        var anon = factory.CreateClient();
+
+        (await anon.GetAsync("/api/repairs")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await anon.GetAsync("/api/audit-logs")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        var (financeClient, _) = await LoginAsAsync(factory, "finance@dorm.test");
+        (await financeClient.GetAsync("/api/repairs")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await financeClient.GetAsync("/api/audit-logs")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        var (residentClient, _) = await LoginAsAsync(factory, "resident@dorm.test");
+        (await residentClient.GetAsync("/api/audit-logs")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        var (staffClient, _) = await LoginAsAsync(factory, "staff@dorm.test");
+        (await staffClient.GetAsync("/api/audit-logs")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        var (adminClient, _) = await LoginAsAsync(factory, "admin@dorm.test");
+        (await adminClient.GetAsync("/api/audit-logs")).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var (managerClient, _) = await LoginAsAsync(factory, "manager@dorm.test");
+        (await managerClient.GetAsync("/api/audit-logs")).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [DockerFact]
+    public async Task Repair_BR36_create_validation_and_room_contract_scope()
+    {
+        await using var factory = CreateFactory();
+        var (residentClient, _) = await LoginAsAsync(factory, "resident@dorm.test");
+        var (adminClient, _) = await LoginAsAsync(factory, "admin@dorm.test");
+
+        int residentRoomId;
+        int otherRoomId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            residentRoomId = await db.Rooms.Select(r => r.Id).FirstAsync();
+            var buildingId = await db.Buildings.Select(b => b.Id).FirstAsync();
+
+            var otherRoom = new Room
+            {
+                BuildingId = buildingId,
+                RoomNumber = "Z" + Random.Shared.Next(100, 999),
+                Floor = 2,
+                Capacity = 4,
+                MonthlyRentPerBed = 1_200_000m,
+                IsActive = true,
+            };
+            db.Rooms.Add(otherRoom);
+            await db.SaveChangesAsync();
+            otherRoomId = otherRoom.Id;
+        }
+
+        // Validation 400: title rong / > 100 ky tu
+        var badTitleRes = await residentClient.PostAsJsonAsync("/api/repairs", new CreateRepairRequest(residentRoomId, "", "desc"));
+        badTitleRes.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var tooLongTitle = await residentClient.PostAsJsonAsync("/api/repairs", new CreateRepairRequest(residentRoomId, new string('A', 101), "desc"));
+        tooLongTitle.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        // BR-36: Resident tao don cho phong KHONG co hop dong Active -> 403
+        var forbiddenRoomRes = await residentClient.PostAsJsonAsync("/api/repairs", new CreateRepairRequest(otherRoomId, "Đèn hỏng", "Chi tiết"));
+        forbiddenRoomRes.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        // BR-36: Resident tao don cho phong cua minh -> 201 Created + StatusHistory
+        var okRes = await residentClient.PostAsJsonAsync("/api/repairs", new CreateRepairRequest(residentRoomId, "Hỏng công tắc đèn", "Công tắc không bật được."));
+        okRes.StatusCode.Should().Be(HttpStatusCode.Created);
+        var created = (await okRes.Content.ReadFromJsonAsync<RepairDetailDto>())!;
+        created.Status.Should().Be("Submitted");
+        created.RequestNo.Should().StartWith("REQ-");
+        created.StatusHistory.Should().HaveCount(1);
+        created.StatusHistory[0].ToStatus.Should().Be("Submitted");
+
+        // Admin tao don cho phong Active bat ky -> 201 Created
+        var adminOk = await adminClient.PostAsJsonAsync("/api/repairs", new CreateRepairRequest(otherRoomId, "Kiểm tra điều hòa", "Bảo trì định kỳ"));
+        adminOk.StatusCode.Should().Be(HttpStatusCode.Created);
+    }
+
+    [DockerFact]
+    public async Task Repair_BR37_BR38_BR39_state_machine_and_audit_log()
+    {
+        await using var factory = CreateFactory();
+        var (adminClient, _) = await LoginAsAsync(factory, "admin@dorm.test");
+        var (staffClient, staffLogin) = await LoginAsAsync(factory, "staff@dorm.test");
+        var (residentClient, _) = await LoginAsAsync(factory, "resident@dorm.test");
+        var (_, financeLogin) = await LoginAsAsync(factory, "finance@dorm.test");
+
+        int roomId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            roomId = await db.Rooms.Select(r => r.Id).FirstAsync();
+        }
+
+        // 1. Resident tao don
+        var createRes = await residentClient.PostAsJsonAsync("/api/repairs", new CreateRepairRequest(roomId, "Sửa quạt hút mùi", "Quạt không quay."));
+        createRes.StatusCode.Should().Be(HttpStatusCode.Created);
+        var req = (await createRes.Content.ReadFromJsonAsync<RepairDetailDto>())!;
+
+        // 2. BR-38: Admin giao cho user khong phai MaintenanceStaff -> 409
+        var badAssign = await adminClient.PostAsJsonAsync($"/api/repairs/{req.Id}/assign", new AssignRepairRequest(financeLogin.User.Id, "Sai role"));
+        badAssign.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        var badAssignJson = await badAssign.Content.ReadFromJsonAsync<JsonElement>();
+        badAssignJson.GetProperty("ruleCode").GetString().Should().Be("BR-38");
+
+        // 3. Admin giao cho MaintenanceStaff -> 200 Assigned
+        var assignRes = await adminClient.PostAsJsonAsync($"/api/repairs/{req.Id}/assign", new AssignRepairRequest(staffLogin.User.Id, "Xử lý sớm"));
+        assignRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var assigned = (await assignRes.Content.ReadFromJsonAsync<RepairDetailDto>())!;
+        assigned.Status.Should().Be("Assigned");
+        assigned.CurrentAssignment.Should().NotBeNull();
+        assigned.CurrentAssignment!.StaffId.Should().Be(staffLogin.User.Id);
+
+        // 4. BR-37: Chuyen thang Assigned -> Completed (bo qua Start) -> 409
+        var skipStart = await staffClient.PatchAsJsonAsync($"/api/repairs/{req.Id}/status", new ChangeRepairStatusRequest("Complete", ResolutionNote: "Done"));
+        skipStart.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await skipStart.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("ruleCode").GetString().Should().Be("BR-37");
+
+        // 5. BR-37: Resident huy don da Assigned -> 409
+        var cancelAssigned = await residentClient.PatchAsJsonAsync($"/api/repairs/{req.Id}/status", new ChangeRepairStatusRequest("Cancel"));
+        cancelAssigned.StatusCode.Should().Be(HttpStatusCode.Conflict);
+
+        // 6. Staff Start -> 200 InProgress
+        var startRes = await staffClient.PatchAsJsonAsync($"/api/repairs/{req.Id}/status", new ChangeRepairStatusRequest("Start", Note: "Đang kiểm tra"));
+        startRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await startRes.Content.ReadFromJsonAsync<RepairDetailDto>())!.Status.Should().Be("InProgress");
+
+        // 7. BR-37: Staff Complete thieu ResolutionNote -> 400
+        var completeNoNote = await staffClient.PatchAsJsonAsync($"/api/repairs/{req.Id}/status", new ChangeRepairStatusRequest("Complete"));
+        completeNoNote.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        // 8. Staff Complete co ResolutionNote -> 200 Completed + CompletedAt + 4 status history entries
+        var completeRes = await staffClient.PatchAsJsonAsync($"/api/repairs/{req.Id}/status", new ChangeRepairStatusRequest("Complete", ResolutionNote: "Đã thay tụ điện quạt."));
+        completeRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var completed = (await completeRes.Content.ReadFromJsonAsync<RepairDetailDto>())!;
+        completed.Status.Should().Be("Completed");
+        completed.CompletedAt.Should().NotBeNull();
+        completed.ResolutionNote.Should().Be("Đã thay tụ điện quạt.");
+        completed.StatusHistory.Should().HaveCount(4);
+
+        // 9. BR-37: Khong the Assign lai don da Completed -> 409
+        var reassignDone = await adminClient.PostAsJsonAsync($"/api/repairs/{req.Id}/assign", new AssignRepairRequest(staffLogin.User.Id, "Thử lại"));
+        reassignDone.StatusCode.Should().Be(HttpStatusCode.Conflict);
+
+        // 10. Reject (bat buoc ly do) & Cancel (Resident chu don o Submitted)
+        var req2 = (await (await residentClient.PostAsJsonAsync("/api/repairs", new CreateRepairRequest(roomId, "Đơn test reject", "Mô tả")))
+            .Content.ReadFromJsonAsync<RepairDetailDto>())!;
+        (await adminClient.PatchAsJsonAsync($"/api/repairs/{req2.Id}/status", new ChangeRepairStatusRequest("Reject")))
+            .StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await adminClient.PatchAsJsonAsync($"/api/repairs/{req2.Id}/status", new ChangeRepairStatusRequest("Reject", Note: "Không hợp lệ")))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var req3 = (await (await residentClient.PostAsJsonAsync("/api/repairs", new CreateRepairRequest(roomId, "Đơn test cancel", "Mô tả")))
+            .Content.ReadFromJsonAsync<RepairDetailDto>())!;
+        (await residentClient.PatchAsJsonAsync($"/api/repairs/{req3.Id}/status", new ChangeRepairStatusRequest("Cancel")))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // 11. AuditLog ghi nhan cac thao tac ChangeRequestStatus cho MaintenanceRequest
+        var auditRes = await adminClient.GetFromJsonAsync<PagedResult<AuditLogDto>>(
+            $"/api/audit-logs?entityName=MaintenanceRequest&entityId={req.Id}");
+        auditRes.Should().NotBeNull();
+        auditRes!.Items.Should().Contain(a => a.Action == "ChangeRequestStatus" && a.EntityId == req.Id.ToString());
+    }
+}

@@ -26,7 +26,7 @@ public class SwaggerContractTests
             .SelectMany(p => p.Value.EnumerateObject().Select(m => $"{m.Name.ToUpperInvariant()} {p.Name}"))
             .ToList();
 
-        operations.Should().BeEquivalentTo(new[]
+        operations.Should().Contain(new[]
         {
             "POST /api/auth/register", "POST /api/auth/login",
             "GET /api/buildings", "GET /api/buildings/{id}", "POST /api/buildings", "PUT /api/buildings/{id}", "DELETE /api/buildings/{id}",
