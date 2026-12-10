@@ -13,24 +13,6 @@ namespace Dorm.Infrastructure.Persistence.Migrations
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.CreateTable(
-                name: "AuditLogs",
-                columns: table => new
-                {
-                    Id = table.Column<long>(type: "bigint", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    UserId = table.Column<int>(type: "integer", nullable: true),
-                    Action = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false),
-                    EntityName = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
-                    EntityKey = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: true),
-                    Detail = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: true),
-                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_AuditLogs", x => x.Id);
-                });
-
-            migrationBuilder.CreateTable(
                 name: "Tariffs",
                 columns: table => new
                 {
@@ -52,16 +34,6 @@ namespace Dorm.Infrastructure.Persistence.Migrations
                 });
 
             migrationBuilder.CreateIndex(
-                name: "IX_AuditLogs_CreatedAt",
-                table: "AuditLogs",
-                column: "CreatedAt");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_AuditLogs_EntityName_EntityKey",
-                table: "AuditLogs",
-                columns: new[] { "EntityName", "EntityKey" });
-
-            migrationBuilder.CreateIndex(
                 name: "IX_Tariffs_Code",
                 table: "Tariffs",
                 column: "Code",
@@ -78,9 +50,6 @@ namespace Dorm.Infrastructure.Persistence.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(
-                name: "AuditLogs");
-
             migrationBuilder.DropTable(
                 name: "Tariffs");
         }

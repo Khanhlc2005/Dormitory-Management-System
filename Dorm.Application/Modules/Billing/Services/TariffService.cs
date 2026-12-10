@@ -1,9 +1,10 @@
 using Dorm.Application.Modules.Billing.Dtos;
+using Dorm.Application.Modules.Billing.Validators;
 using Dorm.Application.Modules.Housing._Temp;
-using Dorm.Infrastructure.Modules.Audit.Entities;
 using Dorm.Infrastructure.Modules.Billing.Entities;
 using Dorm.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Dorm.Application.Modules.Billing.Services;
 
@@ -21,18 +22,23 @@ public interface ITariffService
 {
     Task<PagedResult<TariffDto>> ListAsync(TariffListQuery query, CancellationToken ct = default);
     Task<TariffDto?> GetAsync(int id, CancellationToken ct = default);
-    Task<BillingResult<TariffDto>> CreateAsync(CreateTariffRequest request, int? userId, CancellationToken ct = default);
-    Task<BillingResult<TariffDto>> UpdateAsync(int id, UpdateTariffRequest request, int? userId, CancellationToken ct = default);
+    Task<BillingResult<TariffDto>> CreateAsync(CreateTariffRequest request, CancellationToken ct = default);
+    Task<BillingResult<TariffDto>> UpdateAsync(int id, UpdateTariffRequest request, CancellationToken ct = default);
 }
 
-public class TariffService(AppDbContext db) : ITariffService
+public class TariffService(AppDbContext db, TimeProvider clock) : ITariffService
 {
+    private static readonly TimeZoneInfo VnTimeZone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Ho_Chi_Minh");
+
     public async Task<PagedResult<TariffDto>> ListAsync(TariffListQuery query, CancellationToken ct = default)
     {
         var q = db.Tariffs.AsNoTracking().AsQueryable();
         // Controller da tra 400 neu UtilityType sai; o day chi loc khi hop le.
-        if (Enum.TryParse<UtilityType>(query.UtilityType, true, out var type))
+        if (UtilityTypeNames.IsValid(query.UtilityType))
+        {
+            var type = UtilityTypeNames.Parse(query.UtilityType!);
             q = q.Where(t => t.UtilityType == type);
+        }
         if (query.CurrentOnly == true)
             q = q.Where(t => t.EffectiveTo == null);
         var search = query.Search?.Trim();
@@ -46,8 +52,8 @@ public class TariffService(AppDbContext db) : ITariffService
             "unitprice" => desc ? q.OrderByDescending(t => t.UnitPrice) : q.OrderBy(t => t.UnitPrice),
             // Mac dinh: moi nhat len dau
             _ => desc || query.Sort is null
-                ? q.OrderByDescending(t => t.EffectiveFrom).ThenBy(t => t.UtilityType)
-                : q.OrderBy(t => t.EffectiveFrom).ThenBy(t => t.UtilityType),
+                ? q.OrderByDescending(t => t.EffectiveFrom).ThenBy(t => t.UtilityType).ThenBy(t => t.Id)
+                : q.OrderBy(t => t.EffectiveFrom).ThenBy(t => t.UtilityType).ThenBy(t => t.Id),
         };
 
         var page = Math.Max(1, query.Page);
@@ -64,10 +70,15 @@ public class TariffService(AppDbContext db) : ITariffService
         return t is null ? null : ToDto(t);
     }
 
-    public async Task<BillingResult<TariffDto>> CreateAsync(CreateTariffRequest request, int? userId, CancellationToken ct = default)
+    public async Task<BillingResult<TariffDto>> CreateAsync(CreateTariffRequest request, CancellationToken ct = default)
     {
         var code = request.Code.Trim();
-        var type = Enum.Parse<UtilityType>(request.UtilityType);
+        var type = UtilityTypeNames.Parse(request.UtilityType);
+
+        // D-31: khong cho tariff moi hieu luc tu qua khu (tranh dong bieu gia cu hoi to).
+        var today = Today();
+        if (request.EffectiveFrom < today)
+            return BillingResult<TariffDto>.BadRequest($"EffectiveFrom khong duoc truoc hom nay ({today:yyyy-MM-dd}).");
 
         if (await db.Tariffs.AnyAsync(t => t.Code == code, ct))
             return BillingResult<TariffDto>.Conflict("Ma tariff da ton tai.");
@@ -79,7 +90,6 @@ public class TariffService(AppDbContext db) : ITariffService
                 return BillingResult<TariffDto>.BadRequest(
                     $"EffectiveFrom phai sau {current.EffectiveFrom:yyyy-MM-dd} (ngay bat dau cua tariff hien hanh {current.Code}).");
             current.EffectiveTo = request.EffectiveFrom.AddDays(-1);
-            AddAudit(userId, "Close", current.Code, $"EffectiveTo = {current.EffectiveTo:yyyy-MM-dd} (thay bang {code})");
         }
 
         var tariff = new Tariff
@@ -88,11 +98,10 @@ public class TariffService(AppDbContext db) : ITariffService
             EffectiveFrom = request.EffectiveFrom, EffectiveTo = null,
         };
         db.Tariffs.Add(tariff);
-        AddAudit(userId, "Create", code, $"{type} {request.UnitPrice} VND tu {request.EffectiveFrom:yyyy-MM-dd}");
 
-        // 1 lan SaveChanges: dong tariff cu, tao tariff moi va ghi AuditLog cung thanh cong hoac cung that bai.
+        // 1 lan SaveChanges: dong tariff cu va tao tariff moi cung thanh cong hoac cung that bai.
         try { await db.SaveChangesAsync(ct); }
-        catch (DbUpdateException)
+        catch (DbUpdateException ex) when (IsUniqueViolation(ex))
         {
             // Unique index (Code, tariff hien hanh moi loai) bat truong hop 2 request tao cung luc.
             return BillingResult<TariffDto>.Conflict("Tariff vua bi nguoi khac thay doi. Hay tai lai danh sach.");
@@ -100,7 +109,7 @@ public class TariffService(AppDbContext db) : ITariffService
         return BillingResult<TariffDto>.Ok(ToDto(tariff));
     }
 
-    public async Task<BillingResult<TariffDto>> UpdateAsync(int id, UpdateTariffRequest request, int? userId, CancellationToken ct = default)
+    public async Task<BillingResult<TariffDto>> UpdateAsync(int id, UpdateTariffRequest request, CancellationToken ct = default)
     {
         var tariff = await db.Tariffs.FirstOrDefaultAsync(t => t.Id == id, ct);
         if (tariff is null) return BillingResult<TariffDto>.NotFound("Khong tim thay tariff.");
@@ -113,12 +122,10 @@ public class TariffService(AppDbContext db) : ITariffService
             return BillingResult<TariffDto>.Conflict(
                 "Tariff da duoc dung cho chi so, khong duoc sua don gia. Hay tao tariff moi (BR-18).");
 
-        AddAudit(userId, "Update", code,
-            $"Id {tariff.Id}: Code {tariff.Code} -> {code}, UnitPrice {tariff.UnitPrice} -> {request.UnitPrice}");
         tariff.Code = code;
         tariff.UnitPrice = request.UnitPrice;
         try { await db.SaveChangesAsync(ct); }
-        catch (DbUpdateException)
+        catch (DbUpdateException ex) when (IsUniqueViolation(ex))
         {
             return BillingResult<TariffDto>.Conflict("Tariff vua bi nguoi khac thay doi. Hay tai lai danh sach.");
         }
@@ -129,13 +136,13 @@ public class TariffService(AppDbContext db) : ITariffService
     // TODO(UC09): doi thanh db.UtilityReadings.AnyAsync(r => r.TariffId == tariffId, ct) khi co bang UtilityReading.
     private static Task<bool> IsUsedAsync(int tariffId, CancellationToken ct) => Task.FromResult(false);
 
-    /// <summary>Them dong AuditLog; luu cung SaveChanges cua thao tac chinh. Key = Code vi Code unique va biet truoc khi luu.</summary>
-    private void AddAudit(int? userId, string action, string code, string detail) =>
-        db.AuditLogs.Add(new AuditLog
-        {
-            UserId = userId, Action = action, EntityName = nameof(Tariff), EntityKey = code,
-            Detail = detail, CreatedAt = DateTime.UtcNow,
-        });
+    /// <summary>Chi loi unique (23505) moi la "trung/vua bi thay doi" -> 409. Loi khac (check constraint, ket noi) nem tiep -> 500.</summary>
+    private static bool IsUniqueViolation(DbUpdateException ex) =>
+        ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
+
+    /// <summary>Ngay hien tai theo gio Viet Nam.</summary>
+    private DateOnly Today() =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), VnTimeZone).DateTime);
 
     private static TariffDto ToDto(Tariff t) =>
         new(t.Id, t.Code, t.UtilityType.ToString(), t.UnitPrice, t.EffectiveFrom, t.EffectiveTo, t.EffectiveTo == null);

@@ -2,7 +2,7 @@ using Dorm.Application.Modules.Billing.Dtos;
 using Dorm.Application.Modules.Billing.Services;
 using Dorm.Application.Modules.Housing._Temp;
 using Dorm.Infrastructure.Modules.Access;
-using Dorm.Infrastructure.Modules.Billing.Entities;
+using Dorm.Application.Modules.Billing.Validators;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -17,15 +17,13 @@ public class TariffsController(
     IValidator<CreateTariffRequest> createValidator,
     IValidator<UpdateTariffRequest> updateValidator) : ControllerBase
 {
-    private const string ReadRoles = Roles.FinanceOfficer + "," + Roles.Manager + "," + Roles.DormitoryAdmin;
-
     [HttpGet]
-    [Authorize(Roles = ReadRoles)]
+    [Authorize(Roles = Roles.ReadMasterData)]
     [ProducesResponseType(typeof(PagedResult<TariffDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> List([FromQuery] TariffListQuery query, CancellationToken ct)
     {
-        if (!string.IsNullOrWhiteSpace(query.UtilityType) && !Enum.TryParse<UtilityType>(query.UtilityType, true, out _))
+        if (!string.IsNullOrWhiteSpace(query.UtilityType) && !UtilityTypeNames.IsValid(query.UtilityType))
         {
             ModelState.AddModelError(nameof(query.UtilityType), "UtilityType phai la Electricity hoac Water.");
             return ValidationProblem(ModelState);
@@ -34,7 +32,7 @@ public class TariffsController(
     }
 
     [HttpGet("{id:int}")]
-    [Authorize(Roles = ReadRoles)]
+    [Authorize(Roles = Roles.ReadMasterData)]
     [ProducesResponseType(typeof(TariffDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Get(int id, CancellationToken ct)
@@ -55,7 +53,7 @@ public class TariffsController(
         var validation = await createValidator.ValidateAsync(request, ct);
         if (!validation.IsValid) return ToValidationProblem(validation);
 
-        var result = await tariffs.CreateAsync(request, CurrentUserId(), ct);
+        var result = await tariffs.CreateAsync(request, ct);
         return result.IsSuccess
             ? CreatedAtAction(nameof(Get), new { id = result.Value!.Id }, result.Value)
             : Problem(statusCode: result.StatusCode, title: result.Title);
@@ -72,14 +70,11 @@ public class TariffsController(
         var validation = await updateValidator.ValidateAsync(request, ct);
         if (!validation.IsValid) return ToValidationProblem(validation);
 
-        var result = await tariffs.UpdateAsync(id, request, CurrentUserId(), ct);
+        var result = await tariffs.UpdateAsync(id, request, ct);
         return result.IsSuccess
             ? Ok(result.Value)
             : Problem(statusCode: result.StatusCode, title: result.Title);
     }
-
-    /// <summary>D-16: id user nam trong claim "sub".</summary>
-    private int? CurrentUserId() => int.TryParse(User.FindFirst("sub")?.Value, out var id) ? id : null;
 
     private IActionResult ToValidationProblem(FluentValidation.Results.ValidationResult validation)
     {

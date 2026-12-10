@@ -56,3 +56,6 @@ Mỗi lần dùng AI một dòng. ID trùng với `03-prompt-log/<member>.md`.
 | AI-050 | M2 | Claude | Planning | Hỏi Claude Code có tự ghi log/quyết định | Dùng | — | — (không đổi code) |
 | AI-051 | M2 | Claude | Planning | Tạo CLAUDE.md cục bộ | Dùng | git check-ignore CLAUDE.md | — (file cục bộ, không commit) |
 | AI-052 | M2 | Claude | AI-Usage | Chốt 5 quyết định về gói AI-Usage | Dùng | Đọc lại cấu trúc thư mục | chưa commit |
+| AI-053 | M2 | Claude | Code | Entity + config UtilityReading, Invoice, InvoiceLine, Payment; nháp XSD | Chờ Tiến duyệt | XSD kiểm bằng lxml; chưa build | chưa commit |
+| AI-054 | M2 | Claude | Review | Phân tích review PR #2 của M1 | Chốt ở AI-055 | Đối chiếu kế hoạch mục 4 | PR #2 |
+| AI-055 | M2 | Claude | Code | Sửa PR #2 điểm 1–4, 6–7; tách nhánh Billing | Dùng | Chờ build + test | chưa commit (PR #2) |

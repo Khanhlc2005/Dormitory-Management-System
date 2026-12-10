@@ -31,6 +31,11 @@
 | D-26 | Gộp log từ 07/12 đến 08/12 (trước khi có agent ghi-log) vào `03-prompt-log/M2.md`, sắp theo thời gian | Prompt log phải đầy đủ | 2026-12-10 | AI-Usage | M2 chốt |
 | D-27 | Mã log dạng `AI-001`, `AI-002`…, trùng với ID trong `01-tool-register.md`; thay cho `#001` | Kế hoạch mục 14 | 2026-12-10 | AI-Usage | M2 chốt |
 | D-28 | Mỗi mục log ghi commit/PR liên quan (hash), hoặc `—` nếu không đổi code, `chưa commit` nếu đang chờ | Kế hoạch: mỗi mục AI log gắn với commit hoặc PR | 2026-12-10 | AI-Usage | M2 chốt |
+| D-29 | Tách phần entity Billing (UtilityReading, Invoice, InvoiceLine, Payment), migration `M2_Billing` và nháp XSD sang nhánh `feat/billing-entities` (commit a7f3d94); PR #2 chỉ còn UC08 | Giữ PR #2 nhỏ để M1 review lại nhanh | 2026-12-10 | PR #2 | M2 chốt |
+| D-30 | Bỏ AuditLog khỏi PR #2 (xóa `Modules/Audit`, bỏ ghi audit trong TariffService); AuditLog do M3 làm theo BR-41. Tạo lại migration `M2_Tariff` chỉ có bảng Tariffs | Review PR #2 điểm 3: thiết kế lệch kế hoạch, là phần của M3 | 2026-12-10 | PR #2, BR-41 | M2 chốt; báo M3 |
+| D-31 | Tariff mới không được có `EffectiveFrom` trước hôm nay (giờ Asia/Ho_Chi_Minh) → 400 | Tránh đóng biểu giá cũ hồi tố, làm sai hóa đơn đã lập (review PR #2 điểm 6) | 2026-12-10 | UC08, BR-17 | M2 chốt |
+| D-32 | Quyền xem Tariff dùng `Roles.ReadMasterData` (Admin, MaintenanceStaff, Finance, Manager); chỉ FinanceOfficer tạo/sửa | Theo bảng phân quyền mục 4 kế hoạch (review PR #2 điểm 7) | 2026-12-10 | UC08 | M2 chốt |
+| D-33 | Validate tên enum từ chuỗi bằng so tên (`UtilityTypeNames.IsValid`), không phân biệt hoa thường, không dùng `Enum.TryParse`; chỉ bắt `DbUpdateException` khi là lỗi unique (SqlState 23505) | Review PR #2 điểm 1, 2 | 2026-12-10 | UC08 | M2 chốt |
 
 ## Cả nhóm cần biết (sau Phase 1)
 
