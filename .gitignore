@@ -9,8 +9,7 @@
 /PROMPT-SYNC*.md
 /README-V*.txt
 /plan-v*.zip
-/.claude/commands/
-/.claude/settings.local.json
+/.claude/
 
 # ===== Secrets va cau hinh cuc bo =====
 .env
