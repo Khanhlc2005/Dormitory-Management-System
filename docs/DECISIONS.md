@@ -20,6 +20,10 @@
 | D-15 | CI quét secret bằng gitleaks 8.30.1 (`secrets.yml`), không bỏ qua `.md` | Bắt secret lỡ commit của cả nhóm | 2026-12-07 | Phase 1 | M1 chốt |
 | D-16 | JWT dùng claim ngắn `sub`, `email`, `name`, `role`; đọc user id bằng `User.FindFirst("sub")` | Khớp `MapInboundClaims = false`; claim URI dài làm mọi role bị 403 | 2026-12-07 | Phase 1 | Báo M2, M3 |
 | D-17 | Áp migration lên DB Azure bằng cách app tự migrate (`Database__MigrateOnStartup=true` chỉ ở Azure) | Runner GitHub không vào được Postgres Flexible Server; App Service thì vào được; hợp với 1 instance B1 | 2026-12-09 | Phase 2 | M1 chốt |
+| D-18 | `StaffCode` user demo: Staff `MS001`, Admin `AD001`, thêm Staff thứ hai `staff2@dorm.test` `MS002`; mọi user demo `IsActive = true`; seed chạy lại thì điền `StaffCode` nếu đang trống | XSD của M2 bắt `Reader/@staffCode` theo `MS[0-9]{3}` hoặc `AD[0-9]{3}` và tra Reader từ `AspNetUsers.StaffCode`; Staff thứ hai để M3 demo giao lại repair | 2026-12-10 | Phase 1 (bổ sung) | Báo M2, M3 |
+| D-19 | `GET /api/contracts` nhận thêm `roomId` (tùy chọn) | Trang chi tiết phòng (drill-down Building → Room) cần hợp đồng của phòng; là tham số của endpoint có sẵn, không phải endpoint mới (giống D-07) | 2026-12-10 | Phase 6, 8 | M1 chốt |
+| D-20 | Azure: App Service gói B1, PostgreSQL Flexible Server B1MS, region Southeast Asia; đặt Budget có cảnh báo 50% và 80% credit | Kiểm soát chi phí trong credit Azure for Students | 2026-12-10 | Phase 2 | **Chờ người dùng xác nhận** sau khi tạo tài nguyên |
+| D-21 | AI log ghi ngay ở `AI-Usage/03-prompt-log/M1.md`: mã `AI-xxx` tăng dần không đánh số lại; prompt nguyên văn (chưa có thì ghi `[CẦN BỔ SUNG]`, không viết lại); điền commit bằng commit `docs(ai-log)` riêng; mỗi mục có thẻ lĩnh vực; chỉ ghi ca "sửa/từ chối gợi ý AI" khi có bằng chứng | Đề yêu cầu log gắn commit/PR và ca sửa AI có thật | 2026-12-10 | AI-Usage | M1 chốt cho phần M1 |
 
 
 ## Cả nhóm cần biết (sau Phase 1)
@@ -27,6 +31,7 @@
 - Khóa user Identity là `int`: cột trỏ tới user (ví dụ `Reading.ReaderId`) phải là `int` (D-01).
 - Tên role dùng hằng số trong `Dorm.Infrastructure/Modules/Access/Roles.cs`, không gõ chuỗi tay (D-02).
 - Lấy id người đang đăng nhập bằng `User.FindFirst("sub")` (D-16).
+- `StaffCode` của user demo: `staff@dorm.test` = `MS001`, `staff2@dorm.test` = `MS002`, `admin@dorm.test` = `AD001` (D-18). XML mẫu của M2 dùng `MS001`.
 - Migration baseline hiện chỉ gồm Identity và Housing (`M1_InitialHousingAccess`). M2, M3 thêm migration cho bảng của mình sau khi PR này merge.
 - Chạy local: copy `.env.example` thành `.env`, rồi `docker compose up -d db`. Đặt user-secrets cho `Dorm.Api`: `ConnectionStrings:Default`, `Jwt:Key` (từ 32 ký tự), `Seed:Enabled`, `Seed:DemoPassword`. Áp migration bằng `dotnet ef database update -p Dorm.Infrastructure -s Dorm.Api`.
 - CI chạy build, test và quét secret cho mọi PR.
