@@ -4,6 +4,7 @@
 /docs/*
 !/docs/DECISIONS.md
 /.claude/settings.local.json
+/.claude/commands/
 
 # ===== Secrets va cau hinh cuc bo =====
 .env
