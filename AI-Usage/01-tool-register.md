@@ -1,0 +1,62 @@
+# 01 – Tool register
+
+Mỗi lần dùng AI một dòng. ID trùng với `03-prompt-log/<member>.md`.
+
+| ID | Member | Tool | Phase | Mục đích | Decision | Verification | Commit |
+|---|---|---|---|---|---|---|---|
+| AI-001 | M2 | Claude | Planning | Tóm tắt đề SSI-05: vai trò, thực thể, BR, yêu cầu kỹ thuật, rubric | Dùng | Đối chiếu file đề gốc | — (không đổi code) |
+| AI-002 | M2 | Claude | Design | Review 23 sequence diagram so với đề | Dùng tham khảo | Tự xem lại diagram | — (không đổi code) |
+| AI-003 | M2 | Claude | Code | Xác định UC thuộc module Billing | Dùng | — | — (không đổi code) |
+| AI-004 | M2 | Claude | Planning | Hỏi vị trí nút Refresh trong Visual Studio | Dùng | — | — (không đổi code) |
+| AI-005 | M2 | Claude | Planning | Hỏi khái niệm Business Rule | Dùng | — | — (không đổi code) |
+| AI-006 | M2 | Claude | Requirements | Viết SRS UC08 Manage Tariff | Dùng (bản nháp) | — | — (không đổi code) |
+| AI-007 | M2 | Claude | Requirements | Viết tiếp SRS UC09–UC14 | Sửa: BR-26..28, 32..34 phải lấy theo file kế hoạch (AI-040) | Đối chiếu file kế hoạch 09/12 | — (không đổi code) |
+| AI-008 | M2 | Claude | Requirements | Góp ý tiêu đề tài liệu SRS | Dùng | — | — (không đổi code) |
+| AI-009 | M2 | Claude | Planning | Hỏi làm xác thực/phân quyền hay chức năng trước | Dùng | — | — (không đổi code) |
+| AI-010 | M2 | Claude | Code | Xin quy tắc đặt tên khi viết code | Dùng | — | — (không đổi code) |
+| AI-011 | M2 | Claude | Planning | Áp dụng project mẫu của giảng viên | — | — | — (không đổi code) |
+| AI-012 | M2 | Claude | Planning | Đọc project mẫu EquipmentManagement | Dùng tham khảo | — | — (không đổi code) |
+| AI-013 | M2 | Claude | Planning | Hỏi mẫu có áp dụng cho Tariff; yêu cầu áp vào project | Bác bỏ: Tiến từ chối cấp quyền lần đầu | — | — (không đổi code) |
+| AI-014 | M2 | Claude | Code | Áp dụng phần phù hợp của mẫu | Bác bỏ: viết lại theo quy ước nhóm (AI-022) | Đối chiếu code nhóm đã merge | — (không đổi code) |
+| AI-015 | M2 | Claude | AI-Usage | Hỏi điểm cải tiến mà vẫn giữ cấu trúc mẫu | Dùng tham khảo | — | — (không đổi code) |
+| AI-016 | M2 | Claude | Planning | Hỏi điểm tối ưu hơn mẫu | Dùng tham khảo | — | — (không đổi code) |
+| AI-017 | M2 | Claude | Code | Yêu cầu làm từng use case | Sửa cách làm của AI: làm từng UC (D-17) | — | — (không đổi code) |
+| AI-018 | M2 | Claude | Planning | Hỏi đặt file Tariff ở project nào | Sai: repo không có Domain; sửa sau khi đọc repo (AI-021) | Đọc cấu trúc repo | — (không đổi code) |
+| AI-019 | M2 | Claude | Code | Bắt đầu UC08 | Dùng | git status | — (không đổi code) |
+| AI-020 | M2 | Claude | Planning | Xác nhận đã git pull | Dùng | git log | — (không đổi code) |
+| AI-021 | M2 | Claude | Code | Đọc toàn bộ code mới trước khi viết | Dùng | — | — (không đổi code) |
+| AI-022 | M2 | Claude | Code | Làm UC08 theo quy ước nhóm trên nhánh mới | Sửa: đổi tên nhánh thành nguyentien/Tariff (D-18) | Build + test (AI-030, AI-036) | a35ff2a |
+| AI-023 | M2 | Claude | Review | Tạo tác vụ tự động review PR | Dùng | — | — (không đổi code) |
+| AI-024 | M2 | Claude | Planning | Lập kế hoạch đến 17/12 | Dùng | — | — (không đổi code) |
+| AI-025 | M2 | Claude | AI-Usage | Trình bày lại prompt log | Dùng | — | — (không đổi code) |
+| AI-026 | M2 | Claude | Planning | Đề nghị viết lại câu chữ prompt gốc | Tiến chấp nhận giữ nguyên văn | — | — (không đổi code) |
+| AI-027 | M2 | Claude | AI-Usage | Tạo file tổng hợp prompt log | Dùng | — | — (không đổi code) |
+| AI-028 | M2 | Claude | Code | Hỏi màn hình commit của GitHub Desktop | Dùng | — | — (không đổi code) |
+| AI-029 | M2 | Claude | Code | Hỏi bước tiếp theo | Dùng | — | — (không đổi code) |
+| AI-030 | M2 | Claude | Code | Báo kết quả build | Dùng | dotnet build: thành công | a35ff2a |
+| AI-031 | M2 | Claude | Code | Hỏi việc nào cần bàn với nhóm | Dùng | — | — (không đổi code) |
+| AI-032 | M2 | Claude | Planning | Hỏi về file .env | Dùng | — | — (không đổi code) |
+| AI-033 | M2 | Claude | Code | Làm theo hướng dẫn .env của M1 | Dùng | — | — (không đổi code) |
+| AI-034 | M2 | Claude | Planning | Báo tiến độ | Dùng | — | — (không đổi code) |
+| AI-035 | M2 | Claude | Code | Báo kết quả tạo migration | Dùng | Đọc file migration | a35ff2a |
+| AI-036 | M2 | Claude | Code | Báo kết quả test | Dùng | dotnet test: 19/19 pass | a35ff2a |
+| AI-037 | M2 | Claude | AI-Usage | Thiết lập quy trình ghi log AI (agent prompt + agent ghi-log) | Dùng | Đọc lại phần đầu file log | — (không đổi code) |
+| AI-038 | M2 | Claude | Code | Review UC08 | Chờ Tiến quyết định sửa | Chỉ đọc code, không build | — (không đổi code) |
+| AI-039 | M2 | Claude | Review | Tổ chức 3 agent: prompt, review, ghi-log | Tiến chốt tạm 3 agent | — | — (không đổi code) |
+| AI-040 | M2 | Claude | Code | Đọc kế hoạch triển khai của nhóm | Dùng | Đối chiếu code với kế hoạch | — (không đổi code) |
+| AI-041 | M2 | Claude | AI-Usage | Hỏi trách nhiệm với AuditLog | Dùng | — | — (không đổi code) |
+| AI-042 | M2 | Claude | Planning | Xác nhận vai trò | Dùng | — | — (không đổi code) |
+| AI-043 | M2 | Claude | Planning | Kiểm tra tiến độ D1 | Dùng | Đối chiếu lịch mục 11.4 | — (không đổi code) |
+| AI-044 | M2 | Claude | AI-Usage | Hỏi cách làm gói AI-Usage | Dùng | — | — (không đổi code) |
+| AI-045 | M2 | Claude | Planning | Đặt quy tắc ghi quyết định | Dùng | Đọc lại DECISIONS.md | chưa commit |
+| AI-046 | M2 | Claude | Code | Viết mô tả commit/PR UC08 | Dùng | — | a35ff2a |
+| AI-047 | M2 | Claude | Code | Liệt kê việc quan trọng trước khi commit | Dùng | — | — (không đổi code) |
+| AI-048 | M2 | Claude | AI-Usage | Rà soát thư mục AI-Usage | Dùng (chốt ở AI-052) | Quét log không có secret | — (không đổi code) |
+| AI-049 | M2 | Claude | Code | Lập kế hoạch ngày 10/12 | Dùng | — | — (không đổi code) |
+| AI-050 | M2 | Claude | Planning | Hỏi Claude Code có tự ghi log/quyết định | Dùng | — | — (không đổi code) |
+| AI-051 | M2 | Claude | Planning | Tạo CLAUDE.md cục bộ | Dùng | git check-ignore CLAUDE.md | — (file cục bộ, không commit) |
+| AI-052 | M2 | Claude | AI-Usage | Chốt 5 quyết định về gói AI-Usage | Dùng | Đọc lại cấu trúc thư mục | chưa commit |
+| AI-053 | M2 | Claude | Code | Entity + config UtilityReading, Invoice, InvoiceLine, Payment; nháp XSD | Chờ Tiến duyệt | XSD kiểm bằng lxml; chưa build | chưa commit |
+| AI-054 | M2 | Claude | Review | Phân tích review PR #2 của M1 | Chốt ở AI-055 | Đối chiếu kế hoạch mục 4 | PR #2 |
+| AI-055 | M2 | Claude | Code | Sửa PR #2 điểm 1–4, 6–7; tách nhánh Billing | Dùng | Chờ build + test | chưa commit (PR #2) |
+| AI-056 | M2 | Claude | Tests | Sửa 3 điểm Tiến review: FixedTimeProvider, ThenBy(Id), test 409 | Tiến sửa gợi ý AI (AI-055) | Chờ build + test | chưa commit (PR #2) |

@@ -7,11 +7,11 @@ using Microsoft.Extensions.Configuration;
 
 namespace Dorm.Tests.Housing;
 
-/// <summary>Khong can DB: chi doc swagger.json de dam bao du 25 route M1.</summary>
+/// <summary>Khong can DB: chi doc swagger.json de dam bao du route M1 + M2.</summary>
 public class SwaggerContractTests
 {
     [Fact]
-    public async Task Swagger_lists_all_25_m1_routes()
+    public async Task Swagger_lists_all_registered_routes()
     {
         await using var factory = TestHost.Create(new Dictionary<string, string?>
         {
@@ -35,6 +35,8 @@ public class SwaggerContractTests
             "GET /api/residents", "GET /api/residents/{id}", "PUT /api/residents/{id}",
             "POST /api/residents/{id}/approve", "POST /api/residents/{id}/reject",
             "GET /api/contracts", "GET /api/contracts/{id}", "POST /api/contracts", "POST /api/contracts/{id}/terminate",
+            // M2 - Billing
+            "GET /api/tariffs", "GET /api/tariffs/{id}", "POST /api/tariffs", "PUT /api/tariffs/{id}",
         });
     }
 }
