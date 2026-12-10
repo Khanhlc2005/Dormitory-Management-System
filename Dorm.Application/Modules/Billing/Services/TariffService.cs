@@ -133,9 +133,9 @@ public class TariffService(AppDbContext db, TimeProvider clock) : ITariffService
         return BillingResult<TariffDto>.Ok(ToDto(tariff));
     }
 
-    /// <summary>BR-18: tariff da gan vao UtilityReading thi coi la da dung.</summary>
-    // TODO(UC09): doi thanh db.UtilityReadings.AnyAsync(r => r.TariffId == tariffId, ct) khi co bang UtilityReading.
-    private static Task<bool> IsUsedAsync(int tariffId, CancellationToken ct) => Task.FromResult(false);
+    /// <summary>BR-18: tariff da gan vao UtilityReading thi coi la da dung (D-20 da noi).</summary>
+    private Task<bool> IsUsedAsync(int tariffId, CancellationToken ct) =>
+        db.UtilityReadings.AnyAsync(r => r.TariffId == tariffId, ct);
 
     /// <summary>Chi loi unique (23505) moi la "trung/vua bi thay doi" -> 409. Loi khac (check constraint, ket noi) nem tiep -> 500.</summary>
     private static bool IsUniqueViolation(DbUpdateException ex) =>
