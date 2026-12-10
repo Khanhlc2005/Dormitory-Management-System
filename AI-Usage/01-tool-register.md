@@ -60,3 +60,5 @@ Mỗi lần dùng AI một dòng. ID trùng với `03-prompt-log/<member>.md`.
 | AI-054 | M2 | Claude | Review | Phân tích review PR #2 của M1 | Chốt ở AI-055 | Đối chiếu kế hoạch mục 4 | PR #2 |
 | AI-055 | M2 | Claude | Code | Sửa PR #2 điểm 1–4, 6–7; tách nhánh Billing | Dùng | Chờ build + test | chưa commit (PR #2) |
 | AI-056 | M2 | Claude | Tests | Sửa 3 điểm Tiến review: FixedTimeProvider, ThenBy(Id), test 409 | Tiến sửa gợi ý AI (AI-055) | Chờ build + test | chưa commit (PR #2) |
+| AI-057 | M2 | Claude | Planning | PR #2 đã merge, cập nhật trạng thái | — | git log origin/main | 9a8a905 |
+| AI-058 | M2 | Claude | Code | Dựng lại nhánh feat/billing-entities trên main mới | Dùng | git diff; chờ build + test | chưa commit (PR #3) |
