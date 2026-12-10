@@ -3,7 +3,7 @@
 Áp dụng cho mọi công cụ AI (Claude Code, GitHub Copilot, Codex, Cursor, ...) và mọi thành viên (M1, M2, M3). Nội dung ở đây là quy ước cả nhóm dùng chung; ngữ cảnh và kế hoạch riêng của từng người để ở file riêng (xem mục "File riêng").
 
 ## Dự án
-Dormitory and Maintenance Request Management System (môn Software Systems Integration). Nhóm 3 người: M1 Housing & Access (Khánh Bùi), M2 Metering & Billing (TIến), M3 Service & Insight + Shared kit (Khánh Vũ). D1 = 07/12/2026, 14 ngày.
+Dormitory and Maintenance Request Management System (môn Software Systems Integration). Nhóm 3 người: M1 Housing & Access (Bùi Nam Khánh), M2 Metering & Billing (Nguyễn Ngọc Tiến), M3 Service & Insight + Shared kit (Vũ Duy Khánh). D1 = 07/12/2026, 14 ngày.
 
 ## Tech stack (cố định, không đổi nếu không hỏi)
 
