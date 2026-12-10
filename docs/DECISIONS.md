@@ -19,6 +19,26 @@
 | D-14 | Test cần Docker dùng `[DockerFact]`: bỏ qua trên máy không có Docker, luôn chạy khi `CI=true` | Máy local chưa cài Docker; CI Ubuntu có sẵn | 2026-12-07 | Phase 1 | — |
 | D-15 | CI quét secret bằng gitleaks 8.30.1 (`secrets.yml`), không bỏ qua `.md` | Bắt secret lỡ commit của cả nhóm | 2026-12-07 | Phase 1 | M1 chốt |
 | D-16 | JWT dùng claim ngắn `sub`, `email`, `name`, `role`; đọc user id bằng `User.FindFirst("sub")` | Khớp `MapInboundClaims = false`; claim URI dài làm mọi role bị 403 | 2026-12-07 | Phase 1 | Báo M2, M3 |
+| D-17 | M2 làm theo từng use case, thứ tự UC08 → UC14; mỗi UC xong mới sang UC tiếp | Dễ kiểm soát, dễ review | 2026-12-08 | M2 Billing | M2 chốt |
+| D-18 | Nhánh của M2 cho UC08: `nguyentien/Tariff` | M2 chọn tên | 2026-12-08 | M2 Billing | M2 chốt; quy ước kế hoạch là `feat/<module>-<mô-tả>`, cần nhóm xác nhận |
+| D-19 | Mỗi `UtilityType` chỉ có 1 tariff hiện hành: unique filtered index `ux_tariff_current_per_type` (`EffectiveTo IS NULL`); tạo tariff mới tự đóng tariff cũ (`EffectiveTo = EffectiveFrom mới − 1`) trong 1 lần SaveChanges | BR-17; chặn cả 2 request tạo cùng lúc | 2026-12-08 | UC08, BR-17 | M2 chốt |
+| D-20 | BR-18 (tariff đã dùng không sửa đơn giá): tạm trả "chưa dùng", đánh dấu `TODO(UC09)`; nối với `UtilityReading.TariffId` khi làm UC09 | Bảng UtilityReading chưa có | 2026-12-08 | UC08, BR-18 | M2 chốt |
+| D-21 | Thêm 4 route tariff vào `SwaggerContractTests` (file của M1) | Test đang kiểm đúng danh sách route; thêm route mới làm test fail | 2026-12-08 | UC08 | M2 chốt; chờ M1 duyệt trong PR |
+| D-22 | Mọi quyết định của M2 đã được M2 đồng ý đều ghi vào file này | Có một chỗ tra cứu chung cho nhóm và cho báo cáo | 2026-12-09 | M2 | M2 chốt |
+| D-23 | M2 dùng file `CLAUDE.md` cục bộ (đã gitignore) ghi quy tắc làm việc, phạm vi, BR-17→35, quy ước code và quy trình ghi log/DECISIONS cho Claude Code trên terminal | Mỗi phiên Claude Code mới vẫn theo đúng quy ước nhóm và tự ghi log, quyết định | 2026-12-10 | M2 | M2 chốt |
+| D-24 | Gói AI-Usage có đủ 7 phần theo kế hoạch mục 14: `01-tool-register.md`, `02-progress-timeline.md`, `03-prompt-log/`, `04-output-evaluation.md`, `05-human-verification.md`, `06-contribution-map.md`, `07-reflection.md` | Kế hoạch mục 14; thiếu gói AI thì dự án bị tính chưa hoàn thành | 2026-12-10 | AI-Usage | M2 chốt; M1, M3 điền phần của mình |
+| D-25 | Prompt log đặt ở `AI-Usage/03-prompt-log/<member>.md` (M1.md, M2.md, M3.md); bỏ `AI-Usage/prompt-log.md` | Mỗi người một file riêng, đúng kế hoạch | 2026-12-10 | AI-Usage | M2 chốt |
+| D-26 | Gộp log từ 07/12 đến 08/12 (trước khi có agent ghi-log) vào `03-prompt-log/M2.md`, sắp theo thời gian | Prompt log phải đầy đủ | 2026-12-10 | AI-Usage | M2 chốt |
+| D-27 | Mã log dạng `AI-001`, `AI-002`…, trùng với ID trong `01-tool-register.md`; thay cho `#001` | Kế hoạch mục 14 | 2026-12-10 | AI-Usage | M2 chốt |
+| D-28 | Mỗi mục log ghi commit/PR liên quan (hash), hoặc `—` nếu không đổi code, `chưa commit` nếu đang chờ | Kế hoạch: mỗi mục AI log gắn với commit hoặc PR | 2026-12-10 | AI-Usage | M2 chốt |
+| D-29 | Tách phần entity Billing (UtilityReading, Invoice, InvoiceLine, Payment), migration `M2_Billing` và nháp XSD sang nhánh `feat/billing-entities` (commit a7f3d94); PR #2 chỉ còn UC08 | Giữ PR #2 nhỏ để M1 review lại nhanh | 2026-12-10 | PR #2 | M2 chốt |
+| D-30 | Bỏ AuditLog khỏi PR #2 (xóa `Modules/Audit`, bỏ ghi audit trong TariffService); AuditLog do M3 làm theo BR-41. Tạo lại migration `M2_Tariff` chỉ có bảng Tariffs | Review PR #2 điểm 3: thiết kế lệch kế hoạch, là phần của M3 | 2026-12-10 | PR #2, BR-41 | M2 chốt; báo M3 |
+| D-31 | Tariff mới không được có `EffectiveFrom` trước hôm nay (giờ Asia/Ho_Chi_Minh) → 400 | Tránh đóng biểu giá cũ hồi tố, làm sai hóa đơn đã lập (review PR #2 điểm 6) | 2026-12-10 | UC08, BR-17 | M2 chốt |
+| D-32 | Quyền xem Tariff dùng `Roles.ReadMasterData` (Admin, MaintenanceStaff, Finance, Manager); chỉ FinanceOfficer tạo/sửa | Theo bảng phân quyền mục 4 kế hoạch (review PR #2 điểm 7) | 2026-12-10 | UC08 | M2 chốt |
+| D-33 | Validate tên enum từ chuỗi bằng so tên (`UtilityTypeNames.IsValid`), không phân biệt hoa thường, không dùng `Enum.TryParse`; chỉ bắt `DbUpdateException` khi là lỗi unique (SqlState 23505) | Review PR #2 điểm 1, 2 | 2026-12-10 | UC08 | M2 chốt |
+| D-34 | Test Tariff dùng `FixedTimeProvider` (ngày cố định 10/12/2026 giờ VN) truyền vào service, không tính "hôm nay" riêng trong test | Tránh lệch ngày khi test chạy qua nửa đêm | 2026-12-10 | UC08, test | M2 chốt |
+| D-35 | Mọi kiểu sort của danh sách Tariff đều có `ThenBy(Id)` | Phân trang ổn định khi trùng Code/UnitPrice | 2026-12-10 | UC08 | M2 chốt |
+| D-36 | Test 409: trùng Code (kiểm tra trước) và trùng tariff hiện hành cùng loại do 2 request đồng thời (interceptor chèn bản ghi ngay trước SaveChanges → lỗi 23505) | Chứng minh nhánh xử lý unique violation (D-33) | 2026-12-10 | UC08, test | M2 chốt |
 
 ## Cả nhóm cần biết (sau Phase 1)
 
