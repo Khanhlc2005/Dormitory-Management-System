@@ -1,9 +1,15 @@
-# ===== Bo plan va ghi chu rieng cua M1 (KHONG commit) =====
+# ===== Plan va ghi chu rieng cua tung nguoi (KHONG commit) =====
+# AGENTS.md duoc commit (quy tac chung). CLAUDE.md la file rieng tung nguoi.
+/docs/plan/
+/docs/reference/
+/docs/DEFENSE-NOTES.md
+/AGENTS.local.md
 /CLAUDE.md
 /CLAUDE.local.md
-/docs/*
-!/docs/DECISIONS.md
-/.claude/settings.local.json
+/PROMPT-SYNC*.md
+/README-V*.txt
+/plan-v*.zip
+/.claude/
 
 # ===== Secrets va cau hinh cuc bo =====
 .env
