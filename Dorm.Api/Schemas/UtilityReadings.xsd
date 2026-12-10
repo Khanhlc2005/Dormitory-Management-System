@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SSI-05 - Utility reading import/export (ban nhap, ke hoach muc 7).
+  XSD 1.0 (ban .NET ho tro): khong so sanh duoc 2 phan tu voi nhau,
+  nen BR-20 (CurrentReading >= PreviousReading) kiem o buoc Business sau XSD.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:r="urn:ssi05:utility-readings:v1"
+           targetNamespace="urn:ssi05:utility-readings:v1"
+           elementFormDefault="qualified"
+           attributeFormDefault="unqualified">
+
+  <xs:element name="UtilityReadingBatch">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="Reading" type="r:ReadingType" minOccurs="1" maxOccurs="unbounded"/>
+      </xs:sequence>
+      <xs:attribute name="exportedAt" type="xs:dateTime" use="optional"/>
+    </xs:complexType>
+    <!-- Chan dong trung ngay trong file -->
+    <xs:unique name="uniqueRoomMonthType">
+      <xs:selector xpath="r:Reading"/>
+      <xs:field xpath="r:BuildingCode"/>
+      <xs:field xpath="r:RoomNumber"/>
+      <xs:field xpath="r:Month"/>
+      <xs:field xpath="r:UtilityType"/>
+    </xs:unique>
+  </xs:element>
+
+  <xs:complexType name="ReadingType">
+    <xs:sequence>
+      <xs:element name="BuildingCode" type="r:BuildingCodeType"/>
+      <xs:element name="RoomNumber" type="r:RoomNumberType"/>
+      <xs:element name="Month" type="xs:gYearMonth"/>
+      <xs:element name="UtilityType" type="r:UtilityTypeType"/>
+      <xs:element name="PreviousReading" type="r:MeterValueType"/>
+      <xs:element name="CurrentReading" type="r:MeterValueType"/>
+      <xs:element name="Tariff" type="r:TariffRefType"/>
+      <xs:element name="Reader" type="r:ReaderRefType"/>
+      <xs:element name="ReadingDate" type="xs:date"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:simpleType name="BuildingCodeType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[A-Z0-9]{1,10}"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="RoomNumberType">
+    <xs:restriction base="xs:string">
+      <xs:minLength value="1"/>
+      <xs:maxLength value="10"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="UtilityTypeType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="Electricity"/>
+      <xs:enumeration value="Water"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- Chi so: decimal >= 0, toi da 2 chu so thap phan (khop numeric(12,2)) -->
+  <xs:simpleType name="MeterValueType">
+    <xs:restriction base="xs:decimal">
+      <xs:minInclusive value="0"/>
+      <xs:totalDigits value="12"/>
+      <xs:fractionDigits value="2"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="UnitPriceType">
+    <xs:restriction base="xs:decimal">
+      <xs:minExclusive value="0"/>
+      <xs:fractionDigits value="0"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="TariffCodeType">
+    <xs:restriction base="xs:string">
+      <xs:minLength value="1"/>
+      <xs:maxLength value="20"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- Ma nhan vien khop seed: MaintenanceStaff ST001, Admin AD001 (D-37) -->
+  <xs:simpleType name="StaffCodeType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="(ST|AD)[0-9]{3}"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:complexType name="TariffRefType">
+    <xs:attribute name="code" type="r:TariffCodeType" use="required"/>
+    <xs:attribute name="unitPrice" type="r:UnitPriceType" use="required"/>
+  </xs:complexType>
+
+  <xs:complexType name="ReaderRefType">
+    <xs:attribute name="staffCode" type="r:StaffCodeType" use="required"/>
+  </xs:complexType>
+</xs:schema>

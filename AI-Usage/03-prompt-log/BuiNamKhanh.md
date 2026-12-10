@@ -84,7 +84,7 @@ Thẻ lĩnh vực: occupancy · billing · anomalies · dashboards · code · te
 - Thẻ: deployment
 - Prompt (nguyên văn, transcript 2026-12-09):
   > đọc plan và các phần đã thực hiện được phase 1 và bắt đầu làm phase 2
-- Kết quả AI (tóm tắt 1–3 dòng): Thêm `/health`, job deploy lên Azure App Service trong CI, mục Deploy trong README; người dùng chọn cách app tự migrate trên Azure (hướng A, DECISIONS D-37).
+- Kết quả AI (tóm tắt 1–3 dòng): Thêm `/health`, job deploy lên Azure App Service trong CI, mục Deploy trong README; người dùng chọn cách app tự migrate trên Azure (hướng A, DECISIONS D-43).
 - Quyết định: Dùng — người dùng chọn phương án khuyến nghị A cho migration.
 - Cách kiểm chứng: Build/test xanh ở máy. Chưa kiểm trên Azure: lần deploy đầu chưa chạy.
 - Commit: 37974ff · PR: pending
@@ -129,7 +129,7 @@ Thẻ lĩnh vực: occupancy · billing · anomalies · dashboards · code · te
 
   Claude Code:
   > thực hiện promt-sync-2
-- Kết quả AI (tóm tắt 1–3 dòng): Gộp fast-forward nhánh fix vào nhánh Phase 02; thu hẹp `.gitignore` (chỉ ignore `docs/plan/`, `docs/reference/`, file prompt riêng); `AGENTS.md` dùng chung (`CLAUDE.md` thành file riêng, bị ignore); xác nhận quyết định Azure (D-40, D-41); đánh số lại AI log; nạp mục VII, VIII, IX của đề vào plan riêng.
+- Kết quả AI (tóm tắt 1–3 dòng): Gộp fast-forward nhánh fix vào nhánh Phase 02; thu hẹp `.gitignore` (chỉ ignore `docs/plan/`, `docs/reference/`, file prompt riêng); `AGENTS.md` dùng chung (`CLAUDE.md` thành file riêng, bị ignore); xác nhận quyết định Azure (D-46, D-47); đánh số lại AI log; nạp mục VII, VIII, IX của đề vào plan riêng.
 - Quyết định: **Từ chối một phần** — báo cáo AI-007 đề xuất push hai PR chồng nhau (PR nhánh Phase 02 trước, PR nhánh `fix/housing-plan-v2-gaps` sau). Người dùng từ chối vì nhánh fix nằm ngay trên nhánh Phase 02 và chưa push gì; thay bằng gộp fast-forward nhánh fix vào nhánh Phase 02 ở local rồi mở một PR duy nhất vào `main`.
 - Cách kiểm chứng: `git merge-base --is-ancestor feat/housing-deploy-backend fix/housing-plan-v2-gaps` trả đúng; `git merge --ff-only fix/housing-plan-v2-gaps` trên `feat/housing-deploy-backend`: "Updating 37974ff..e665f95, Fast-forward"; `git log --graph` cho một đường thẳng, không có merge commit.
 - Commit: 72bd1d1, 94c15aa, f786181, e0435f9, c444990, 65cd91a · PR: pending
