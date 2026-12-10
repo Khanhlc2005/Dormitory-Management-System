@@ -1,8 +1,8 @@
-using Dorm.Application.Modules.Housing._Temp;
+using Dorm.Application.Common;
 
 namespace Dorm.Application.Modules.Housing.Dtos;
 
-public class ResidentListQuery : ListQuery { public string? Status { get; set; } }
+public class ResidentListQuery : QueryParams { public string? Status { get; set; } }
 
 public record ResidentDto(int Id, int UserId, string StudentCode, string FullName, DateOnly DateOfBirth,
     string Phone, string Email, string Status, int? ReviewedBy, DateTime? ReviewedAt, string? ReviewNote);

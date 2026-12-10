@@ -1,6 +1,6 @@
-using Dorm.Infrastructure.Common;
 using Dorm.Infrastructure.Modules.Access;
 using Dorm.Infrastructure.Modules.Housing.Entities;
+using Dorm.Infrastructure.Modules.Service.Entities;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,42 +15,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Resident> Residents => Set<Resident>();
     public DbSet<Contract> Contracts => Set<Contract>();
 
+    // Module Service & Insight (M3)
+    public DbSet<MaintenanceRequest> MaintenanceRequests => Set<MaintenanceRequest>();
+    public DbSet<Assignment> Assignments => Set<Assignment>();
+    public DbSet<RequestStatusHistory> RequestStatusHistories => Set<RequestStatusHistory>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
         builder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
-    }
-
-    // TODO(M3-shared): thay bang interceptor chung neu M3 da lam.
-    public override int SaveChanges(bool acceptAllChangesOnSuccess)
-    {
-        StampTimestamps();
-        return base.SaveChanges(acceptAllChangesOnSuccess);
-    }
-
-    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
-    {
-        StampTimestamps();
-        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
-    }
-
-    private void StampTimestamps()
-    {
-        var now = DateTime.UtcNow;
-        foreach (var entry in ChangeTracker.Entries())
-        {
-            if (entry.State is not (EntityState.Added or EntityState.Modified)) continue;
-            switch (entry.Entity)
-            {
-                case BaseEntity e:
-                    if (entry.State == EntityState.Added) e.CreatedAt = now;
-                    e.UpdatedAt = now;
-                    break;
-                case AppUser u:
-                    if (entry.State == EntityState.Added) u.CreatedAt = now;
-                    u.UpdatedAt = now;
-                    break;
-            }
-        }
     }
 }
