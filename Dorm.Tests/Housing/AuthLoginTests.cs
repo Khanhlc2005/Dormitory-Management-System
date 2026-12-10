@@ -30,6 +30,7 @@ public class AuthLoginTests(PostgresFixture pg) : IClassFixture<PostgresFixture>
     [InlineData("admin@dorm.test", Roles.DormitoryAdmin)]
     [InlineData("resident@dorm.test", Roles.Resident)]
     [InlineData("staff@dorm.test", Roles.MaintenanceStaff)]
+    [InlineData("staff2@dorm.test", Roles.MaintenanceStaff)]
     [InlineData("finance@dorm.test", Roles.FinanceOfficer)]
     [InlineData("manager@dorm.test", Roles.Manager)]
     public async Task Demo_users_can_login_and_token_carries_role(string email, string role)
