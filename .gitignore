@@ -1,9 +1,10 @@
 # ===== Plan va ghi chu rieng cua tung nguoi (KHONG commit) =====
-# AGENTS.md va CLAUDE.md (chi chua "@AGENTS.md") duoc commit.
+# AGENTS.md duoc commit (quy tac chung). CLAUDE.md la file rieng tung nguoi.
 /docs/plan/
 /docs/reference/
 /docs/DEFENSE-NOTES.md
 /AGENTS.local.md
+/CLAUDE.md
 /CLAUDE.local.md
 /PROMPT-SYNC*.md
 /README-V*.txt

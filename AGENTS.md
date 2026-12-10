@@ -77,7 +77,7 @@ cd dorm-web && npm run dev                            # FE local
 ## Quy trình git và Definition of Done
 - Mỗi task một nhánh (`feat/`, `fix/`, `test/`, `docs/`, `chore/`). Không làm việc hay commit trên `main`; không push thẳng `main`.
 - **Không `git push`, không mở PR, không merge, không tạo tag khi chủ thay đổi chưa duyệt rõ ràng.** Agent tự kiểm, trình tóm tắt rồi chờ. Không `push --force`, không `reset --hard`, không `git clean`, không `git restore .` trên cây làm việc, không `git add -f` cho file riêng, không xóa nhánh remote.
-- Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`), gắn số issue của task (mỗi task một issue). Commit message và mô tả PR không có dòng `Co-Authored-By`, "Generated with ..." hay ghi công nào cho AI; tác giả là thành viên làm task (việc dùng AI ghi ở AI log).
+- Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`), gắn số issue của task (mỗi task một issue). Không để AI xuất hiện làm co-author hay contributor: commit message và mô tả PR không có dòng `Co-Authored-By`, "Generated with ..." hay bất kỳ ghi công nào cho AI; tác giả duy nhất là thành viên làm task (việc dùng AI ghi ở AI log).
 - PR nhỏ (dưới khoảng 400 dòng). CI đỏ thì sửa trước khi xin merge. Review chéo theo vòng M1 → M2 → M3 → M1.
 - DoD một task: API có validate + Swagger → FE gọi được → test cho business rule liên quan → PR đã review → đã deploy → có mục AI log.
 
@@ -91,4 +91,4 @@ cd dorm-web && npm run dev                            # FE local
 - Agent không có nguyên văn prompt thì ghi `[CẦN BỔ SUNG]`, không tự viết lại hay bịa. Không bịa ca "sửa/từ chối gợi ý AI"; chỉ ghi khi có bằng chứng (commit, test). Điền mã commit sau khi commit.
 
 ## File riêng (không commit)
-Mỗi người có thể giữ kế hoạch, ghi chú bàn giao, tài liệu tham chiếu riêng trong `docs/plan/`, `docs/reference/`, `AGENTS.local.md`, `CLAUDE.local.md`. Các đường dẫn này nằm trong `.gitignore`; không `git add -f`. Nếu có file ngữ cảnh riêng (ví dụ `docs/plan/<M1|M2|M3>-CONTEXT.md`), agent đọc thêm file đó sau AGENTS.md. File chung được commit: `docs/DECISIONS.md`, `docs/CRUD-PATTERN.md`, `docs/ARCHITECTURE.md`, `docs/report/`, `docs/evidence/`.
+Mỗi người có thể giữ kế hoạch, ghi chú bàn giao, tài liệu tham chiếu riêng trong `docs/plan/`, `docs/reference/`, `AGENTS.local.md`, `CLAUDE.md`, `CLAUDE.local.md`. Các đường dẫn này nằm trong `.gitignore`; không `git add -f`. Nếu có file ngữ cảnh riêng (ví dụ `docs/plan/<M1|M2|M3>-CONTEXT.md`), agent đọc thêm file đó sau AGENTS.md. File chung được commit: `docs/DECISIONS.md`, `docs/CRUD-PATTERN.md`, `docs/ARCHITECTURE.md`, `docs/report/`, `docs/evidence/`. Người dùng Claude Code tự tạo `CLAUDE.md` ở máy mình với một dòng `@AGENTS.md` để Claude Code đọc file này; `CLAUDE.md` không commit.
