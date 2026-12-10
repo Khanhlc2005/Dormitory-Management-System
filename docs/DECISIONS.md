@@ -24,6 +24,7 @@
 | D-19 | `GET /api/contracts` nhận thêm `roomId` (tùy chọn) | Trang chi tiết phòng (drill-down Building → Room) cần hợp đồng của phòng; là tham số của endpoint có sẵn, không phải endpoint mới (giống D-07) | 2026-12-10 | Phase 6, 8 | M1 chốt |
 | D-20 | Azure: App Service gói B1, PostgreSQL Flexible Server B1MS, region Southeast Asia; đặt Budget có cảnh báo 50% và 80% credit | Kiểm soát chi phí trong credit Azure for Students | 2026-12-10 | Phase 2 | **Chờ người dùng xác nhận** sau khi tạo tài nguyên |
 | D-21 | AI log ghi ngay ở `AI-Usage/03-prompt-log/M1.md`: mã `AI-xxx` tăng dần không đánh số lại; prompt nguyên văn (chưa có thì ghi `[CẦN BỔ SUNG]`, không viết lại); điền commit bằng commit `docs(ai-log)` riêng; mỗi mục có thẻ lĩnh vực; chỉ ghi ca "sửa/từ chối gợi ý AI" khi có bằng chứng | Đề yêu cầu log gắn commit/PR và ca sửa AI có thật | 2026-12-10 | AI-Usage | M1 chốt cho phần M1 |
+| D-22 | `AGENTS.md` dùng chung cho M1/M2/M3; `CLAUDE.md` chỉ nhập `AGENTS.md` (`@AGENTS.md`); kế hoạch riêng từng người để ở `docs/plan` (ignore). `.gitignore` chỉ bỏ qua `docs/plan/`, `docs/reference/`, `docs/DEFENSE-NOTES.md` thay cho cả `docs/` (thay D-12) | Không phải ai cũng dùng Claude; các công cụ AI khác đọc thẳng `AGENTS.md`; file chung trong `docs/` (ARCHITECTURE, CRUD-PATTERN, report, evidence) cần được commit | 2026-12-10 | AGENTS.md, .gitignore | **Cần M2, M3 đồng ý** |
 
 
 ## Cả nhóm cần biết (sau Phase 1)
