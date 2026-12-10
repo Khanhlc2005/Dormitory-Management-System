@@ -25,6 +25,12 @@
 | D-20 | BR-18 (tariff đã dùng không sửa đơn giá): tạm trả "chưa dùng", đánh dấu `TODO(UC09)`; nối với `UtilityReading.TariffId` khi làm UC09 | Bảng UtilityReading chưa có | 2026-12-08 | UC08, BR-18 | M2 chốt |
 | D-21 | Thêm 4 route tariff vào `SwaggerContractTests` (file của M1) | Test đang kiểm đúng danh sách route; thêm route mới làm test fail | 2026-12-08 | UC08 | M2 chốt; chờ M1 duyệt trong PR |
 | D-22 | Mọi quyết định của M2 đã được M2 đồng ý đều ghi vào file này | Có một chỗ tra cứu chung cho nhóm và cho báo cáo | 2026-12-09 | M2 | M2 chốt |
+| D-23 | M2 dùng file `CLAUDE.md` cục bộ (đã gitignore) ghi quy tắc làm việc, phạm vi, BR-17→35, quy ước code và quy trình ghi log/DECISIONS cho Claude Code trên terminal | Mỗi phiên Claude Code mới vẫn theo đúng quy ước nhóm và tự ghi log, quyết định | 2026-12-10 | M2 | M2 chốt |
+| D-24 | Gói AI-Usage có đủ 7 phần theo kế hoạch mục 14: `01-tool-register.md`, `02-progress-timeline.md`, `03-prompt-log/`, `04-output-evaluation.md`, `05-human-verification.md`, `06-contribution-map.md`, `07-reflection.md` | Kế hoạch mục 14; thiếu gói AI thì dự án bị tính chưa hoàn thành | 2026-12-10 | AI-Usage | M2 chốt; M1, M3 điền phần của mình |
+| D-25 | Prompt log đặt ở `AI-Usage/03-prompt-log/<member>.md` (M1.md, M2.md, M3.md); bỏ `AI-Usage/prompt-log.md` | Mỗi người một file riêng, đúng kế hoạch | 2026-12-10 | AI-Usage | M2 chốt |
+| D-26 | Gộp log từ 07/12 đến 08/12 (trước khi có agent ghi-log) vào `03-prompt-log/M2.md`, sắp theo thời gian | Prompt log phải đầy đủ | 2026-12-10 | AI-Usage | M2 chốt |
+| D-27 | Mã log dạng `AI-001`, `AI-002`…, trùng với ID trong `01-tool-register.md`; thay cho `#001` | Kế hoạch mục 14 | 2026-12-10 | AI-Usage | M2 chốt |
+| D-28 | Mỗi mục log ghi commit/PR liên quan (hash), hoặc `—` nếu không đổi code, `chưa commit` nếu đang chờ | Kế hoạch: mỗi mục AI log gắn với commit hoặc PR | 2026-12-10 | AI-Usage | M2 chốt |
 
 ## Cả nhóm cần biết (sau Phase 1)
 
