@@ -62,3 +62,6 @@ Mỗi lần dùng AI một dòng. ID trùng với `03-prompt-log/<member>.md`.
 | AI-056 | M2 | Claude | Tests | Sửa 3 điểm Tiến review: FixedTimeProvider, ThenBy(Id), test 409 | Tiến sửa gợi ý AI (AI-055) | Chờ build + test | chưa commit (PR #2) |
 | AI-057 | M2 | Claude | Planning | PR #2 đã merge, cập nhật trạng thái | — | git log origin/main | 9a8a905 |
 | AI-058 | M2 | Claude | Code | Dựng lại nhánh feat/billing-entities trên main mới | Dùng | git diff; chờ build + test | chưa commit (PR #3) |
+| AI-059 | M2 | Claude | Code | Sửa pattern staffCode trong XSD; viết mô tả PR #3 | Tiến sửa gợi ý AI (AI-053) | lxml: ST001 pass, MS001 chặn | chưa commit (PR #3) |
+| AI-060 | M2 | Claude | Tests | Sửa góp ý PR #3: BR-18, EmbeddedResource XSD, test ràng buộc DB | Tiến góp ý; điểm 5 chờ quyết | Chờ build + test | chưa commit (PR #3) |
+| AI-061 | M2 | Claude | Design | Chốt giữ Invoice.ResidentId/RoomId làm ảnh chụp | Dùng | — | chưa commit (PR #3) |

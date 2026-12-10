@@ -39,6 +39,12 @@
 | D-34 | Test Tariff dùng `FixedTimeProvider` (ngày cố định 10/12/2026 giờ VN) truyền vào service, không tính "hôm nay" riêng trong test | Tránh lệch ngày khi test chạy qua nửa đêm | 2026-12-10 | UC08, test | M2 chốt |
 | D-35 | Mọi kiểu sort của danh sách Tariff đều có `ThenBy(Id)` | Phân trang ổn định khi trùng Code/UnitPrice | 2026-12-10 | UC08 | M2 chốt |
 | D-36 | Test 409: trùng Code (kiểm tra trước) và trùng tariff hiện hành cùng loại do 2 request đồng thời (interceptor chèn bản ghi ngay trước SaveChanges → lỗi 23505) | Chứng minh nhánh xử lý unique violation (D-33) | 2026-12-10 | UC08, test | M2 chốt |
+| D-37 | Mã nhân viên trong XSD (`Reader/@staffCode`) theo pattern `(ST\|AD)[0-9]{3}`, khớp seed của M1 (MaintenanceStaff `ST001`, Admin `AD001`); thay cho `MS[0-9]{3}` trong kế hoạch mục 7.2 | XML do staff ghi phải qua được XSD; seed là dữ liệu thật đang dùng | 2026-12-10 | UC10, XSD, PR #3 | M2 chốt; báo M1 |
+| D-38 | BR-18: `TariffService.IsUsedAsync` đọc `UtilityReadings` (`AnyAsync(r => r.TariffId == id)`), hoàn thành D-20 | Bảng UtilityReadings đã có (review PR #3 điểm 3) | 2026-12-10 | UC08, BR-18, PR #3 | M2 chốt |
+| D-39 | `UtilityReadings.xsd` nhúng làm EmbeddedResource trong `Dorm.Api.csproj` (file của M1) | Kế hoạch mục 3.2; UC10 đọc XSD lúc chạy không phụ thuộc thư mục output (review PR #3 điểm 6) | 2026-12-10 | UC10, PR #3 | M2 chốt; chờ M1 duyệt trong PR |
+| D-40 | Kiểm tra reading gắn đúng tariff (cùng UtilityType, Month nằm trong EffectiveFrom..EffectiveTo) làm ở service UC09, có test | Không chặn được bằng constraint 1 bảng (review PR #3 điểm 4) | 2026-12-10 | UC09, BR-18 | M2 chốt |
+| D-41 | Test ràng buộc DB Billing: BR-19 trùng (Room, Month, Type), BR-20 Current < Previous, BR-34 BankTransfer thiếu ReferenceNo, BR-30 2 hóa đơn chưa hủy cùng hợp đồng/tháng, cột tính Consumption | Review PR #3 điểm 7 | 2026-12-10 | PR #3 | M2 chốt |
+| D-42 | Giữ `Invoice.ResidentId` và `Invoice.RoomId` làm ảnh chụp tại lúc lập hóa đơn; `BillingService` lấy 2 giá trị này từ Contract khi lập, có test ở UC12 | Kế hoạch mục 5 có 2 cột này; giống BR-13 (hóa đơn đã lập không đổi theo dữ liệu nhà ở sau đó); báo cáo theo phòng và lọc hóa đơn của Resident không phải join qua Contract → Bed → Room (review PR #3 điểm 5) | 2026-12-10 | UC12, PR #3 | M2 chốt |
 
 ## Cả nhóm cần biết (sau Phase 1)
 

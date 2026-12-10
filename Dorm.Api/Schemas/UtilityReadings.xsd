@@ -84,9 +84,10 @@
     </xs:restriction>
   </xs:simpleType>
 
+  <!-- Ma nhan vien khop seed: MaintenanceStaff ST001, Admin AD001 (D-37) -->
   <xs:simpleType name="StaffCodeType">
     <xs:restriction base="xs:string">
-      <xs:pattern value="(MS|AD)[0-9]{3}"/>
+      <xs:pattern value="(ST|AD)[0-9]{3}"/>
     </xs:restriction>
   </xs:simpleType>
 
