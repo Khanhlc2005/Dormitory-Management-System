@@ -12,7 +12,7 @@ namespace Dorm.Infrastructure.Modules.Access;
 /// </summary>
 public static class AccessSeed
 {
-    // TODO(Phase 3): tao ho so Resident (Approved) cho resident@dorm.test khi co HousingSeed.
+    // TODO(Phase 05): tao ho so Resident (Approved) cho resident@dorm.test (spec Phase 03 doi sang Phase 05).
     public static readonly IReadOnlyList<(string Email, string FullName, string Role, string? StaffCode)> DemoUsers =
     [
         ("admin@dorm.test", "Demo Admin", Roles.DormitoryAdmin, "AD001"),
