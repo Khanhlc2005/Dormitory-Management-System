@@ -2,7 +2,9 @@ using System.Text;
 using Dorm.Application.Modules.Access.Services;
 using Dorm.Application.Modules.Access.Validators;
 using Dorm.Application.Modules.Billing.Services;
+using Dorm.Application.Modules.Housing.Services;
 using Dorm.Infrastructure.Modules.Access;
+using Dorm.Infrastructure.Modules.Housing;
 using Dorm.Infrastructure.Persistence;
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -52,6 +54,9 @@ builder.Services.AddAuthorization();
 
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ITariffService, TariffService>();
+builder.Services.AddScoped<IBuildingService, BuildingService>();
+builder.Services.AddScoped<IRoomService, RoomService>();
+builder.Services.AddScoped<IBedService, BedService>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddValidatorsFromAssemblyContaining<LoginRequestValidator>();
 
@@ -103,6 +108,7 @@ if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
 using (var scope = app.Services.CreateScope())
 {
     await AccessSeed.SeedAsync(scope.ServiceProvider);
+    await HousingSeed.SeedAsync(scope.ServiceProvider);
 }
 
 app.UseSwagger();
