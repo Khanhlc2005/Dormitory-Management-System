@@ -5,9 +5,16 @@ using Dorm.Infrastructure.Modules.Service.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Dorm.Infrastructure.Persistence;
 
+/// <summary>
+/// Interceptor chuyen trach ghi AuditLog (BR-41).
+/// Viec dong dau CreatedAt/UpdatedAt duoc giu trong AppDbContext de an toan ca khi tao context ngoai DI.
+/// Khi co entity Added can cho PK tu sinh ma caller chua mo transaction, interceptor tu mo transaction
+/// bao boc de du lieu chinh va AuditLog luon atomic (BR-41).
+/// </summary>
 public sealed class AuditSaveChangesInterceptor(ICurrentUserAccessor? currentUser = null) : SaveChangesInterceptor
 {
     private static readonly string[] SensitiveKeywords =
@@ -27,29 +34,38 @@ public sealed class AuditSaveChangesInterceptor(ICurrentUserAccessor? currentUse
     };
 
     private readonly List<PendingAudit> _pendingAudits = [];
+    private IDbContextTransaction? _ownedTransaction;
     private bool _isSavingPendingAudits;
 
     public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
     {
         if (eventData.Context is not null && !_isSavingPendingAudits)
         {
-            PrepareChanges(eventData.Context);
+            PrepareAudits(eventData.Context);
+            if (_pendingAudits.Count > 0 && eventData.Context.Database.CurrentTransaction is null)
+            {
+                _ownedTransaction = eventData.Context.Database.BeginTransaction();
+            }
         }
 
         return base.SavingChanges(eventData, result);
     }
 
-    public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+    public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
         DbContextEventData eventData,
         InterceptionResult<int> result,
         CancellationToken cancellationToken = default)
     {
         if (eventData.Context is not null && !_isSavingPendingAudits)
         {
-            PrepareChanges(eventData.Context);
+            PrepareAudits(eventData.Context);
+            if (_pendingAudits.Count > 0 && eventData.Context.Database.CurrentTransaction is null)
+            {
+                _ownedTransaction = await eventData.Context.Database.BeginTransactionAsync(cancellationToken);
+            }
         }
 
-        return base.SavingChangesAsync(eventData, result, cancellationToken);
+        return await base.SavingChangesAsync(eventData, result, cancellationToken);
     }
 
     public override int SavedChanges(SaveChangesCompletedEventData eventData, int result)
@@ -78,16 +94,18 @@ public sealed class AuditSaveChangesInterceptor(ICurrentUserAccessor? currentUse
     public override void SaveChangesFailed(DbContextErrorEventData eventData)
     {
         _pendingAudits.Clear();
+        RollbackOwnedTransaction();
         base.SaveChangesFailed(eventData);
     }
 
-    public override Task SaveChangesFailedAsync(DbContextErrorEventData eventData, CancellationToken cancellationToken = default)
+    public override async Task SaveChangesFailedAsync(DbContextErrorEventData eventData, CancellationToken cancellationToken = default)
     {
         _pendingAudits.Clear();
-        return base.SaveChangesFailedAsync(eventData, cancellationToken);
+        await RollbackOwnedTransactionAsync(cancellationToken);
+        await base.SaveChangesFailedAsync(eventData, cancellationToken);
     }
 
-    private void PrepareChanges(DbContext context)
+    private void PrepareAudits(DbContext context)
     {
         var now = DateTime.UtcNow;
         var immediateLogs = new List<AuditLog>();
@@ -100,22 +118,6 @@ public sealed class AuditSaveChangesInterceptor(ICurrentUserAccessor? currentUse
                 if (entry.State is EntityState.Modified or EntityState.Deleted)
                     throw new InvalidOperationException("BR-41: AuditLog chỉ được thêm, không được sửa hoặc xóa.");
                 continue;
-            }
-
-            // 1. Cap nhat CreatedAt / UpdatedAt (UTC).
-            if (entry.State is EntityState.Added or EntityState.Modified)
-            {
-                switch (entry.Entity)
-                {
-                    case BaseEntity e:
-                        if (entry.State == EntityState.Added) e.CreatedAt = now;
-                        e.UpdatedAt = now;
-                        break;
-                    case AppUser u:
-                        if (entry.State == EntityState.Added) u.CreatedAt = now;
-                        u.UpdatedAt = now;
-                        break;
-                }
             }
 
             if (entry.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted))
@@ -181,13 +183,22 @@ public sealed class AuditSaveChangesInterceptor(ICurrentUserAccessor? currentUse
     {
         var logs = BuildLogsFromPending();
         _pendingAudits.Clear();
-        if (logs.Count == 0) return;
 
         _isSavingPendingAudits = true;
         try
         {
-            context.Set<AuditLog>().AddRange(logs);
-            context.SaveChanges();
+            if (logs.Count > 0)
+            {
+                context.Set<AuditLog>().AddRange(logs);
+                context.SaveChanges();
+            }
+
+            CommitOwnedTransaction();
+        }
+        catch
+        {
+            RollbackOwnedTransaction();
+            throw;
         }
         finally
         {
@@ -199,18 +210,55 @@ public sealed class AuditSaveChangesInterceptor(ICurrentUserAccessor? currentUse
     {
         var logs = BuildLogsFromPending();
         _pendingAudits.Clear();
-        if (logs.Count == 0) return;
 
         _isSavingPendingAudits = true;
         try
         {
-            context.Set<AuditLog>().AddRange(logs);
-            await context.SaveChangesAsync(ct);
+            if (logs.Count > 0)
+            {
+                context.Set<AuditLog>().AddRange(logs);
+                await context.SaveChangesAsync(ct);
+            }
+
+            await CommitOwnedTransactionAsync(ct);
+        }
+        catch
+        {
+            await RollbackOwnedTransactionAsync(ct);
+            throw;
         }
         finally
         {
             _isSavingPendingAudits = false;
         }
+    }
+
+    private void CommitOwnedTransaction()
+    {
+        if (_ownedTransaction is null) return;
+        try { _ownedTransaction.Commit(); }
+        finally { _ownedTransaction.Dispose(); _ownedTransaction = null; }
+    }
+
+    private async Task CommitOwnedTransactionAsync(CancellationToken ct)
+    {
+        if (_ownedTransaction is null) return;
+        try { await _ownedTransaction.CommitAsync(ct); }
+        finally { await _ownedTransaction.DisposeAsync(); _ownedTransaction = null; }
+    }
+
+    private void RollbackOwnedTransaction()
+    {
+        if (_ownedTransaction is null) return;
+        try { _ownedTransaction.Rollback(); }
+        finally { _ownedTransaction.Dispose(); _ownedTransaction = null; }
+    }
+
+    private async Task RollbackOwnedTransactionAsync(CancellationToken ct)
+    {
+        if (_ownedTransaction is null) return;
+        try { await _ownedTransaction.RollbackAsync(ct); }
+        finally { await _ownedTransaction.DisposeAsync(); _ownedTransaction = null; }
     }
 
     private List<AuditLog> BuildLogsFromPending()

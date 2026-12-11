@@ -1,3 +1,4 @@
+using Dorm.Infrastructure.Common;
 using Dorm.Infrastructure.Modules.Access;
 using Dorm.Infrastructure.Modules.Billing.Entities;
 using Dorm.Infrastructure.Modules.Housing.Entities;
@@ -33,5 +34,39 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     {
         base.OnModelCreating(builder);
         builder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+    }
+
+    // Giu StampTimestamps trong AppDbContext de cac context tao ngoai DI (test, design-time)
+    // van luon co CreatedAt/UpdatedAt; AuditSaveChangesInterceptor chi xu ly ghi AuditLog.
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        StampTimestamps();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        StampTimestamps();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    private void StampTimestamps()
+    {
+        var now = DateTime.UtcNow;
+        foreach (var entry in ChangeTracker.Entries())
+        {
+            if (entry.State is not (EntityState.Added or EntityState.Modified)) continue;
+            switch (entry.Entity)
+            {
+                case BaseEntity e:
+                    if (entry.State == EntityState.Added && e.CreatedAt == default) e.CreatedAt = now;
+                    e.UpdatedAt = now;
+                    break;
+                case AppUser u:
+                    if (entry.State == EntityState.Added && u.CreatedAt == default) u.CreatedAt = now;
+                    u.UpdatedAt = now;
+                    break;
+            }
+        }
     }
 }

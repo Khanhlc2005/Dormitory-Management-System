@@ -55,6 +55,7 @@ const STATUS_MAP: Record<string, { tone: StatusTone; label?: string }> = {
   ImportReadingsXml: { tone: 'info' },
   RecordPayment: { tone: 'success' },
   CancelInvoice: { tone: 'warning' },
+  AssignRequest: { tone: 'info' },
   ChangeRequestStatus: { tone: 'processing' },
 };
 

@@ -14,7 +14,8 @@ namespace Dorm.Application.Modules.Service.Services;
 public sealed class RepairService(
     AppDbContext db,
     UserManager<AppUser> userManager,
-    ICurrentUserAccessor currentUser) : IRepairService
+    ICurrentUserAccessor currentUser,
+    TimeProvider timeProvider) : IRepairService
 {
     private static readonly RepairStatus[] OpenStatuses =
         [RepairStatus.Submitted, RepairStatus.Assigned, RepairStatus.InProgress];
@@ -74,7 +75,7 @@ public sealed class RepairService(
 
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
-            var term = $"%{query.Search.Trim()}%";
+            var term = $"%{VietnamTime.EscapeLike(query.Search.Trim())}%";
             q = q.Where(r =>
                 EF.Functions.ILike(r.RequestNo, term) ||
                 EF.Functions.ILike(r.Title, term) ||
@@ -150,7 +151,7 @@ public sealed class RepairService(
             residentId = resident.Id;
         }
 
-        var now = DateTime.UtcNow;
+        var now = VietnamTime.UtcNow(timeProvider);
         var requestNo = await GenerateUniqueRequestNoAsync(now, ct);
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
@@ -204,11 +205,11 @@ public sealed class RepairService(
         if (staff is null || !staff.IsActive || !await userManager.IsInRoleAsync(staff, Roles.MaintenanceStaff))
             throw new BusinessRuleException("BR-38", "Chỉ được giao việc cho nhân viên đang hoạt động và có role MaintenanceStaff.");
 
-        var now = DateTime.UtcNow;
+        var now = VietnamTime.UtcNow(timeProvider);
         var prevStatus = entity.Status;
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
-        using var _ = currentUser.BeginAction("ChangeRequestStatus");
+        using var _ = currentUser.BeginAction("AssignRequest");
 
         // Tat IsCurrent cua assignment cu truoc khi chen assignment moi de tranh vi pham filtered unique index.
         var currentAssignments = entity.Assignments.Where(a => a.IsCurrent).ToList();
@@ -265,7 +266,7 @@ public sealed class RepairService(
 
         var action = request.Action.Trim().ToLowerInvariant();
         var prevStatus = entity.Status;
-        var now = DateTime.UtcNow;
+        var now = VietnamTime.UtcNow(timeProvider);
         RepairStatus nextStatus;
         string? historyNote = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
 
@@ -507,7 +508,7 @@ public sealed class RepairService(
 
     private async Task<string> GenerateUniqueRequestNoAsync(DateTime utcNow, CancellationToken ct)
     {
-        var datePrefix = utcNow.AddHours(7).ToString("yyyyMMdd");
+        var datePrefix = TimeZoneInfo.ConvertTimeFromUtc(utcNow, VietnamTime.Zone).ToString("yyyyMMdd");
         for (var i = 0; i < 10; i++)
         {
             var suffix = Guid.NewGuid().ToString("N")[..4].ToUpperInvariant();
@@ -519,6 +520,5 @@ public sealed class RepairService(
         return $"REQ-{datePrefix}-{Guid.NewGuid().ToString("N")[..8].ToUpperInvariant()}";
     }
 
-    private static DateOnly GetTodayVietnam() =>
-        DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
+    private DateOnly GetTodayVietnam() => VietnamTime.Today(timeProvider);
 }

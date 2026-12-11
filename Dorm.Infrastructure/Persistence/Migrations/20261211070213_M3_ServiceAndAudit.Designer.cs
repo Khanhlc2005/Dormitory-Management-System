@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Dorm.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261210100157_M3_ServiceAndAudit")]
+    [Migration("20261211070213_M3_ServiceAndAudit")]
     partial class M3_ServiceAndAudit
     {
         /// <inheritdoc />
@@ -137,6 +137,188 @@ namespace Dorm.Infrastructure.Persistence.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("Dorm.Infrastructure.Modules.Billing.Entities.Invoice", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CancelReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<int>("ContractId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("InvoiceNo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateOnly>("IssueDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("Month")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("PaidAmount")
+                        .HasColumnType("numeric(18,0)");
+
+                    b.Property<int>("ResidentId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RoomId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<decimal>("TotalAmount")
+                        .HasColumnType("numeric(18,0)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InvoiceNo")
+                        .IsUnique();
+
+                    b.HasIndex("ResidentId");
+
+                    b.HasIndex("RoomId");
+
+                    b.HasIndex("ContractId", "Month")
+                        .IsUnique()
+                        .HasDatabaseName("ux_invoice_contract_month_active")
+                        .HasFilter("\"Status\" <> 'Cancelled'");
+
+                    b.HasIndex("Month", "Status");
+
+                    b.ToTable("Invoices", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_invoice_amounts", "\"TotalAmount\" >= 0 AND \"PaidAmount\" >= 0 AND \"PaidAmount\" <= \"TotalAmount\"");
+
+                            t.HasCheckConstraint("ck_invoice_dates", "\"DueDate\" >= \"IssueDate\"");
+
+                            t.HasCheckConstraint("ck_invoice_month_first_day", "EXTRACT(DAY FROM \"Month\") = 1");
+                        });
+                });
+
+            modelBuilder.Entity("Dorm.Infrastructure.Modules.Billing.Entities.InvoiceLine", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("numeric(18,0)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("InvoiceId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("LineType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<decimal>("Quantity")
+                        .HasColumnType("numeric(12,4)");
+
+                    b.Property<int?>("ReadingId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasColumnType("numeric(18,0)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InvoiceId");
+
+                    b.HasIndex("ReadingId");
+
+                    b.ToTable("InvoiceLines", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_invoice_line_amount", "\"Amount\" >= 0 AND \"Quantity\" >= 0 AND \"UnitPrice\" >= 0");
+
+                            t.HasCheckConstraint("ck_invoice_line_reading", "(\"LineType\" = 'Rent' AND \"ReadingId\" IS NULL) OR (\"LineType\" <> 'Rent' AND \"ReadingId\" IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("Dorm.Infrastructure.Modules.Billing.Entities.Payment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("numeric(18,0)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("InvoiceId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime>("PaidAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("RecordedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ReferenceNo")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InvoiceId");
+
+                    b.HasIndex("PaidAt");
+
+                    b.HasIndex("RecordedBy");
+
+                    b.ToTable("Payments", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_payment_amount", "\"Amount\" > 0");
+
+                            t.HasCheckConstraint("ck_payment_reference", "\"Method\" <> 'BankTransfer' OR (\"ReferenceNo\" IS NOT NULL AND btrim(\"ReferenceNo\") <> '')");
+                        });
+                });
+
             modelBuilder.Entity("Dorm.Infrastructure.Modules.Billing.Entities.Tariff", b =>
                 {
                     b.Property<int>("Id")
@@ -185,6 +367,75 @@ namespace Dorm.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_tariff_dates", "\"EffectiveTo\" IS NULL OR \"EffectiveTo\" >= \"EffectiveFrom\"");
 
                             t.HasCheckConstraint("ck_tariff_unit_price", "\"UnitPrice\" > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Dorm.Infrastructure.Modules.Billing.Entities.UtilityReading", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Consumption")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("numeric(12,2)")
+                        .HasComputedColumnSql("\"CurrentReading\" - \"PreviousReading\"", true);
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("CurrentReading")
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<DateOnly>("Month")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("PreviousReading")
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<int>("ReaderId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("ReadingDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("RoomId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("TariffId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UtilityType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Month");
+
+                    b.HasIndex("ReaderId");
+
+                    b.HasIndex("TariffId");
+
+                    b.HasIndex("RoomId", "Month", "UtilityType")
+                        .IsUnique();
+
+                    b.ToTable("UtilityReadings", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_reading_month_first_day", "EXTRACT(DAY FROM \"Month\") = 1");
+
+                            t.HasCheckConstraint("ck_reading_values", "\"PreviousReading\" >= 0 AND \"CurrentReading\" >= \"PreviousReading\"");
                         });
                 });
 
@@ -750,6 +1001,97 @@ namespace Dorm.Infrastructure.Persistence.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Dorm.Infrastructure.Modules.Billing.Entities.Invoice", b =>
+                {
+                    b.HasOne("Dorm.Infrastructure.Modules.Housing.Entities.Contract", "Contract")
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Dorm.Infrastructure.Modules.Housing.Entities.Resident", "Resident")
+                        .WithMany()
+                        .HasForeignKey("ResidentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Dorm.Infrastructure.Modules.Housing.Entities.Room", "Room")
+                        .WithMany()
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Contract");
+
+                    b.Navigation("Resident");
+
+                    b.Navigation("Room");
+                });
+
+            modelBuilder.Entity("Dorm.Infrastructure.Modules.Billing.Entities.InvoiceLine", b =>
+                {
+                    b.HasOne("Dorm.Infrastructure.Modules.Billing.Entities.Invoice", "Invoice")
+                        .WithMany("Lines")
+                        .HasForeignKey("InvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Dorm.Infrastructure.Modules.Billing.Entities.UtilityReading", "Reading")
+                        .WithMany()
+                        .HasForeignKey("ReadingId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Invoice");
+
+                    b.Navigation("Reading");
+                });
+
+            modelBuilder.Entity("Dorm.Infrastructure.Modules.Billing.Entities.Payment", b =>
+                {
+                    b.HasOne("Dorm.Infrastructure.Modules.Billing.Entities.Invoice", "Invoice")
+                        .WithMany("Payments")
+                        .HasForeignKey("InvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Dorm.Infrastructure.Modules.Access.AppUser", "Recorder")
+                        .WithMany()
+                        .HasForeignKey("RecordedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Invoice");
+
+                    b.Navigation("Recorder");
+                });
+
+            modelBuilder.Entity("Dorm.Infrastructure.Modules.Billing.Entities.UtilityReading", b =>
+                {
+                    b.HasOne("Dorm.Infrastructure.Modules.Access.AppUser", "Reader")
+                        .WithMany()
+                        .HasForeignKey("ReaderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Dorm.Infrastructure.Modules.Housing.Entities.Room", "Room")
+                        .WithMany()
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Dorm.Infrastructure.Modules.Billing.Entities.Tariff", "Tariff")
+                        .WithMany()
+                        .HasForeignKey("TariffId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Reader");
+
+                    b.Navigation("Room");
+
+                    b.Navigation("Tariff");
+                });
+
             modelBuilder.Entity("Dorm.Infrastructure.Modules.Housing.Entities.Bed", b =>
                 {
                     b.HasOne("Dorm.Infrastructure.Modules.Housing.Entities.Room", "Room")
@@ -940,6 +1282,13 @@ namespace Dorm.Infrastructure.Persistence.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Dorm.Infrastructure.Modules.Billing.Entities.Invoice", b =>
+                {
+                    b.Navigation("Lines");
+
+                    b.Navigation("Payments");
                 });
 
             modelBuilder.Entity("Dorm.Infrastructure.Modules.Housing.Entities.Bed", b =>

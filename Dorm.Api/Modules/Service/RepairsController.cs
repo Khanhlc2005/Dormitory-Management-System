@@ -103,6 +103,7 @@ public class RepairsController(
         return Ok(await repairs.GetAvailableRoomsAsync(userId, role, ct));
     }
 
+    /// <summary>Gia dinh moi user trong he thong chi co 1 role (xem DECISIONS.md).</summary>
     private (int UserId, string Role) GetCaller()
     {
         var sub = User.FindFirst("sub")?.Value;

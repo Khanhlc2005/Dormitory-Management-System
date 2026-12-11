@@ -24,26 +24,26 @@ public sealed class AuditLogService(AppDbContext db) : IAuditLogService
 
         if (!string.IsNullOrWhiteSpace(query.EntityId))
         {
-            var eid = $"%{query.EntityId.Trim()}%";
+            var eid = $"%{VietnamTime.EscapeLike(query.EntityId.Trim())}%";
             q = q.Where(a => EF.Functions.ILike(a.EntityId, eid));
         }
 
-        // Moc thoi gian theo gio Asia/Ho_Chi_Minh (UTC+7), quy doi sang UTC (muc 8.2).
+        // Moc thoi gian theo gio Asia/Ho_Chi_Minh, quy doi sang UTC (muc 8.2).
         if (query.From.HasValue)
         {
-            var fromUtc = DateTime.SpecifyKind(query.From.Value.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc).AddHours(-7);
+            var fromUtc = VietnamTime.ToUtcStartOfDay(query.From.Value);
             q = q.Where(a => a.Timestamp >= fromUtc);
         }
 
         if (query.To.HasValue)
         {
-            var toUtcExclusive = DateTime.SpecifyKind(query.To.Value.AddDays(1).ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc).AddHours(-7);
+            var toUtcExclusive = VietnamTime.ToUtcStartOfDay(query.To.Value.AddDays(1));
             q = q.Where(a => a.Timestamp < toUtcExclusive);
         }
 
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
-            var term = $"%{query.Search.Trim()}%";
+            var term = $"%{VietnamTime.EscapeLike(query.Search.Trim())}%";
             q = q.Where(a =>
                 EF.Functions.ILike(a.Action, term) ||
                 EF.Functions.ILike(a.EntityName, term) ||

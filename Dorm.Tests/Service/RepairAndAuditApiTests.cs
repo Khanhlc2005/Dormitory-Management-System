@@ -42,10 +42,61 @@ public class RepairAndAuditApiTests(PostgresFixture pg) : IClassFixture<Postgres
         return (client, login);
     }
 
+    private static async Task<int> EnsureTestHousingAndServiceSeedAsync(WebApplicationFactory<Program> factory)
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var room = await db.Rooms.FirstOrDefaultAsync();
+        if (room is null)
+        {
+            var bld = new Building { Code = "T1", Name = "Test Hall", Address = "Test St", IsActive = true };
+            db.Buildings.Add(bld);
+            await db.SaveChangesAsync();
+
+            room = new Room { BuildingId = bld.Id, RoomNumber = "T101", Floor = 1, Capacity = 4, MonthlyRentPerBed = 1_200_000m, IsActive = true };
+            db.Rooms.Add(room);
+            await db.SaveChangesAsync();
+
+            var bed = new Bed { RoomId = room.Id, BedCode = "T101-1", Status = BedStatus.Available };
+            db.Beds.Add(bed);
+            await db.SaveChangesAsync();
+
+            var residentUser = await db.Users.FirstAsync(u => u.Email == "resident@dorm.test");
+            var resident = new Resident
+            {
+                UserId = residentUser.Id,
+                StudentCode = "SVT001",
+                FullName = residentUser.FullName,
+                DateOfBirth = new DateOnly(2005, 1, 1),
+                Phone = "0901234567",
+                Email = residentUser.Email!,
+                Status = ResidentStatus.Approved,
+            };
+            db.Residents.Add(resident);
+            await db.SaveChangesAsync();
+
+            var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
+            db.Contracts.Add(new Contract
+            {
+                ResidentId = resident.Id,
+                BedId = bed.Id,
+                StartDate = today.AddMonths(-1),
+                EndDate = today.AddMonths(3),
+                MonthlyRent = room.MonthlyRentPerBed,
+                Status = ContractStatus.Active,
+            });
+            await db.SaveChangesAsync();
+        }
+
+        await ServiceSeed.SeedAsync(scope.ServiceProvider);
+        return room.Id;
+    }
+
     [DockerFact]
     public async Task ServiceSeed_creates_all_six_statuses_and_is_idempotent()
     {
         await using var factory = CreateFactory();
+        await EnsureTestHousingAndServiceSeedAsync(factory);
         var (adminClient, _) = await LoginAsAsync(factory, "admin@dorm.test");
 
         var list = await adminClient.GetFromJsonAsync<PagedResult<RepairListItemDto>>("/api/repairs?pageSize=50");
@@ -95,15 +146,14 @@ public class RepairAndAuditApiTests(PostgresFixture pg) : IClassFixture<Postgres
     public async Task Repair_BR36_create_validation_and_room_contract_scope()
     {
         await using var factory = CreateFactory();
+        var residentRoomId = await EnsureTestHousingAndServiceSeedAsync(factory);
         var (residentClient, _) = await LoginAsAsync(factory, "resident@dorm.test");
         var (adminClient, _) = await LoginAsAsync(factory, "admin@dorm.test");
 
-        int residentRoomId;
         int otherRoomId;
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            residentRoomId = await db.Rooms.Select(r => r.Id).FirstAsync();
             var buildingId = await db.Buildings.Select(b => b.Id).FirstAsync();
 
             var otherRoom = new Room
@@ -149,17 +199,11 @@ public class RepairAndAuditApiTests(PostgresFixture pg) : IClassFixture<Postgres
     public async Task Repair_BR37_BR38_BR39_state_machine_and_audit_log()
     {
         await using var factory = CreateFactory();
+        var roomId = await EnsureTestHousingAndServiceSeedAsync(factory);
         var (adminClient, _) = await LoginAsAsync(factory, "admin@dorm.test");
         var (staffClient, staffLogin) = await LoginAsAsync(factory, "staff@dorm.test");
         var (residentClient, _) = await LoginAsAsync(factory, "resident@dorm.test");
         var (_, financeLogin) = await LoginAsAsync(factory, "finance@dorm.test");
-
-        int roomId;
-        using (var scope = factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            roomId = await db.Rooms.Select(r => r.Id).FirstAsync();
-        }
 
         // 1. Resident tao don
         var createRes = await residentClient.PostAsJsonAsync("/api/repairs", new CreateRepairRequest(roomId, "Sửa quạt hút mùi", "Quạt không quay."));
@@ -224,10 +268,11 @@ public class RepairAndAuditApiTests(PostgresFixture pg) : IClassFixture<Postgres
         (await residentClient.PatchAsJsonAsync($"/api/repairs/{req3.Id}/status", new ChangeRepairStatusRequest("Cancel")))
             .StatusCode.Should().Be(HttpStatusCode.OK);
 
-        // 11. AuditLog ghi nhan cac thao tac ChangeRequestStatus cho MaintenanceRequest
+        // 11. AuditLog ghi nhan AssignRequest va ChangeRequestStatus cho MaintenanceRequest
         var auditRes = await adminClient.GetFromJsonAsync<PagedResult<AuditLogDto>>(
             $"/api/audit-logs?entityName=MaintenanceRequest&entityId={req.Id}");
         auditRes.Should().NotBeNull();
-        auditRes!.Items.Should().Contain(a => a.Action == "ChangeRequestStatus" && a.EntityId == req.Id.ToString());
+        auditRes!.Items.Should().Contain(a => a.Action == "AssignRequest" && a.EntityId == req.Id.ToString());
+        auditRes.Items.Should().Contain(a => a.Action == "ChangeRequestStatus" && a.EntityId == req.Id.ToString());
     }
 }

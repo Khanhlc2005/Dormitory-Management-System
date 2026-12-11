@@ -2,6 +2,8 @@ using Dorm.Application.Common;
 using FluentValidation;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Dorm.Api.Common;
 
@@ -74,6 +76,17 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
             }
 
             return (appEx.StatusCode, pd);
+        }
+
+        if (exception is DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } })
+        {
+            return (StatusCodes.Status409Conflict, new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "Conflict",
+                Detail = "Dữ liệu bị trùng lặp (vi phạm ràng buộc duy nhất).",
+                Instance = instance,
+            });
         }
 
         if (exception is UnauthorizedAccessException)

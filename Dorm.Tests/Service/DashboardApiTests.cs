@@ -4,10 +4,12 @@ using System.Net.Http.Json;
 using Dorm.Application.Modules.Access.Dtos;
 using Dorm.Application.Modules.Service.Dtos;
 using Dorm.Infrastructure.Modules.Housing.Entities;
+using Dorm.Infrastructure.Modules.Service;
 using Dorm.Infrastructure.Persistence;
 using Dorm.Tests.Support;
 using FluentAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Dorm.Tests.Service;
@@ -71,11 +73,45 @@ public class DashboardApiTests(PostgresFixture pg) : IClassFixture<PostgresFixtu
         await using var factory = CreateFactory();
         var manager = await LoginAsAsync(factory, "manager@dorm.test");
 
-        // Them 1 toa nha chua co phong/giuong de kiem tra OccupancyRate = null (khong chia cho 0).
+        // Tu tao 1 toa nha co phong/giuong/resident + 1 toa nha trong de kiem tra OccupancyRate = null
         int emptyBuildingId;
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            if (!await db.Rooms.AnyAsync())
+            {
+                var activeBld = new Building { Code = "D1", Name = "Dash Hall", Address = "Test", IsActive = true };
+                db.Buildings.Add(activeBld);
+                await db.SaveChangesAsync();
+
+                var room = new Room { BuildingId = activeBld.Id, RoomNumber = "D101", Floor = 1, Capacity = 4, MonthlyRentPerBed = 1_200_000m, IsActive = true };
+                db.Rooms.Add(room);
+                await db.SaveChangesAsync();
+
+                var bed = new Bed { RoomId = room.Id, BedCode = "D101-1", Status = BedStatus.Available };
+                db.Beds.Add(bed);
+                await db.SaveChangesAsync();
+
+                var residentUser = await db.Users.FirstAsync(u => u.Email == "resident@dorm.test");
+                if (!await db.Residents.AnyAsync(r => r.UserId == residentUser.Id))
+                {
+                    var resident = new Resident
+                    {
+                        UserId = residentUser.Id,
+                        StudentCode = "SVD001",
+                        FullName = residentUser.FullName,
+                        DateOfBirth = new DateOnly(2005, 1, 1),
+                        Phone = "0901234567",
+                        Email = residentUser.Email!,
+                        Status = ResidentStatus.Approved,
+                    };
+                    db.Residents.Add(resident);
+                    await db.SaveChangesAsync();
+                }
+
+                await ServiceSeed.SeedAsync(scope.ServiceProvider);
+            }
+
             var emptyBld = new Building
             {
                 Code = "E" + Random.Shared.Next(10, 99),

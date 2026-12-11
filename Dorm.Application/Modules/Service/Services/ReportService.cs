@@ -1,19 +1,26 @@
 using System.Globalization;
 using Dorm.Application.Common;
 using Dorm.Application.Modules.Service.Dtos;
+using Dorm.Infrastructure.Modules.Billing.Entities;
 using Dorm.Infrastructure.Modules.Housing.Entities;
 using Dorm.Infrastructure.Modules.Service.Entities;
 using Dorm.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 
 namespace Dorm.Application.Modules.Service.Services;
 
-public sealed class ReportService(AppDbContext db) : IReportService
+public sealed class ReportService(
+    AppDbContext db,
+    TimeProvider timeProvider,
+    IConfiguration configuration) : IReportService
 {
     public async Task<DashboardSummaryDto> GetSummaryAsync(DashboardQuery query, CancellationToken ct = default)
     {
         var range = ParseRange(query);
+        var todayVn = VietnamTime.Today(timeProvider);
 
+        // 1. Giuong & ty le lap day (BR-06, muc 8.1)
         var bedsQuery = db.Beds
             .AsNoTracking()
             .Where(b => b.Room.IsActive && b.Room.Building.IsActive);
@@ -46,6 +53,68 @@ public sealed class ReportService(AppDbContext db) : IReportService
         var availableBeds = Math.Max(0, usableBeds - occupiedBeds);
         var occupancyRate = ReportCalculations.CalculateOccupancyRate(occupiedBeds, usableBeds);
 
+        // 2. Hoa don & thanh toan (Billing — bo hoa don Cancelled, BR-31/32, muc 8.1)
+        var invoicesQuery = db.Invoices
+            .AsNoTracking()
+            .Where(i => i.Status != InvoiceStatus.Cancelled && i.Month >= range.FromMonth && i.Month <= range.ToMonth);
+
+        if (query.BuildingId.HasValue)
+            invoicesQuery = invoicesQuery.Where(i => i.Room.BuildingId == query.BuildingId.Value);
+
+        var invoiceAgg = await invoicesQuery
+            .Select(i => new { i.TotalAmount, i.PaidAmount })
+            .ToListAsync(ct);
+
+        var totalBilled = invoiceAgg.Sum(i => i.TotalAmount);
+        var outstandingCharges = invoiceAgg.Sum(i => Math.Max(0m, i.TotalAmount - i.PaidAmount));
+
+        // Overdue (BR-32): hoa don chua huy, con no > 0 va DueDate < hom nay (gio VN)
+        var overdueQuery = db.Invoices
+            .AsNoTracking()
+            .Where(i =>
+                i.Status != InvoiceStatus.Cancelled &&
+                i.TotalAmount > i.PaidAmount &&
+                i.DueDate < todayVn);
+
+        if (query.BuildingId.HasValue)
+            overdueQuery = overdueQuery.Where(i => i.Room.BuildingId == query.BuildingId.Value);
+
+        var overdueRows = await overdueQuery
+            .Select(i => i.TotalAmount - i.PaidAmount)
+            .ToListAsync(ct);
+
+        var overdueInvoiceCount = overdueRows.Count;
+        var overdueAmount = overdueRows.Sum();
+
+        // Revenue: tong Payment.Amount co PaidAt trong khoang loc
+        var paymentsQuery = db.Payments
+            .AsNoTracking()
+            .Where(p =>
+                p.Invoice.Status != InvoiceStatus.Cancelled &&
+                p.PaidAt >= range.FromUtc &&
+                p.PaidAt < range.ToUtcExclusive);
+
+        if (query.BuildingId.HasValue)
+            paymentsQuery = paymentsQuery.Where(p => p.Invoice.Room.BuildingId == query.BuildingId.Value);
+
+        var revenue = await paymentsQuery.SumAsync(p => (decimal?)p.Amount, ct) ?? 0m;
+
+        // 3. Tieu thu dien/nuoc (tinh ca phong trong, muc 8.1)
+        var readingsQuery = db.UtilityReadings
+            .AsNoTracking()
+            .Where(r => r.Month >= range.FromMonth && r.Month <= range.ToMonth);
+
+        if (query.BuildingId.HasValue)
+            readingsQuery = readingsQuery.Where(r => r.Room.BuildingId == query.BuildingId.Value);
+
+        var readings = await readingsQuery
+            .Select(r => new { r.UtilityType, Consumption = r.CurrentReading - r.PreviousReading })
+            .ToListAsync(ct);
+
+        var electricityKwh = readings.Where(r => r.UtilityType == UtilityType.Electricity).Sum(r => r.Consumption);
+        var waterM3 = readings.Where(r => r.UtilityType == UtilityType.Water).Sum(r => r.Consumption);
+
+        // 4. Sua chua (BR-40)
         var repairsQuery = db.MaintenanceRequests
             .AsNoTracking()
             .Where(r => r.CreatedAt >= range.FromUtc && r.CreatedAt < range.ToUtcExclusive);
@@ -70,14 +139,13 @@ public sealed class ReportService(AppDbContext db) : IReportService
             ReferenceDate: range.ReferenceDate,
             OccupancyRate: occupancyRate,
             Beds: new BedStatusSummaryDto(totalBeds, usableBeds, occupiedBeds, availableBeds, maintenanceBeds),
-            // Cac chi so Billing mac dinh 0 cho den khi module Billing (M2) merge vao AppDbContext.
-            Revenue: 0m,
-            TotalBilled: 0m,
-            OutstandingCharges: 0m,
-            OverdueInvoiceCount: 0,
-            OverdueAmount: 0m,
-            ElectricityKwh: 0m,
-            WaterM3: 0m,
+            Revenue: revenue,
+            TotalBilled: totalBilled,
+            OutstandingCharges: outstandingCharges,
+            OverdueInvoiceCount: overdueInvoiceCount,
+            OverdueAmount: overdueAmount,
+            ElectricityKwh: electricityKwh,
+            WaterM3: waterM3,
             Repairs: repairsSummary);
     }
 
@@ -124,6 +192,40 @@ public sealed class ReportService(AppDbContext db) : IReportService
                 .Distinct()
                 .ToListAsync(ct)).ToHashSet();
 
+        var readings = await db.UtilityReadings
+            .AsNoTracking()
+            .Where(r =>
+                buildingIds.Contains(r.Room.BuildingId) &&
+                r.Month >= range.FromMonth &&
+                r.Month <= range.ToMonth)
+            .Select(r => new
+            {
+                r.Room.BuildingId,
+                r.UtilityType,
+                Consumption = r.CurrentReading - r.PreviousReading
+            })
+            .ToListAsync(ct);
+
+        var invoices = await db.Invoices
+            .AsNoTracking()
+            .Where(i =>
+                i.Status != InvoiceStatus.Cancelled &&
+                buildingIds.Contains(i.Room.BuildingId) &&
+                i.Month >= range.FromMonth &&
+                i.Month <= range.ToMonth)
+            .Select(i => new { i.Room.BuildingId, i.TotalAmount, i.PaidAmount })
+            .ToListAsync(ct);
+
+        var payments = await db.Payments
+            .AsNoTracking()
+            .Where(p =>
+                p.Invoice.Status != InvoiceStatus.Cancelled &&
+                buildingIds.Contains(p.Invoice.Room.BuildingId) &&
+                p.PaidAt >= range.FromUtc &&
+                p.PaidAt < range.ToUtcExclusive)
+            .Select(p => new { p.Invoice.Room.BuildingId, p.Amount })
+            .ToListAsync(ct);
+
         var repairs = await db.MaintenanceRequests
             .AsNoTracking()
             .Where(r =>
@@ -140,6 +242,9 @@ public sealed class ReportService(AppDbContext db) : IReportService
             var totalBeds = bBeds.Count;
             var usableBeds = bBeds.Count(x => x.Status != BedStatus.Maintenance);
             var occupiedBeds = bBeds.Count(x => x.Status != BedStatus.Maintenance && occupiedBedSet.Contains(x.Id));
+            var bReadings = readings.Where(r => r.BuildingId == b.Id).ToList();
+            var bInvoices = invoices.Where(i => i.BuildingId == b.Id).ToList();
+            var bRevenue = payments.Where(p => p.BuildingId == b.Id).Sum(p => p.Amount);
             var bRepairs = repairs.Where(r => r.BuildingId == b.Id).Select(r => r.Status).ToList();
 
             rows.Add(new BuildingSummaryRowDto(
@@ -151,11 +256,11 @@ public sealed class ReportService(AppDbContext db) : IReportService
                 UsableBeds: usableBeds,
                 OccupiedBeds: occupiedBeds,
                 OccupancyRate: ReportCalculations.CalculateOccupancyRate(occupiedBeds, usableBeds),
-                ElectricityKwh: 0m,
-                WaterM3: 0m,
-                BilledAmount: 0m,
-                Revenue: 0m,
-                OutstandingAmount: 0m,
+                ElectricityKwh: bReadings.Where(r => r.UtilityType == UtilityType.Electricity).Sum(r => r.Consumption),
+                WaterM3: bReadings.Where(r => r.UtilityType == UtilityType.Water).Sum(r => r.Consumption),
+                BilledAmount: bInvoices.Sum(i => i.TotalAmount),
+                Revenue: bRevenue,
+                OutstandingAmount: bInvoices.Sum(i => Math.Max(0m, i.TotalAmount - i.PaidAmount)),
                 OpenRepairs: ReportCalculations.CountOpenRepairs(bRepairs),
                 CompletedRepairs: bRepairs.Count(s => s == RepairStatus.Completed)));
         }
@@ -192,36 +297,51 @@ public sealed class ReportService(AppDbContext db) : IReportService
         var repairsQuery = db.MaintenanceRequests
             .AsNoTracking()
             .Where(r => r.CreatedAt >= range.FromUtc && r.CreatedAt < range.ToUtcExclusive);
+        var invoicesQuery = db.Invoices
+            .AsNoTracking()
+            .Where(i => i.Status != InvoiceStatus.Cancelled && i.Month >= range.FromMonth && i.Month <= range.ToMonth);
+        var paymentsQuery = db.Payments
+            .AsNoTracking()
+            .Where(p => p.Invoice.Status != InvoiceStatus.Cancelled && p.PaidAt >= range.FromUtc && p.PaidAt < range.ToUtcExclusive);
+        var readingsQuery = db.UtilityReadings
+            .AsNoTracking()
+            .Where(r => r.Month >= range.FromMonth && r.Month <= range.ToMonth);
 
         if (query.BuildingId.HasValue)
-            repairsQuery = repairsQuery.Where(r => r.Room.BuildingId == query.BuildingId.Value);
+        {
+            var bid = query.BuildingId.Value;
+            repairsQuery = repairsQuery.Where(r => r.Room.BuildingId == bid);
+            invoicesQuery = invoicesQuery.Where(i => i.Room.BuildingId == bid);
+            paymentsQuery = paymentsQuery.Where(p => p.Invoice.Room.BuildingId == bid);
+            readingsQuery = readingsQuery.Where(r => r.Room.BuildingId == bid);
+        }
 
-        var repairs = await repairsQuery
-            .Select(r => new { r.CreatedAt, r.CompletedAt, r.Status })
+        var repairs = await repairsQuery.Select(r => new { r.CreatedAt, r.CompletedAt, r.Status }).ToListAsync(ct);
+        var invoices = await invoicesQuery.Select(i => new { i.Month, i.TotalAmount }).ToListAsync(ct);
+        var payments = await paymentsQuery.Select(p => new { p.PaidAt, p.Amount }).ToListAsync(ct);
+        var readings = await readingsQuery
+            .Select(r => new { r.Month, r.UtilityType, Consumption = r.CurrentReading - r.PreviousReading })
             .ToListAsync(ct);
 
         var points = new List<MonthlyReportPointDto>();
         var cursor = range.FromMonth;
         while (cursor <= range.ToMonth)
         {
-            var mStartUtc = DateTime.SpecifyKind(cursor.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc).AddHours(-7);
-            var mEndUtc = DateTime.SpecifyKind(cursor.AddMonths(1).ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc).AddHours(-7);
-
-            var newCount = repairs.Count(r => r.CreatedAt >= mStartUtc && r.CreatedAt < mEndUtc);
-            var completedCount = repairs.Count(r =>
-                r.Status == RepairStatus.Completed &&
-                r.CompletedAt.HasValue &&
-                r.CompletedAt.Value >= mStartUtc &&
-                r.CompletedAt.Value < mEndUtc);
+            var mStartUtc = VietnamTime.ToUtcStartOfDay(cursor);
+            var mEndUtc = VietnamTime.ToUtcStartOfDay(cursor.AddMonths(1));
 
             points.Add(new MonthlyReportPointDto(
                 Month: cursor.ToString("yyyy-MM", CultureInfo.InvariantCulture),
-                BilledAmount: 0m,
-                CollectedAmount: 0m,
-                ElectricityKwh: 0m,
-                WaterM3: 0m,
-                NewRepairs: newCount,
-                CompletedRepairs: completedCount));
+                BilledAmount: invoices.Where(i => i.Month == cursor).Sum(i => i.TotalAmount),
+                CollectedAmount: payments.Where(p => p.PaidAt >= mStartUtc && p.PaidAt < mEndUtc).Sum(p => p.Amount),
+                ElectricityKwh: readings.Where(r => r.Month == cursor && r.UtilityType == UtilityType.Electricity).Sum(r => r.Consumption),
+                WaterM3: readings.Where(r => r.Month == cursor && r.UtilityType == UtilityType.Water).Sum(r => r.Consumption),
+                NewRepairs: repairs.Count(r => r.CreatedAt >= mStartUtc && r.CreatedAt < mEndUtc),
+                CompletedRepairs: repairs.Count(r =>
+                    r.Status == RepairStatus.Completed &&
+                    r.CompletedAt.HasValue &&
+                    r.CompletedAt.Value >= mStartUtc &&
+                    r.CompletedAt.Value < mEndUtc)));
 
             cursor = cursor.AddMonths(1);
         }
@@ -229,25 +349,117 @@ public sealed class ReportService(AppDbContext db) : IReportService
         return points;
     }
 
-    public Task<IReadOnlyList<AbnormalUsageDto>> GetAbnormalUsageAsync(DashboardQuery query, CancellationToken ct = default)
+    public async Task<IReadOnlyList<AbnormalUsageDto>> GetAbnormalUsageAsync(DashboardQuery query, CancellationToken ct = default)
     {
-        // Validate tham so ngay/utilityType de bao dam nhat quan API.
-        _ = ParseRange(query);
-        if (!string.IsNullOrWhiteSpace(query.UtilityType) &&
-            !query.UtilityType.Equals("Electricity", StringComparison.OrdinalIgnoreCase) &&
-            !query.UtilityType.Equals("Water", StringComparison.OrdinalIgnoreCase))
+        var range = ParseRange(query);
+
+        UtilityType? filterType = null;
+        if (!string.IsNullOrWhiteSpace(query.UtilityType))
         {
-            throw new BadRequestException("UtilityType chỉ chấp nhận 'Electricity' hoặc 'Water'.");
+            if (!Enum.TryParse<UtilityType>(query.UtilityType.Trim(), ignoreCase: true, out var parsed))
+                throw new BadRequestException("UtilityType chỉ chấp nhận 'Electricity' hoặc 'Water'.");
+            filterType = parsed;
         }
 
-        // Bang UtilityReadings thuoc module Billing (M2) chua merge vao AppDbContext -> tra rong an toan.
-        IReadOnlyList<AbnormalUsageDto> empty = [];
-        return Task.FromResult(empty);
+        var highFactor = configuration.GetValue("AbnormalUsage:High", 1.5m);
+        var lowFactor = configuration.GetValue("AbnormalUsage:Low", 0.5m);
+
+        var targetMonth = range.ToMonth;
+        var targetMonthEnd = new DateOnly(targetMonth.Year, targetMonth.Month, DateTime.DaysInMonth(targetMonth.Year, targetMonth.Month));
+
+        var currentReadingsQuery = db.UtilityReadings
+            .AsNoTracking()
+            .Where(r => r.Month == targetMonth);
+
+        if (query.BuildingId.HasValue)
+            currentReadingsQuery = currentReadingsQuery.Where(r => r.Room.BuildingId == query.BuildingId.Value);
+        if (filterType.HasValue)
+            currentReadingsQuery = currentReadingsQuery.Where(r => r.UtilityType == filterType.Value);
+
+        var currentReadings = await currentReadingsQuery
+            .Select(r => new
+            {
+                r.RoomId,
+                r.Room.RoomNumber,
+                BuildingCode = r.Room.Building.Code,
+                r.UtilityType,
+                Consumption = r.CurrentReading - r.PreviousReading
+            })
+            .ToListAsync(ct);
+
+        if (currentReadings.Count == 0)
+            return [];
+
+        var roomIds = currentReadings.Select(r => r.RoomId).Distinct().ToList();
+
+        // Lay cac chi so truoc targetMonth cua cac phong nay de tinh trung binh toi da 3 thang truoc co du lieu (muc 8.1)
+        var priorReadings = await db.UtilityReadings
+            .AsNoTracking()
+            .Where(r => roomIds.Contains(r.RoomId) && r.Month < targetMonth)
+            .OrderByDescending(r => r.Month)
+            .Select(r => new
+            {
+                r.RoomId,
+                r.UtilityType,
+                Consumption = r.CurrentReading - r.PreviousReading
+            })
+            .ToListAsync(ct);
+
+        // Xac dinh phong co nguoi o trong targetMonth (de xet co "Zero")
+        var occupiedRoomIds = (await db.Contracts
+            .AsNoTracking()
+            .Where(c =>
+                roomIds.Contains(c.Bed.RoomId) &&
+                c.Status == ContractStatus.Active &&
+                c.StartDate <= targetMonthEnd &&
+                c.EndDate >= targetMonth)
+            .Select(c => c.Bed.RoomId)
+            .Distinct()
+            .ToListAsync(ct)).ToHashSet();
+
+        var results = new List<AbnormalUsageDto>();
+        foreach (var cur in currentReadings)
+        {
+            var history = priorReadings
+                .Where(p => p.RoomId == cur.RoomId && p.UtilityType == cur.UtilityType)
+                .Take(3)
+                .ToList();
+
+            decimal? avg = history.Count > 0
+                ? Math.Round(history.Average(h => h.Consumption), 2, MidpointRounding.AwayFromZero)
+                : null;
+
+            var flag = ReportCalculations.ClassifyAbnormalUsage(
+                cur.Consumption,
+                avg,
+                occupiedRoomIds.Contains(cur.RoomId),
+                highFactor,
+                lowFactor);
+
+            if (flag is null) continue;
+
+            decimal? deviationPct = avg is > 0
+                ? Math.Round((cur.Consumption - avg.Value) / avg.Value * 100m, 1, MidpointRounding.AwayFromZero)
+                : null;
+
+            results.Add(new AbnormalUsageDto(
+                RoomId: cur.RoomId,
+                RoomNumber: cur.RoomNumber,
+                BuildingCode: cur.BuildingCode,
+                Month: range.ToMonthText,
+                UtilityType: cur.UtilityType.ToString(),
+                Consumption: cur.Consumption,
+                ThreeMonthAverage: avg ?? 0m,
+                DeviationPercent: deviationPct,
+                Flag: flag));
+        }
+
+        return results.OrderBy(r => r.BuildingCode).ThenBy(r => r.RoomNumber).ToList();
     }
 
-    private static DateRange ParseRange(DashboardQuery query)
+    private DateRange ParseRange(DashboardQuery query)
     {
-        var todayVn = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
+        var todayVn = VietnamTime.Today(timeProvider);
         var defaultTo = new DateOnly(todayVn.Year, todayVn.Month, 1);
         var defaultFrom = defaultTo.AddMonths(-5);
 
@@ -257,10 +469,9 @@ public sealed class ReportService(AppDbContext db) : IReportService
         if (fromMonth > toMonth)
             throw new BadRequestException("Tham số 'from' không được lớn hơn 'to'.");
 
-        var fromUtc = DateTime.SpecifyKind(fromMonth.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc).AddHours(-7);
-        var toUtcExclusive = DateTime.SpecifyKind(toMonth.AddMonths(1).ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc).AddHours(-7);
+        var fromUtc = VietnamTime.ToUtcStartOfDay(fromMonth);
+        var toUtcExclusive = VietnamTime.ToUtcStartOfDay(toMonth.AddMonths(1));
 
-        // Ngay D de tinh Occupancy: ngay cuoi cua thang toMonth, nhung khong vuot qua hom nay neu toMonth la thang hien tai/tuong lai.
         var lastDayOfTo = new DateOnly(toMonth.Year, toMonth.Month, DateTime.DaysInMonth(toMonth.Year, toMonth.Month));
         var referenceDate = lastDayOfTo > todayVn ? todayVn : lastDayOfTo;
 

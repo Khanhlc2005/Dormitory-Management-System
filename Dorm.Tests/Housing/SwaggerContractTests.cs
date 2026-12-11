@@ -7,7 +7,7 @@ using Microsoft.Extensions.Configuration;
 
 namespace Dorm.Tests.Housing;
 
-/// <summary>Khong can DB: chi doc swagger.json de dam bao du route M1 + M2.</summary>
+/// <summary>Khong can DB: chi doc swagger.json de dam bao du route M1 + M2 + M3.</summary>
 public class SwaggerContractTests
 {
     [Fact]
@@ -26,7 +26,7 @@ public class SwaggerContractTests
             .SelectMany(p => p.Value.EnumerateObject().Select(m => $"{m.Name.ToUpperInvariant()} {p.Name}"))
             .ToList();
 
-        operations.Should().Contain(new[]
+        operations.Should().BeEquivalentTo(new[]
         {
             "POST /api/auth/register", "POST /api/auth/login",
             "GET /api/buildings", "GET /api/buildings/{id}", "POST /api/buildings", "PUT /api/buildings/{id}", "DELETE /api/buildings/{id}",
@@ -37,6 +37,13 @@ public class SwaggerContractTests
             "GET /api/contracts", "GET /api/contracts/{id}", "POST /api/contracts", "POST /api/contracts/{id}/terminate",
             // M2 - Billing
             "GET /api/tariffs", "GET /api/tariffs/{id}", "POST /api/tariffs", "PUT /api/tariffs/{id}",
+            // M3 - Service & Insight
+            "GET /api/repairs", "GET /api/repairs/{id}", "POST /api/repairs",
+            "POST /api/repairs/{id}/assign", "PATCH /api/repairs/{id}/status",
+            "GET /api/repairs/assignable-staff", "GET /api/repairs/available-rooms",
+            "GET /api/audit-logs",
+            "GET /api/dashboard/summary", "GET /api/dashboard/by-building",
+            "GET /api/dashboard/monthly", "GET /api/dashboard/abnormal-usage",
         });
     }
 }

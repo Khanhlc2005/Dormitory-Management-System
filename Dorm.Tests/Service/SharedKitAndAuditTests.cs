@@ -13,6 +13,7 @@ using FluentValidation.Results;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using Npgsql;
 
 namespace Dorm.Tests.Service;
 
@@ -93,6 +94,15 @@ public class SharedKitAndAuditTests(PostgresFixture pg) : IClassFixture<Postgres
         var (status500, body500) = await InvokeHandlerAsync(handler, new Exception("Secret DB connection details"));
         status500.Should().Be(500);
         body500.ToString().Should().NotContain("Secret DB connection details");
+
+        // 409 Postgres unique violation (23505) mapped from DbUpdateException
+        var pgEx = new PostgresException("duplicate key", "ERROR", "ERROR", PostgresErrorCodes.UniqueViolation);
+        var (status23505, body23505) = await InvokeHandlerAsync(handler, new DbUpdateException("unique", pgEx));
+        status23505.Should().Be(409);
+        body23505.GetProperty("title").GetString().Should().Be("Conflict");
+
+        // EscapeLike protects % and _ wildcards
+        VietnamTime.EscapeLike("100%_test\\a").Should().Be("100\\%\\_test\\\\a");
     }
 
     [DockerFact]
