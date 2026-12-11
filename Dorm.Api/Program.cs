@@ -88,6 +88,14 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 
+// Health check don gian cho Azure/smoke test: 200 neu ket noi duoc DB, 503 neu khong.
+app.MapGet("/health", async (AppDbContext db, CancellationToken ct) =>
+    await db.Database.CanConnectAsync(ct)
+        ? Results.Ok(new { status = "Healthy" })
+        : Results.Json(new { status = "Unhealthy" }, statusCode: StatusCodes.Status503ServiceUnavailable))
+    .AllowAnonymous()
+    .ExcludeFromDescription();
+
 app.Run();
 
 public partial class Program;

@@ -18,6 +18,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 
     // Billing (M2)
     public DbSet<Tariff> Tariffs => Set<Tariff>();
+    public DbSet<UtilityReading> UtilityReadings => Set<UtilityReading>();
+    public DbSet<Invoice> Invoices => Set<Invoice>();
+    public DbSet<InvoiceLine> InvoiceLines => Set<InvoiceLine>();
+    public DbSet<Payment> Payments => Set<Payment>();
 
     // Module Service & Insight (M3)
     public DbSet<MaintenanceRequest> MaintenanceRequests => Set<MaintenanceRequest>();
