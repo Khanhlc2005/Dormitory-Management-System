@@ -223,6 +223,25 @@ public class ReadingServiceTests(PostgresFixture pg) : IClassFixture<PostgresFix
         (await c.Service.CreateAsync(Req(c, "2026-09", 0, 10, date: new(2026, 10, 5)), c.StaffId)).IsSuccess.Should().BeTrue();
     }
 
+    [DockerFact]
+    public async Task BR22_reading_date_after_today_returns_400()
+    {
+        var c = await NewCtxAsync(); await using var _ = c.Db;
+
+        // Hom nay 10/12/2026 (gio VN): thang 12 chua ket thuc, ngay 28/12 la tuong lai
+        ShouldFail(await c.Service.CreateAsync(Req(c, "2026-12", 0, 10, date: new(2026, 12, 28)), c.StaffId), 400, "BR-22");
+        (await c.Service.CreateAsync(Req(c, "2026-12", 0, 10, date: new(2026, 12, 10)), c.StaffId)).IsSuccess.Should().BeTrue();
+    }
+
+    [DockerFact]
+    public async Task BR22_update_with_reading_date_after_today_returns_400()
+    {
+        var c = await NewCtxAsync(); await using var _ = c.Db;
+        var dec = await c.Service.CreateAsync(Req(c, "2026-12", 0, 10, date: new(2026, 12, 9)), c.StaffId);
+
+        ShouldFail(await c.Service.UpdateAsync(dec.Value!.Id, new UpdateReadingRequest(12, new(2026, 12, 11)), c.StaffId), 400, "BR-22");
+    }
+
     // ---------- BR-23 ----------
 
     [DockerFact]
@@ -276,6 +295,11 @@ public class ReadingServiceTests(PostgresFixture pg) : IClassFixture<PostgresFix
 
         var oct = await c.Service.ListAsync(new ReadingListQuery { RoomId = c.Room.Id, Month = "2026-10", UtilityType = "water" });
         oct.Items.Should().ContainSingle().Which.CurrentReading.Should().Be(12);
+
+        // "_" va "%" duoc escape: khong con la ky tu dai dien cua ILIKE
+        (await c.Service.ListAsync(new ReadingListQuery { RoomId = c.Room.Id, Search = "1_1" })).TotalCount.Should().Be(0);
+        (await c.Service.ListAsync(new ReadingListQuery { RoomId = c.Room.Id, Search = "%" })).TotalCount.Should().Be(0);
+        (await c.Service.ListAsync(new ReadingListQuery { RoomId = c.Room.Id, Search = "101" })).TotalCount.Should().Be(3);
     }
 
     private static async Task<Invoice> AddInvoiceAsync(Ctx c, DateOnly month)
@@ -300,4 +324,36 @@ public class ReadingServiceTests(PostgresFixture pg) : IClassFixture<PostgresFix
         await c.Db.SaveChangesAsync();
         return invoice;
     }
+}
+
+/// <summary>Query danh sach theo docs/CRUD-PATTERN.md (D-53): gia tri la -> 400.</summary>
+public class ReadingListQueryValidatorTests
+{
+    private readonly Dorm.Application.Modules.Billing.Validators.ReadingListQueryValidator _validator = new();
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("month", "desc")]
+    [InlineData("readingDate", "asc")]
+    [InlineData("ROOM", "DESC")]
+    public void Accepts_whitelisted_sort_and_order(string? sort, string? order) =>
+        _validator.Validate(new ReadingListQuery { Sort = sort, Order = order ?? "asc" }).IsValid.Should().BeTrue();
+
+    [Theory]
+    [InlineData("tariffId", "asc")]
+    [InlineData("Id; DROP TABLE", "asc")]
+    [InlineData("month", "up")]
+    public void Rejects_unknown_sort_or_order(string sort, string order) =>
+        _validator.Validate(new ReadingListQuery { Sort = sort, Order = order }).IsValid.Should().BeFalse();
+
+    [Theory]
+    [InlineData(0, 10)]
+    [InlineData(1, 0)]
+    [InlineData(1, 101)]
+    public void Rejects_bad_paging(int page, int pageSize) =>
+        _validator.Validate(new ReadingListQuery { Page = page, PageSize = pageSize }).IsValid.Should().BeFalse();
+
+    [Fact]
+    public void Rejects_bad_month_and_type() =>
+        _validator.Validate(new ReadingListQuery { Month = "11/2026", UtilityType = "5" }).Errors.Should().HaveCount(2);
 }

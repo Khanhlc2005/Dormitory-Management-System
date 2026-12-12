@@ -38,11 +38,15 @@ public class ReadingService(AppDbContext db, TimeProvider clock) : IReadingServi
         }
         var search = query.Search?.Trim();
         if (!string.IsNullOrEmpty(search))
-            q = q.Where(r => EF.Functions.ILike(r.Room.RoomNumber, $"%{search}%")
-                          || EF.Functions.ILike(r.Room.Building.Code, $"%{search}%"));
+        {
+            // Escape % va _ de tu khoa tim kiem khong thanh ky tu dai dien
+            var pattern = $"%{LikeText.Escape(search)}%";
+            q = q.Where(r => EF.Functions.ILike(r.Room.RoomNumber, pattern, LikeText.EscapeChar)
+                          || EF.Functions.ILike(r.Room.Building.Code, pattern, LikeText.EscapeChar));
+        }
 
         var desc = string.Equals(query.Order, "desc", StringComparison.OrdinalIgnoreCase);
-        // ThenBy(Id) de phan trang on dinh (D-35)
+        // Sort/order/page da qua ReadingListQueryValidator (whitelist, sai -> 400). ThenBy(Id) de phan trang on dinh (D-35)
         q = query.Sort?.ToLowerInvariant() switch
         {
             "room" => (desc ? q.OrderByDescending(r => r.Room.Building.Code).ThenByDescending(r => r.Room.RoomNumber)
@@ -80,7 +84,7 @@ public class ReadingService(AppDbContext db, TimeProvider clock) : IReadingServi
             return Bad($"Month khong duoc sau thang hien tai ({MonthText.Format(thisMonth)}).", "BR-19");
 
         // BR-22: ngay ghi trong thang M hoac toi da 5 ngay dau thang M+1
-        if (DateWindowError(month, request.ReadingDate) is { } dateError) return Bad(dateError, "BR-22");
+        if (DateWindowError(month, request.ReadingDate, Today()) is { } dateError) return Bad(dateError, "BR-22");
 
         // BR-24: phong (va toa) dang hoat dong
         var room = await db.Rooms.AsNoTracking().Include(r => r.Building).FirstOrDefaultAsync(r => r.Id == request.RoomId, ct);
@@ -150,7 +154,7 @@ public class ReadingService(AppDbContext db, TimeProvider clock) : IReadingServi
             .FirstOrDefaultAsync(r => r.Id == id, ct);
         if (reading is null) return BillingResult<ReadingDto>.NotFound("Khong tim thay chi so.");
 
-        if (DateWindowError(reading.Month, request.ReadingDate) is { } dateError) return Bad(dateError, "BR-22");
+        if (DateWindowError(reading.Month, request.ReadingDate, Today()) is { } dateError) return Bad(dateError, "BR-22");
         if (!reading.Room.IsActive || !reading.Room.Building.IsActive)
             return Conflict("Phong hoac toa nha da vo hieu hoa, khong sua chi so (BR-24).", "BR-24");
         if (!await IsValidReaderAsync(readerId, ct))
@@ -200,9 +204,11 @@ public class ReadingService(AppDbContext db, TimeProvider clock) : IReadingServi
         return keys.Select(k => (k.RoomId, k.Month)).ToHashSet();
     }
 
-    /// <summary>BR-22: ReadingDate trong [ngay 1 thang M, ngay 5 thang M+1].</summary>
-    private static string? DateWindowError(DateOnly month, DateOnly readingDate)
+    /// <summary>BR-22: ReadingDate trong [ngay 1 thang M, ngay 5 thang M+1] va khong sau hom nay (gio VN).</summary>
+    private static string? DateWindowError(DateOnly month, DateOnly readingDate, DateOnly today)
     {
+        if (readingDate > today)
+            return $"ReadingDate khong duoc sau hom nay ({today:yyyy-MM-dd}) (BR-22).";
         var last = month.AddMonths(1).AddDays(ReadingGraceDays - 1);
         return readingDate < month || readingDate > last
             ? $"ReadingDate phai tu {month:yyyy-MM-dd} den {last:yyyy-MM-dd} (BR-22)."

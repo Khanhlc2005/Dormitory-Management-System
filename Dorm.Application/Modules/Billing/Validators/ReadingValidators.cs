@@ -52,3 +52,26 @@ public class UpdateReadingRequestValidator : AbstractValidator<UpdateReadingRequ
         RuleFor(x => x.ReadingDate).NotEmpty();
     }
 }
+
+/// <summary>Theo docs/CRUD-PATTERN.md (D-53): sort chi nhan cot trong whitelist, order asc|desc, pageSize 1..100; sai -> 400.</summary>
+public class ReadingListQueryValidator : AbstractValidator<ReadingListQuery>
+{
+    public static readonly string[] Sorts = ["month", "room", "consumption", "readingDate"];
+
+    public ReadingListQueryValidator()
+    {
+        RuleFor(x => x.Sort)
+            .Must(s => s is null || Sorts.Contains(s, StringComparer.OrdinalIgnoreCase))
+            .WithMessage($"Sort chi nhan: {string.Join(", ", Sorts)}.");
+        RuleFor(x => x.Order)
+            .Must(o => o is null || o.Equals("asc", StringComparison.OrdinalIgnoreCase) || o.Equals("desc", StringComparison.OrdinalIgnoreCase))
+            .WithMessage("Order chi nhan asc hoac desc.");
+        RuleFor(x => x.Page).GreaterThanOrEqualTo(1);
+        RuleFor(x => x.PageSize).InclusiveBetween(1, 100);
+        RuleFor(x => x.Search).MaximumLength(100);
+        RuleFor(x => x.Month).Must(m => MonthText.TryParse(m, out _))
+            .When(x => !string.IsNullOrWhiteSpace(x.Month)).WithMessage("Month phai dang yyyy-MM.");
+        RuleFor(x => x.UtilityType).Must(UtilityTypeNames.IsValid)
+            .When(x => !string.IsNullOrWhiteSpace(x.UtilityType)).WithMessage("UtilityType phai la Electricity hoac Water.");
+    }
+}

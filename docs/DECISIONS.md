@@ -62,6 +62,7 @@
 | D-57 | `DELETE` Bed bị chặn (409) khi Bed có bất kỳ hợp đồng nào, kể cả đã Terminate/hết hạn; `DELETE` Room/Building không có con nhưng bị bảng module khác tham chiếu (lỗi FK `23503`) → chuyển `IsActive = false` thay vì 500 | Giữ lịch sử hợp đồng; tuân quy ước xóa D-05 khi M2/M3 thêm bảng trỏ tới Room | 2026-12-11 | Phase 3, D-05 | M1 chốt |
 | D-58 | HousingSeed v1 chạy khi `Seed:Enabled=true` (không cần `Seed:DemoPassword`), chỉ thêm dòng còn thiếu, không ghi đè dữ liệu đã có. Giá/giường: A tầng 1 = 1.200.000, A tầng 2 = 1.300.000, B tầng 1 = 1.000.000, B tầng 2 = 1.100.000, C = 1.500.000. Mã giường `<RoomNumber>-<n>`. Giường Maintenance: A103-4, B202-2, C101-1; phòng vô hiệu hóa: C203 | Dữ liệu ổn định cho Dashboard (M3) và ví dụ hóa đơn A101 (M2) | 2026-12-11 | Phase 3 | M1 chốt; báo M2, M3 |
 | D-59 | BR-05 in Buildings/Rooms (deactivate or delete) is currently checked without a row lock shared with contract creation, which locks only the Bed row (D-55). Phase 06 (contract creation) must also lock the Room and Building rows, or re-check `IsActive` inside the contract creation transaction | Two concurrent requests could create a contract and deactivate its Room/Building; no contract API exists yet, so the fix belongs to Phase 06 | 2026-12-12 | Phase 3, Phase 06, BR-05 (PR #7 review) | M1 chốt |
+| D-60 | BR-22: `ReadingDate` không được sau hôm nay (giờ Asia/Ho_Chi_Minh) → 400, áp dụng cả POST và PUT chỉ số | Không ghi chỉ số cho ngày chưa tới (review PR #6 điểm 1) | 2026-12-12 | UC09, BR-22, PR #6 | M2 chốt |
 
 ## Cả nhóm cần biết (sau Phase 1)
 

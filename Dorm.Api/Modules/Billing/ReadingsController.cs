@@ -1,6 +1,5 @@
 using Dorm.Application.Modules.Billing.Dtos;
 using Dorm.Application.Modules.Billing.Services;
-using Dorm.Application.Modules.Billing.Validators;
 using Dorm.Application.Modules.Housing._Temp;
 using Dorm.Infrastructure.Modules.Access;
 using FluentValidation;
@@ -14,6 +13,7 @@ namespace Dorm.Api.Modules.Billing;
 [Route("api/readings")]
 public class ReadingsController(
     IReadingService readings,
+    IValidator<ReadingListQuery> listValidator,
     IValidator<CreateReadingRequest> createValidator,
     IValidator<UpdateReadingRequest> updateValidator) : ControllerBase
 {
@@ -25,11 +25,8 @@ public class ReadingsController(
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> List([FromQuery] ReadingListQuery query, CancellationToken ct)
     {
-        if (!string.IsNullOrWhiteSpace(query.UtilityType) && !UtilityTypeNames.IsValid(query.UtilityType))
-            ModelState.AddModelError(nameof(query.UtilityType), "UtilityType phai la Electricity hoac Water.");
-        if (!string.IsNullOrWhiteSpace(query.Month) && !MonthText.TryParse(query.Month, out _))
-            ModelState.AddModelError(nameof(query.Month), "Month phai dang yyyy-MM.");
-        if (!ModelState.IsValid) return ValidationProblem(ModelState);
+        var validation = await listValidator.ValidateAsync(query, ct);
+        if (!validation.IsValid) return ToValidationProblem(validation);
         return Ok(await readings.ListAsync(query, ct));
     }
 
@@ -41,7 +38,7 @@ public class ReadingsController(
     {
         var dto = await readings.GetAsync(id, ct);
         return dto is null
-            ? Problem(statusCode: StatusCodes.Status404NotFound, title: "Khong tim thay chi so.")
+            ? BillingProblem.Create(this, StatusCodes.Status404NotFound, "Khong tim thay chi so.", null)
             : Ok(dto);
     }
 
