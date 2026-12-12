@@ -137,12 +137,22 @@ public class HousingServiceTests(PostgresFixture pg) : IClassFixture<PostgresFix
     }
 
     [DockerFact]
-    public async Task BR04_SetMaintenance_WhenContractOnlyInFutureOrEnded_IsAllowed()
+    public async Task BR04_SetMaintenance_WhenContractStartsInFuture_Returns409()
+    {
+        await using var db = await DbAsync();
+        var (_, _, beds) = await ArrangeRoomAsync(db, beds: 1);
+        await AddContractAsync(db, beds[0], Today.AddDays(1), Today.AddMonths(3));
+
+        await ShouldViolate(() => Beds(db).UpdateAsync(beds[0].Id, new UpdateBedRequest("R101-1", "Maintenance")), "BR-04");
+    }
+
+    [DockerFact]
+    public async Task BR04_SetMaintenance_WhenContractEndedOrTerminated_IsAllowed()
     {
         await using var db = await DbAsync();
         var (_, _, beds) = await ArrangeRoomAsync(db, beds: 1);
         await AddContractAsync(db, beds[0], Today.AddMonths(-2), Today.AddDays(-1));
-        await AddContractAsync(db, beds[0], Today.AddDays(1), Today.AddMonths(3));
+        await AddContractAsync(db, beds[0], Today.AddDays(1), Today.AddMonths(3), ContractStatus.Terminated);
 
         var dto = await Beds(db).UpdateAsync(beds[0].Id, new UpdateBedRequest("R101-1", "Maintenance"));
         dto.Status.Should().Be("Maintenance");

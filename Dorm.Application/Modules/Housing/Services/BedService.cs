@@ -89,8 +89,8 @@ public class BedService(
         var today = HousingTime.Today(clock);
         var status = BedStatusNames.Parse(request.Status);
         if (status == BedStatus.Maintenance && bed.Status != BedStatus.Maintenance
-            && await db.Contracts.Where(ContractOverlap.ActiveOn(today)).AnyAsync(c => c.BedId == id, ct))
-            throw HousingException.Rule("BR-04", "Khong chuyen giuong sang Maintenance khi dang co hop dong phu hom nay.");
+            && await db.Contracts.Where(ContractOverlap.ActiveNotEnded(today)).AnyAsync(c => c.BedId == id, ct))
+            throw HousingException.Rule("BR-04", "Cannot set a bed to Maintenance while it has a current or upcoming Active contract.");
 
         bed.BedCode = code;
         bed.Status = status;
