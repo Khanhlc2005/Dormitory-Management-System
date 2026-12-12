@@ -84,3 +84,4 @@ Mỗi lần dùng AI một dòng. ID trùng với `03-prompt-log/<member>.md`.
 | AI-M3-007 | Khánh Vũ (M3) | Antigravity (Gemini) | Tests / Docs | Postman Collection (`38` requests), bản thảo báo cáo M3 & gói `AI-Usage` | Rà soát không chứa secret (`D-15`) | Validate JSON, `dotnet test`, `npm run build` pass | `91527a6`, `c6e4138` |
 | AI-070 | M2 | Claude | Code, Test | UC10 import XML: XSD → BR → 1 transaction, 10 test; sửa lỗi mất xs:unique | Sửa rồi dùng (D-65 → D-68) | dotnet test | chưa commit |
 | AI-071 | M2 | Claude | Code, Test | Sửa theo review PR #8: batch lookup, 500 dòng, savepoint, IFormFile?, XSD eager, 7 test | Sửa | Chờ build + test | chưa commit (PR #8) |
+| AI-072 | M2 | Claude | Code | Review PR #9 (M1): form đăng ký, deploy Pages | Chờ quyết định | git diff | — (PR #9) |
