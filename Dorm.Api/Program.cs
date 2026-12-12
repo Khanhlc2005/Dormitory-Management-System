@@ -57,6 +57,7 @@ builder.Services.AddScoped<ITariffService, TariffService>();
 builder.Services.AddScoped<IBuildingService, BuildingService>();
 builder.Services.AddScoped<IRoomService, RoomService>();
 builder.Services.AddScoped<IBedService, BedService>();
+builder.Services.AddScoped<IReadingService, ReadingService>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddValidatorsFromAssemblyContaining<LoginRequestValidator>();
 

@@ -39,7 +39,7 @@ public class TariffsController(
     {
         var dto = await tariffs.GetAsync(id, ct);
         return dto is null
-            ? Problem(statusCode: StatusCodes.Status404NotFound, title: "Khong tim thay tariff.")
+            ? BillingProblem.Create(this, StatusCodes.Status404NotFound, "Khong tim thay tariff.", null)
             : Ok(dto);
     }
 
@@ -56,7 +56,7 @@ public class TariffsController(
         var result = await tariffs.CreateAsync(request, ct);
         return result.IsSuccess
             ? CreatedAtAction(nameof(Get), new { id = result.Value!.Id }, result.Value)
-            : Problem(statusCode: result.StatusCode, title: result.Title);
+            : BillingProblem.Create(this, result.StatusCode!.Value, result.Title, result.RuleCode);
     }
 
     [HttpPut("{id:int}")]
@@ -73,7 +73,7 @@ public class TariffsController(
         var result = await tariffs.UpdateAsync(id, request, ct);
         return result.IsSuccess
             ? Ok(result.Value)
-            : Problem(statusCode: result.StatusCode, title: result.Title);
+            : BillingProblem.Create(this, result.StatusCode!.Value, result.Title, result.RuleCode);
     }
 
     private IActionResult ToValidationProblem(FluentValidation.Results.ValidationResult validation)

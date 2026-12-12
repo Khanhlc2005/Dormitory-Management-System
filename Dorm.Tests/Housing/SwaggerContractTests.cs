@@ -37,6 +37,7 @@ public class SwaggerContractTests
             "GET /api/contracts", "GET /api/contracts/{id}", "POST /api/contracts", "POST /api/contracts/{id}/terminate",
             // M2 - Billing
             "GET /api/tariffs", "GET /api/tariffs/{id}", "POST /api/tariffs", "PUT /api/tariffs/{id}",
+            "GET /api/readings", "GET /api/readings/{id}", "POST /api/readings", "PUT /api/readings/{id}",
         });
     }
 }
