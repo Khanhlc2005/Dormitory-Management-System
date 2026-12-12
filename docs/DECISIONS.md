@@ -73,6 +73,8 @@
 | D-68 | Import XML: xử lý các dòng theo thứ tự tháng, nên 1 file được chứa nhiều tháng liên tiếp của cùng phòng (BR-21) | File export nhiều tháng nhập lại được; thứ tự dòng trong file không quan trọng | 2026-12-12 | UC10, BR-21 | M2 chốt |
 | D-69 | Import XML tối đa 500 dòng/file (`maxOccurs="500"` trong XSD); nạp trước phòng và nhân viên theo lô | 1 transaction không quá dài, tránh timeout trên Azure (review PR #8 điểm 1) | 2026-12-12 | UC10, PR #8 | M2 chốt theo góp ý M1 |
 | D-70 | Import XML: savepoint từng dòng (lỗi DB không làm hỏng cả transaction → vẫn trả 400); bỏ qua dòng tháng sau của cùng phòng/loại khi dòng trước lỗi; trả tối đa 100 lỗi + 1 dòng "còn N lỗi"; BR-23 kiểm cả khi tạo chỉ số mới | Review PR #8 điểm 2, 4, nit b, c | 2026-12-12 | UC10, BR-21, BR-23, PR #8 | M2 chốt theo góp ý M1 |
+| D-71 | URL backend thật là `https://dorm-api-ssi05-cmh9hgc4cagsczb3.japaneast-01.azurewebsites.net` (Azure thêm hậu tố duy nhất); thay URL ghi ở D-46 | Tên không hậu tố không phân giải được DNS; lấy URL từ log job `deploy` | 2026-12-12 | Phase 4 | M1 ghi nhận |
+| D-72 | FE theo khung M3: biến `VITE_API_URL` (không phải `VITE_API_BASE_URL`), `base: ./`, trang chủ theo role trong `roles.ts`, đăng nhập dùng `LoginPage` có sẵn; M1 thêm route `/register` và form đăng ký trong `features/housing` | Tránh khung trùng; `base` tương đối đúng với mọi tên repo khi dùng HashRouter | 2026-12-12 | Phase 4 | M1 chốt, M3 xác nhận khi review PR |
 
 ## Cả nhóm cần biết (sau Phase 1)
 

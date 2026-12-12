@@ -26,6 +26,7 @@ const HomeRedirect: React.FC = () => {
 export const App: React.FC = () => (
   <Routes>
     <Route path="/login" element={<LoginPage />} />
+    <Route path="/register" element={<LoginPage />} />
     <Route path="/403" element={<ForbiddenPage />} />
     <Route path="/" element={<HomeRedirect />} />
 

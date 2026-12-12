@@ -4,6 +4,8 @@ Mỗi lần dùng AI một dòng. ID trùng với `03-prompt-log/<member>.md`.
 
 | ID | Member | Tool | Phase | Mục đích | Decision | Verification | Commit |
 |---|---|---|---|---|---|---|---|
+| AI-015 | M1 | Claude Code | Code / Deployment | Phase 04A: form đăng ký, sinh type API, deploy FE lên GitHub Pages | Dùng nguyên | `npm run build`, `npm run lint`, chạy bản build trong Edge headless gọi API Azure | `026fb7c`, `88fe92a`, `a855c67`, `c6e8ef6` (PR #9) |
+| AI-016 | M1 | Claude Code | Code / Tests | Xử lý góp ý review PR #9, resolve conflict với `main` | Sửa: đổi D-69/D-70 thành D-71/D-72 | `dotnet test` 203/203, 0 skipped; `npm run build` | `a9e4137`, `54054aa`, `0406ba8` (PR #9) |
 | AI-001 | M2 | Claude | Planning | Tóm tắt đề SSI-05: vai trò, thực thể, BR, yêu cầu kỹ thuật, rubric | Dùng | Đối chiếu file đề gốc | — (không đổi code) |
 | AI-002 | M2 | Claude | Design | Review 23 sequence diagram so với đề | Dùng tham khảo | Tự xem lại diagram | — (không đổi code) |
 | AI-003 | M2 | Claude | Code | Xác định UC thuộc module Billing | Dùng | — | — (không đổi code) |
