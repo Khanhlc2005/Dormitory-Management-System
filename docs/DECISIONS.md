@@ -67,6 +67,8 @@
 | D-62 | Giữ `StampTimestamps` trong `AppDbContext`; `AuditSaveChangesInterceptor` chỉ lo ghi `AuditLog` và tự mở transaction cho `pending audits` khi caller chưa mở transaction | Context tạo ngoài DI (test, design-time) vẫn có `CreatedAt/UpdatedAt`; đảm bảo dữ liệu chính + audit luôn atomic theo BR-41 (review PR #4 điểm 2, 3) | 2026-12-11 | PR #4, BR-41 | M3 cập nhật theo review M1 |
 | D-63 | `RepairService.AssignAsync` ghi AuditLog với action `AssignRequest`, và cho phép reassign khi đang ở `Assigned` hoặc `InProgress` (đưa trạng thái về `Assigned`, tắt `IsCurrent` cũ) | Khớp đúng sơ đồ `ke_hoach.md` mục 6.7 (`Assigned \| InProgress --reassign(Admin)--> Assigned`); tách rõ tên action phân công với chuyển trạng thái (review PR #4 điểm 6, 7) | 2026-12-11 | PR #4, BR-37/38 | M3 cập nhật theo review M1 |
 | D-64 | Mỗi user có đúng 1 role (`User.FindFirst("role")`); FE lưu JWT trong `localStorage` | Phù hợp phạm vi đồ án, đơn giản hóa phân quyền FE/BE (review PR #4 Nit a, b) | 2026-12-11 | PR #4 | M3 ghi nhận |
+| D-69 | URL backend thật là `https://dorm-api-ssi05-cmh9hgc4cagsczb3.japaneast-01.azurewebsites.net` (Azure thêm hậu tố duy nhất); thay URL ghi ở D-46 | Tên không hậu tố không phân giải được DNS; lấy URL từ log job `deploy` | 2026-12-12 | Phase 4 | M1 ghi nhận |
+| D-70 | FE theo khung M3: biến `VITE_API_URL` (không phải `VITE_API_BASE_URL`), `base: ./`, trang chủ theo role trong `roles.ts`, đăng nhập dùng `LoginPage` có sẵn; M1 thêm route `/register` và form đăng ký trong `features/housing` | Tránh khung trùng; `base` tương đối đúng với mọi tên repo khi dùng HashRouter | 2026-12-12 | Phase 4 | M1 chốt, M3 xác nhận khi review PR |
 
 ## Cả nhóm cần biết (sau Phase 1)
 
