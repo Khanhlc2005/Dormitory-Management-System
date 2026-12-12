@@ -207,6 +207,18 @@ public class HousingServiceTests(PostgresFixture pg) : IClassFixture<PostgresFix
         (await check.Buildings.SingleAsync(b => b.Id == building.Id)).IsActive.Should().BeFalse("toa co phong -> vo hieu hoa, khong xoa cung");
     }
 
+    [DockerFact]
+    public async Task BR05_CreateRoom_InDeactivatedBuilding_Returns409()
+    {
+        await using var db = await DbAsync();
+        var (building, _, _) = await ArrangeRoomAsync(db);
+        building.IsActive = false;
+        await db.SaveChangesAsync();
+
+        await ShouldViolate(() => Rooms(db).CreateAsync(new CreateRoomRequest(building.Id, "R102", 1, 4, 1_000_000)), "BR-05");
+        (await db.Rooms.CountAsync(r => r.BuildingId == building.Id)).Should().Be(1);
+    }
+
     // ---------- BR-06 ----------
 
     [DockerTheory]

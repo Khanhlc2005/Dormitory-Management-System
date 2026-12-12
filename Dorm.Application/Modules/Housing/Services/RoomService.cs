@@ -67,8 +67,11 @@ public class RoomService(
     public async Task<RoomDto> CreateAsync(CreateRoomRequest request, CancellationToken ct = default)
     {
         await createValidator.ValidateAndThrowAsync(request, ct);
-        if (!await db.Buildings.AnyAsync(b => b.Id == request.BuildingId, ct))
-            throw new ValidationException([new ValidationFailure(nameof(request.BuildingId), $"Toa nha {request.BuildingId} khong ton tai.")]);
+        var building = await db.Buildings.AsNoTracking().Where(b => b.Id == request.BuildingId)
+            .Select(b => new { b.Code, b.IsActive }).FirstOrDefaultAsync(ct)
+            ?? throw new ValidationException([new ValidationFailure(nameof(request.BuildingId), $"Toa nha {request.BuildingId} khong ton tai.")]);
+        if (!building.IsActive)
+            throw HousingException.Rule("BR-05", $"Cannot create a room in deactivated building '{building.Code}'.");
 
         var number = request.RoomNumber.Trim();
         await EnsureUniqueNumberAsync(request.BuildingId, number, null, ct);
