@@ -3,11 +3,12 @@ import { AuditOutlined, LockOutlined, MailOutlined } from '@ant-design/icons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Alert, Button, Form, Input, Segmented, Typography } from 'antd';
 import { Controller, useForm } from 'react-hook-form';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { parseApiError } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { ROLE_HOME_ROUTE } from '../auth/roles';
+import { RegisterForm } from '../features/housing/auth/RegisterForm';
 
 const loginSchema = z.object({
   email: z.string().trim().email('Email không đúng định dạng.'),
@@ -27,7 +28,7 @@ const DEMO_ACCOUNTS = [
 export const LoginPage: React.FC = () => {
   const { isAuthenticated, user, login } = useAuth();
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<'signin' | 'register'>('signin');
+  const activeTab = useLocation().pathname === '/register' ? 'register' : 'signin';
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -179,7 +180,7 @@ export const LoginPage: React.FC = () => {
             block
             value={activeTab}
             onChange={(val) => {
-              setActiveTab(val as 'signin' | 'register');
+              navigate(val === 'register' ? '/register' : '/login', { replace: true });
               setSubmitError(null);
             }}
             options={[
@@ -300,12 +301,7 @@ export const LoginPage: React.FC = () => {
               <Typography.Paragraph style={{ fontSize: 13, color: '#64748B', marginBottom: 16 }}>
                 Create a resident account for dormitory approval (BR-07, BR-10).
               </Typography.Paragraph>
-              <Alert
-                type="info"
-                showIcon
-                message="Tính năng đăng ký cư dân thuộc module Housing (M1)"
-                description="Endpoint POST /api/auth/register hiện đang ở trạng thái 501 (sẽ được M1 hoàn thiện ở Phase 5). Vui lòng dùng tab Sign in với các tài khoản demo."
-              />
+              <RegisterForm />
             </div>
           )}
         </div>
