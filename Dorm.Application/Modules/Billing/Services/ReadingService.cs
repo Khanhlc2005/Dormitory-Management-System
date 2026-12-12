@@ -20,8 +20,6 @@ public interface IReadingService
 /// <summary>UC09 - Ghi chi so dien/nuoc thu cong. BR-18 -> BR-24.</summary>
 public class ReadingService(AppDbContext db, TimeProvider clock) : IReadingService
 {
-    private static readonly TimeZoneInfo VnTimeZone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Ho_Chi_Minh");
-
     /// <summary>BR-22: ngay ghi toi da 5 ngay dau cua thang M+1.</summary>
     public const int ReadingGraceDays = 5;
 
@@ -40,9 +38,9 @@ public class ReadingService(AppDbContext db, TimeProvider clock) : IReadingServi
         if (!string.IsNullOrEmpty(search))
         {
             // Escape % va _ de tu khoa tim kiem khong thanh ky tu dai dien
-            var pattern = $"%{LikeText.Escape(search)}%";
-            q = q.Where(r => EF.Functions.ILike(r.Room.RoomNumber, pattern, LikeText.EscapeChar)
-                          || EF.Functions.ILike(r.Room.Building.Code, pattern, LikeText.EscapeChar));
+            var pattern = $"%{VietnamTime.EscapeLike(search)}%";
+            q = q.Where(r => EF.Functions.ILike(r.Room.RoomNumber, pattern, "\\")
+                          || EF.Functions.ILike(r.Room.Building.Code, pattern, "\\"));
         }
 
         var desc = string.Equals(query.Order, "desc", StringComparison.OrdinalIgnoreCase);
@@ -73,7 +71,11 @@ public class ReadingService(AppDbContext db, TimeProvider clock) : IReadingServi
         return r is null ? null : ToDto(r, await IsLockedAsync(r.RoomId, r.Month, ct));
     }
 
-    public async Task<BillingResult<ReadingDto>> CreateAsync(CreateReadingRequest request, int readerId, CancellationToken ct = default)
+    public Task<BillingResult<ReadingDto>> CreateAsync(CreateReadingRequest request, int readerId, CancellationToken ct = default) =>
+        CreateCoreAsync(request, readerId, ReadingSource.Manual, ct);
+
+    /// <summary>Dung chung cho UC09 (Manual) va UC10 (XmlImport): cung BR-18..24.</summary>
+    internal async Task<BillingResult<ReadingDto>> CreateCoreAsync(CreateReadingRequest request, int readerId, ReadingSource source, CancellationToken ct)
     {
         MonthText.TryParse(request.Month, out var month); // validator da kiem dinh dang
         var type = UtilityTypeNames.Parse(request.UtilityType);
@@ -136,7 +138,7 @@ public class ReadingService(AppDbContext db, TimeProvider clock) : IReadingServi
             RoomId = room.Id, Month = month, UtilityType = type,
             PreviousReading = previous, CurrentReading = request.CurrentReading,
             TariffId = tariff.Id, ReaderId = readerId, ReadingDate = request.ReadingDate,
-            Source = ReadingSource.Manual,
+            Source = source,
         };
         db.UtilityReadings.Add(reading);
         try { await db.SaveChangesAsync(ct); }
@@ -218,8 +220,7 @@ public class ReadingService(AppDbContext db, TimeProvider clock) : IReadingServi
     private static bool IsUniqueViolation(DbUpdateException ex) =>
         ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
 
-    private DateOnly Today() =>
-        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), VnTimeZone).DateTime);
+    private DateOnly Today() => VietnamTime.Today(clock);
 
     private static DateOnly FirstOfMonth(DateOnly d) => new(d.Year, d.Month, 1);
 

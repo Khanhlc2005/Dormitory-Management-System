@@ -67,6 +67,10 @@
 | D-62 | Giữ `StampTimestamps` trong `AppDbContext`; `AuditSaveChangesInterceptor` chỉ lo ghi `AuditLog` và tự mở transaction cho `pending audits` khi caller chưa mở transaction | Context tạo ngoài DI (test, design-time) vẫn có `CreatedAt/UpdatedAt`; đảm bảo dữ liệu chính + audit luôn atomic theo BR-41 (review PR #4 điểm 2, 3) | 2026-12-11 | PR #4, BR-41 | M3 cập nhật theo review M1 |
 | D-63 | `RepairService.AssignAsync` ghi AuditLog với action `AssignRequest`, và cho phép reassign khi đang ở `Assigned` hoặc `InProgress` (đưa trạng thái về `Assigned`, tắt `IsCurrent` cũ) | Khớp đúng sơ đồ `ke_hoach.md` mục 6.7 (`Assigned \| InProgress --reassign(Admin)--> Assigned`); tách rõ tên action phân công với chuyển trạng thái (review PR #4 điểm 6, 7) | 2026-12-11 | PR #4, BR-37/38 | M3 cập nhật theo review M1 |
 | D-64 | Mỗi user có đúng 1 role (`User.FindFirst("role")`); FE lưu JWT trong `localStorage` | Phù hợp phạm vi đồ án, đơn giản hóa phân quyền FE/BE (review PR #4 Nit a, b) | 2026-12-11 | PR #4 | M3 ghi nhận |
+| D-65 | Import XML: `Tariff code` + `unitPrice` trong file phải khớp tariff hiệu lực ngày 1 của tháng, sai → lỗi BR-18 | File export ra có tariff; nhập lại phải đúng giá đang áp dụng, tránh tính tiền sai | 2026-12-12 | UC10, BR-18 | M2 chốt |
+| D-66 | Import XML: người ghi (`ReaderId`) lấy theo `Reader staffCode` trong file, không phải người bấm import | Người đi ghi chỉ số thực tế có thể khác người nhập file; người import vẫn có trong AuditLog | 2026-12-12 | UC10, BR-22 | M2 chốt |
+| D-67 | Import XML: mọi lỗi (File/Schema/Business) trả 400 kèm danh sách `errors` (stage, line, position, path, message, ruleCode); không ghi dòng nào | Kế hoạch mục 7, all-or-nothing; người dùng sửa hết lỗi trong 1 lần | 2026-12-12 | UC10, BR-18..24 | M2 chốt |
+| D-68 | Import XML: xử lý các dòng theo thứ tự tháng, nên 1 file được chứa nhiều tháng liên tiếp của cùng phòng (BR-21) | File export nhiều tháng nhập lại được; thứ tự dòng trong file không quan trọng | 2026-12-12 | UC10, BR-21 | M2 chốt |
 
 ## Cả nhóm cần biết (sau Phase 1)
 
