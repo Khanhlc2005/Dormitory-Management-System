@@ -72,3 +72,4 @@ Mỗi lần dùng AI một dòng. ID trùng với `03-prompt-log/<member>.md`.
 | AI-066 | M2 | Claude | AI-Usage | Comment review PR #7; đổi cấu trúc log theo M1.md | Chờ Tiến xem lại | git log -S theo mã AI | chưa commit |
 | AI-067 | M2 | Claude | Code | Sửa PR #6 theo review M1: ReadingDate tương lai, sort 400, detail, escape LIKE | Sửa (M1 phát hiện lỗi code AI-063) | Chờ build + test | chưa commit (PR #6) |
 | AI-068 | M2 | Claude | Code | Gỡ conflict PR #6 sau PR #7; đổi D-59 → D-60 | Dùng | Không còn file conflict; chờ build + test | 8d1de4d (PR #6) |
+| AI-069 | M2 | Claude | Code | Sửa theo re-review PR #6: giữ ReaderId gốc (D-61), detail không lặp mã BR, test nửa đêm VN | Sửa | Chờ build + test | chưa commit (PR #6) |

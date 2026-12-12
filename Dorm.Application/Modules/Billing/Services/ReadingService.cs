@@ -174,7 +174,7 @@ public class ReadingService(AppDbContext db, TimeProvider clock) : IReadingServi
 
         reading.CurrentReading = request.CurrentReading;
         reading.ReadingDate = request.ReadingDate;
-        reading.ReaderId = readerId;
+        // ReaderId giu nguoi ghi ban dau (D-61); lich su sua do AuditLog ghi
         await db.SaveChangesAsync(ct);
         return BillingResult<ReadingDto>.Ok((await GetAsync(reading.Id, ct))!);
     }

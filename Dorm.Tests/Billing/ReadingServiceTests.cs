@@ -242,6 +242,34 @@ public class ReadingServiceTests(PostgresFixture pg) : IClassFixture<PostgresFix
         ShouldFail(await c.Service.UpdateAsync(dec.Value!.Id, new UpdateReadingRequest(12, new(2026, 12, 11)), c.StaffId), 400, "BR-22");
     }
 
+    [DockerTheory]
+    [InlineData(16, 59, false)] // UTC 11/12 16:59 = VN 23:59 ngay 11 -> ngay 12 la tuong lai
+    [InlineData(17, 0, true)]   // UTC 11/12 17:00 = VN 00:00 ngay 12 -> ngay 12 hop le
+    public async Task BR22_today_uses_vietnam_time_around_midnight(int utcHour, int utcMinute, bool ok)
+    {
+        var c = await NewCtxAsync(); await using var _ = c.Db;
+        var clock = new FixedTimeProvider(new DateTimeOffset(2026, 12, 11, utcHour, utcMinute, 0, TimeSpan.Zero));
+        var service = new ReadingService(c.Db, clock);
+
+        var result = await service.CreateAsync(Req(c, "2026-12", 0, 10, date: new(2026, 12, 12)), c.StaffId);
+
+        if (ok) result.IsSuccess.Should().BeTrue();
+        else ShouldFail(result, 400, "BR-22");
+    }
+
+    [DockerFact]
+    public async Task Update_keeps_original_reader()
+    {
+        var c = await NewCtxAsync(); await using var _ = c.Db;
+        var admin = await UserAsync(c.Db, Roles.DormitoryAdmin);
+        var created = await c.Service.CreateAsync(Req(c, "2026-11", 0, 10), c.StaffId);
+
+        var updated = await c.Service.UpdateAsync(created.Value!.Id, new UpdateReadingRequest(12, new(2026, 11, 30)), admin);
+
+        updated.IsSuccess.Should().BeTrue();
+        (await c.Db.UtilityReadings.AsNoTracking().SingleAsync(r => r.Id == created.Value.Id)).ReaderId.Should().Be(c.StaffId);
+    }
+
     // ---------- BR-23 ----------
 
     [DockerFact]

@@ -17,7 +17,7 @@ internal static class BillingProblem
             StatusCodes.Status409Conflict => "Xung dot du lieu.",
             _ => "Yeu cau khong hop le.",
         };
-        var detail = ruleCode is not null && message is not null && !message.StartsWith(ruleCode)
+        var detail = ruleCode is not null && message is not null && !message.Contains(ruleCode)
             ? $"{ruleCode}: {message}"
             : message;
         var problem = controller.ProblemDetailsFactory.CreateProblemDetails(controller.HttpContext, status, title, detail: detail);
