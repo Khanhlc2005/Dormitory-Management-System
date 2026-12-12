@@ -71,6 +71,8 @@
 | D-66 | Import XML: người ghi (`ReaderId`) lấy theo `Reader staffCode` trong file, không phải người bấm import | Người đi ghi chỉ số thực tế có thể khác người nhập file; người import vẫn có trong AuditLog | 2026-12-12 | UC10, BR-22 | M2 chốt |
 | D-67 | Import XML: mọi lỗi (File/Schema/Business) trả 400 kèm danh sách `errors` (stage, line, position, path, message, ruleCode); không ghi dòng nào | Kế hoạch mục 7, all-or-nothing; người dùng sửa hết lỗi trong 1 lần | 2026-12-12 | UC10, BR-18..24 | M2 chốt |
 | D-68 | Import XML: xử lý các dòng theo thứ tự tháng, nên 1 file được chứa nhiều tháng liên tiếp của cùng phòng (BR-21) | File export nhiều tháng nhập lại được; thứ tự dòng trong file không quan trọng | 2026-12-12 | UC10, BR-21 | M2 chốt |
+| D-69 | Import XML tối đa 500 dòng/file (`maxOccurs="500"` trong XSD); nạp trước phòng và nhân viên theo lô | 1 transaction không quá dài, tránh timeout trên Azure (review PR #8 điểm 1) | 2026-12-12 | UC10, PR #8 | M2 chốt theo góp ý M1 |
+| D-70 | Import XML: savepoint từng dòng (lỗi DB không làm hỏng cả transaction → vẫn trả 400); bỏ qua dòng tháng sau của cùng phòng/loại khi dòng trước lỗi; trả tối đa 100 lỗi + 1 dòng "còn N lỗi"; BR-23 kiểm cả khi tạo chỉ số mới | Review PR #8 điểm 2, 4, nit b, c | 2026-12-12 | UC10, BR-21, BR-23, PR #8 | M2 chốt theo góp ý M1 |
 
 ## Cả nhóm cần biết (sau Phase 1)
 

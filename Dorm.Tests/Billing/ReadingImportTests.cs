@@ -24,7 +24,7 @@ public class ReadingImportTests(PostgresFixture pg) : IClassFixture<PostgresFixt
         return ReadingXmlSchema.Load(xsd);
     });
 
-    private sealed record Ctx(AppDbContext Db, ReadingImportService Service, string BuildingCode, string StaffCode);
+    private sealed record Ctx(AppDbContext Db, ReadingImportService Service, string BuildingCode, string StaffCode, int Room101Id);
 
     private async Task<Ctx> NewCtxAsync()
     {
@@ -59,7 +59,8 @@ public class ReadingImportTests(PostgresFixture pg) : IClassFixture<PostgresFixt
         db.UserRoles.Add(new() { UserId = user.Id, RoleId = roleId });
         await db.SaveChangesAsync();
 
-        return new Ctx(db, new ReadingImportService(db, Clock, Schema.Value), building.Code, staffCode);
+        var room101 = await db.Rooms.Where(r => r.BuildingId == building.Id && r.RoomNumber == "101").Select(r => r.Id).SingleAsync();
+        return new Ctx(db, new ReadingImportService(db, new ReadingService(db, Clock), Schema.Value), building.Code, staffCode, room101);
     }
 
     private static string Reading(string building, string room, string month, string type, string prev, string cur,
@@ -130,6 +131,7 @@ public class ReadingImportTests(PostgresFixture pg) : IClassFixture<PostgresFixt
 
         result.IsSuccess.Should().BeFalse();
         result.Errors.Should().HaveCountGreaterThanOrEqualTo(3).And.OnlyContain(e => e.Stage == "Schema" && e.Line > 0);
+        result.Errors.Should().Contain(e => e.Path != null && e.Path.StartsWith("/UtilityReadingBatch/Reading[2]"));
         (await CountAsync(c)).Should().Be(0);
     }
 
@@ -227,5 +229,76 @@ public class ReadingImportTests(PostgresFixture pg) : IClassFixture<PostgresFixt
 
         result.Errors.Should().ContainSingle().Which.RuleCode.Should().Be("BR-19");
         (await CountAsync(c)).Should().Be(1);
+    }
+
+    [DockerFact]
+    public async Task BR22_staff_code_of_user_without_staff_role_is_rejected()
+    {
+        var c = await NewCtxAsync(); await using var _ = c.Db;
+        var k = Guid.NewGuid().ToString("N")[..8];
+        var code = $"AD{Interlocked.Increment(ref _staffNo)}";
+        var user = new AppUser { UserName = $"r{k}@dorm.test", Email = $"r{k}@dorm.test", FullName = "Resident", StaffCode = code, IsActive = true };
+        c.Db.Users.Add(user);
+        await c.Db.SaveChangesAsync();
+        var roleId = await c.Db.Roles.Where(r => r.Name == Roles.Resident).Select(r => r.Id).SingleAsync();
+        c.Db.UserRoles.Add(new() { UserId = user.Id, RoleId = roleId });
+        await c.Db.SaveChangesAsync();
+
+        var result = await c.Service.ImportAsync(Batch(Reading(c.BuildingCode, "101", "2026-10", "Electricity", "0", "10", code)));
+
+        result.Errors.Should().ContainSingle().Which.RuleCode.Should().Be("BR-22");
+    }
+
+    [DockerFact]
+    public async Task BR23_month_with_active_invoice_is_locked()
+    {
+        var c = await NewCtxAsync(); await using var _ = c.Db;
+        var k = Guid.NewGuid().ToString("N")[..8].ToUpperInvariant();
+        var user = new AppUser { UserName = $"v{k}@dorm.test", Email = $"v{k}@dorm.test", FullName = "Resident" };
+        var bed = new Bed { RoomId = c.Room101Id, BedCode = $"B{k}"[..6] };
+        var resident = new Resident
+        {
+            User = user, StudentCode = $"S{k}", FullName = "Resident", DateOfBirth = new(2005, 1, 1),
+            Phone = "0900000000", Email = $"s{k}@dorm.test", Status = ResidentStatus.Approved,
+        };
+        var month = new DateOnly(2026, 10, 1);
+        var contract = new Contract { Resident = resident, Bed = bed, StartDate = month, EndDate = month.AddMonths(6), MonthlyRent = 1_200_000 };
+        c.Db.AddRange(user, bed, resident, contract);
+        await c.Db.SaveChangesAsync();
+        c.Db.Invoices.Add(new Invoice
+        {
+            InvoiceNo = $"INV-{k}", ContractId = contract.Id, ResidentId = resident.Id, RoomId = c.Room101Id,
+            Month = month, IssueDate = month.AddMonths(1), DueDate = month.AddMonths(1).AddDays(10), TotalAmount = 1_200_000,
+        });
+        await c.Db.SaveChangesAsync();
+
+        var result = await c.Service.ImportAsync(Batch(Reading(c.BuildingCode, "101", "2026-10", "Water", "0", "10", c.StaffCode)));
+
+        result.Errors.Should().ContainSingle().Which.RuleCode.Should().Be("BR-23");
+    }
+
+    [DockerFact]
+    public async Task Failed_row_does_not_cascade_BR21_errors_to_later_months()
+    {
+        var c = await NewCtxAsync(); await using var _ = c.Db;
+
+        var result = await c.Service.ImportAsync(Batch(
+            Reading(c.BuildingCode, "101", "2026-10", "Electricity", "100", "90", c.StaffCode),
+            Reading(c.BuildingCode, "101", "2026-11", "Electricity", "90", "120", c.StaffCode)));
+
+        result.Errors.Should().ContainSingle().Which.RuleCode.Should().Be("BR-20");
+    }
+
+    [DockerFact]
+    public async Task More_than_500_rows_is_a_schema_error()
+    {
+        var c = await NewCtxAsync(); await using var _ = c.Db;
+        var rows = Enumerable.Range(1, 501)
+            .Select(i => Reading(c.BuildingCode, $"R{i}", "2026-10", "Electricity", "0", "10", c.StaffCode)).ToArray();
+
+        var result = await c.Service.ImportAsync(Batch(rows));
+
+        result.IsSuccess.Should().BeFalse();
+        result.Errors.Should().OnlyContain(e => e.Stage == "Schema");
     }
 }

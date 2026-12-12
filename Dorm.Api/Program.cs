@@ -63,14 +63,15 @@ builder.Services.AddScoped<ITariffService, TariffService>();
 builder.Services.AddScoped<IBuildingService, BuildingService>();
 builder.Services.AddScoped<IRoomService, RoomService>();
 builder.Services.AddScoped<IBedService, BedService>();
-builder.Services.AddScoped<IReadingService, ReadingService>();
+builder.Services.AddScoped<ReadingService>();
+builder.Services.AddScoped<IReadingService>(sp => sp.GetRequiredService<ReadingService>());
 builder.Services.AddScoped<IReadingImportService, ReadingImportService>();
-builder.Services.AddSingleton(_ =>
+// D-39: XSD nhung trong Dorm.Api; nap ngay luc khoi dong de sai ten resource / XSD loi thi app dung som
+using (var xsd = typeof(Program).Assembly.GetManifestResourceStream("Dorm.Api.Schemas.UtilityReadings.xsd")
+    ?? throw new InvalidOperationException("Khong tim thay resource Dorm.Api.Schemas.UtilityReadings.xsd."))
 {
-    // D-39: XSD nhung trong Dorm.Api, bien dich 1 lan
-    using var xsd = typeof(Program).Assembly.GetManifestResourceStream("Dorm.Api.Schemas.UtilityReadings.xsd")!;
-    return Dorm.Application.Modules.Billing.Xml.ReadingXmlSchema.Load(xsd);
-});
+    builder.Services.AddSingleton(Dorm.Application.Modules.Billing.Xml.ReadingXmlSchema.Load(xsd));
+}
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddValidatorsFromAssemblyContaining<LoginRequestValidator>();
 

@@ -89,7 +89,7 @@ public class ReadingsController(
     [RequestSizeLimit(ReadingImportService.MaxBytes + 64 * 1024)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> Import(IFormFile file, CancellationToken ct)
+    public async Task<IActionResult> Import(IFormFile? file, CancellationToken ct)
     {
         if (file is null || file.Length == 0)
             return ImportProblem([new("File", null, null, null, "Chua chon file XML.")]);

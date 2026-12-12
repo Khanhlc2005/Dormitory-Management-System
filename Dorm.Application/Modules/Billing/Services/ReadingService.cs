@@ -98,6 +98,10 @@ public class ReadingService(AppDbContext db, TimeProvider clock) : IReadingServi
         if (!await IsValidReaderAsync(readerId, ct))
             return Conflict("Nguoi ghi phai la MaintenanceStaff hoac DormitoryAdmin dang hoat dong (BR-22).", "BR-22");
 
+        // BR-23: phong/thang da co hoa don chua huy thi khong ghi them chi so
+        if (await IsLockedAsync(room.Id, month, ct))
+            return Conflict("Phong da co hoa don chua huy cho thang nay; khong ghi them chi so (BR-23).", "BR-23");
+
         // BR-19: moi (Room, Month, UtilityType) chi 1 reading
         if (await db.UtilityReadings.AnyAsync(r => r.RoomId == room.Id && r.Month == month && r.UtilityType == type, ct))
             return Conflict($"Phong da co chi so {type} thang {MonthText.Format(month)} (BR-19).", "BR-19");
