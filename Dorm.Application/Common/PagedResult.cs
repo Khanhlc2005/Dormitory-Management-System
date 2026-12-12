@@ -11,29 +11,22 @@ public class QueryParams
     public const int DefaultPageSize = 10;
     public const int MaxPageSize = 100;
 
-    private int _page = DefaultPage;
-    private int _pageSize = DefaultPageSize;
-
     public string? Search { get; set; }
     public string? Sort { get; set; }
 
     /// <summary>asc | desc</summary>
-    public string Order { get; set; } = "asc";
+    public string? Order { get; set; } = "asc";
 
-    public int Page
-    {
-        get => _page;
-        set => _page = value < 1 ? DefaultPage : value;
-    }
+    /// <summary>Gia tri tho de FluentValidation tra 400 khi sai; dung EffectivePage/EffectivePageSize/ToPagedResultAsync khi phan trang.</summary>
+    public int Page { get; set; } = DefaultPage;
 
-    public int PageSize
-    {
-        get => _pageSize;
-        set => _pageSize = value < 1 ? DefaultPageSize : Math.Min(value, MaxPageSize);
-    }
+    public int PageSize { get; set; } = DefaultPageSize;
+
+    public int EffectivePage => Page < 1 ? DefaultPage : Page;
+    public int EffectivePageSize => PageSize < 1 ? DefaultPageSize : Math.Min(PageSize, MaxPageSize);
 
     public bool IsDescending => string.Equals(Order, "desc", StringComparison.OrdinalIgnoreCase);
-    public int Skip => (Page - 1) * PageSize;
+    public int Skip => (EffectivePage - 1) * EffectivePageSize;
 }
 
 public static class QueryableExtensions
@@ -60,12 +53,14 @@ public static class QueryableExtensions
         QueryParams queryParams,
         CancellationToken ct = default)
     {
+        var page = queryParams.EffectivePage;
+        var pageSize = queryParams.EffectivePageSize;
         var totalCount = await query.CountAsync(ct);
         var items = await query
             .Skip(queryParams.Skip)
-            .Take(queryParams.PageSize)
+            .Take(pageSize)
             .ToListAsync(ct);
 
-        return new PagedResult<T>(items, queryParams.Page, queryParams.PageSize, totalCount);
+        return new PagedResult<T>(items, page, pageSize, totalCount);
     }
 }

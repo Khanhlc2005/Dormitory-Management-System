@@ -78,7 +78,14 @@ public class DashboardApiTests(PostgresFixture pg) : IClassFixture<PostgresFixtu
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            if (!await db.Rooms.AnyAsync())
+            var clock = scope.ServiceProvider.GetRequiredService<TimeProvider>();
+            var today = Dorm.Application.Common.VietnamTime.Today(clock);
+
+            var bed = await db.Beds
+                .Include(b => b.Room)
+                .FirstOrDefaultAsync(b => b.Status == BedStatus.Available && b.Room.IsActive);
+
+            if (bed is null)
             {
                 var activeBld = new Building { Code = "D1", Name = "Dash Hall", Address = "Test", IsActive = true };
                 db.Buildings.Add(activeBld);
@@ -88,45 +95,48 @@ public class DashboardApiTests(PostgresFixture pg) : IClassFixture<PostgresFixtu
                 db.Rooms.Add(room);
                 await db.SaveChangesAsync();
 
-                var bed = new Bed { RoomId = room.Id, BedCode = "D101-1", Status = BedStatus.Available };
+                bed = new Bed { RoomId = room.Id, BedCode = "D101-1", Status = BedStatus.Available, Room = room };
                 db.Beds.Add(bed);
                 await db.SaveChangesAsync();
-
-                var residentUser = await db.Users.FirstAsync(u => u.Email == "resident@dorm.test");
-                var resident = await db.Residents.FirstOrDefaultAsync(r => r.UserId == residentUser.Id);
-                if (resident is null)
-                {
-                    resident = new Resident
-                    {
-                        UserId = residentUser.Id,
-                        StudentCode = "SVD001",
-                        FullName = residentUser.FullName,
-                        DateOfBirth = new DateOnly(2005, 1, 1),
-                        Phone = "0901234567",
-                        Email = residentUser.Email!,
-                        Status = ResidentStatus.Approved,
-                    };
-                    db.Residents.Add(resident);
-                    await db.SaveChangesAsync();
-                }
-
-                if (!await db.Contracts.AnyAsync(c => c.ResidentId == resident.Id))
-                {
-                    var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
-                    db.Contracts.Add(new Contract
-                    {
-                        ResidentId = resident.Id,
-                        BedId = bed.Id,
-                        StartDate = today.AddMonths(-1),
-                        EndDate = today.AddMonths(3),
-                        MonthlyRent = room.MonthlyRentPerBed,
-                        Status = ContractStatus.Active,
-                    });
-                    await db.SaveChangesAsync();
-                }
-
-                await ServiceSeed.SeedAsync(scope.ServiceProvider);
             }
+
+            var residentUser = await db.Users.FirstAsync(u => u.Email == "resident@dorm.test");
+            var resident = await db.Residents.FirstOrDefaultAsync(r => r.UserId == residentUser.Id);
+            if (resident is null)
+            {
+                resident = new Resident
+                {
+                    UserId = residentUser.Id,
+                    StudentCode = "SVD001",
+                    FullName = residentUser.FullName,
+                    DateOfBirth = new DateOnly(2005, 1, 1),
+                    Phone = "0901234567",
+                    Email = residentUser.Email!,
+                    Status = ResidentStatus.Approved,
+                };
+                db.Residents.Add(resident);
+                await db.SaveChangesAsync();
+            }
+
+            if (!await db.Contracts.AnyAsync(c =>
+                    c.ResidentId == resident.Id
+                    && c.Status == ContractStatus.Active
+                    && c.StartDate <= today
+                    && c.EndDate >= today))
+            {
+                db.Contracts.Add(new Contract
+                {
+                    ResidentId = resident.Id,
+                    BedId = bed.Id,
+                    StartDate = today.AddMonths(-1),
+                    EndDate = today.AddMonths(3),
+                    MonthlyRent = bed.Room.MonthlyRentPerBed,
+                    Status = ContractStatus.Active,
+                });
+                await db.SaveChangesAsync();
+            }
+
+            await ServiceSeed.SeedAsync(scope.ServiceProvider);
 
             var emptyBld = new Building
             {

@@ -8,16 +8,6 @@ using Npgsql;
 
 namespace Dorm.Application.Modules.Billing.Services;
 
-/// <summary>Ket qua nghiep vu: Value khi thanh cong, hoac StatusCode + Title de controller tra ProblemDetails.</summary>
-public record BillingResult<T>(T? Value, int? StatusCode = null, string? Title = null)
-{
-    public bool IsSuccess => StatusCode is null;
-    public static BillingResult<T> Ok(T value) => new(value);
-    public static BillingResult<T> NotFound(string title) => new(default, 404, title);
-    public static BillingResult<T> Conflict(string title) => new(default, 409, title);
-    public static BillingResult<T> BadRequest(string title) => new(default, 400, title);
-}
-
 public interface ITariffService
 {
     Task<PagedResult<TariffDto>> ListAsync(TariffListQuery query, CancellationToken ct = default);
@@ -43,7 +33,7 @@ public class TariffService(AppDbContext db, TimeProvider clock) : ITariffService
             q = q.Where(t => t.EffectiveTo == null);
         var search = query.Search?.Trim();
         if (!string.IsNullOrEmpty(search))
-            q = q.Where(t => EF.Functions.ILike(t.Code, $"%{search}%"));
+            q = q.Where(t => EF.Functions.ILike(t.Code, $"%{LikeText.Escape(search)}%", LikeText.EscapeChar));
 
         var desc = string.Equals(query.Order, "desc", StringComparison.OrdinalIgnoreCase);
         q = query.Sort?.ToLowerInvariant() switch

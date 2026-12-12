@@ -58,14 +58,18 @@ public class SharedKitAndAuditTests(PostgresFixture pg) : IClassFixture<Postgres
     }
 
     [Fact]
-    public void QueryParams_clamps_page_and_page_size()
+    public void QueryParams_preserves_raw_values_for_validation_and_clamps_effective_paging()
     {
         var q = new QueryParams { Page = -5, PageSize = 500 };
-        q.Page.Should().Be(1);
-        q.PageSize.Should().Be(100);
+        q.Page.Should().Be(-5);
+        q.PageSize.Should().Be(500);
+        q.EffectivePage.Should().Be(1);
+        q.EffectivePageSize.Should().Be(100);
+        q.Skip.Should().Be(0);
 
         q.PageSize = 0;
-        q.PageSize.Should().Be(10);
+        q.PageSize.Should().Be(0);
+        q.EffectivePageSize.Should().Be(10);
     }
 
     [Fact]

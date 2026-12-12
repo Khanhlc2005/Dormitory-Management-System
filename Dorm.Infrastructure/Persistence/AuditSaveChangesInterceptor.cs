@@ -15,7 +15,9 @@ namespace Dorm.Infrastructure.Persistence;
 /// Khi co entity Added can cho PK tu sinh ma caller chua mo transaction, interceptor tu mo transaction
 /// bao boc de du lieu chinh va AuditLog luon atomic (BR-41).
 /// </summary>
-public sealed class AuditSaveChangesInterceptor(ICurrentUserAccessor? currentUser = null) : SaveChangesInterceptor
+public sealed class AuditSaveChangesInterceptor(
+    ICurrentUserAccessor? currentUser = null,
+    TimeProvider? timeProvider = null) : SaveChangesInterceptor
 {
     private static readonly string[] SensitiveKeywords =
     [
@@ -107,7 +109,7 @@ public sealed class AuditSaveChangesInterceptor(ICurrentUserAccessor? currentUse
 
     private void PrepareAudits(DbContext context)
     {
-        var now = DateTime.UtcNow;
+        var now = (timeProvider ?? TimeProvider.System).GetUtcNow().UtcDateTime;
         var immediateLogs = new List<AuditLog>();
         _pendingAudits.Clear();
 

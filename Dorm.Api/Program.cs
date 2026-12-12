@@ -3,8 +3,10 @@ using Dorm.Api.Common;
 using Dorm.Application.Modules.Access.Services;
 using Dorm.Application.Modules.Access.Validators;
 using Dorm.Application.Modules.Billing.Services;
+using Dorm.Application.Modules.Housing.Services;
 using Dorm.Application.Modules.Service.Services;
 using Dorm.Infrastructure.Modules.Access;
+using Dorm.Infrastructure.Modules.Housing;
 using Dorm.Infrastructure.Modules.Service;
 using Dorm.Infrastructure.Persistence;
 using FluentValidation;
@@ -58,6 +60,10 @@ builder.Services.AddScoped<IRepairService, RepairService>();
 builder.Services.AddScoped<IAuditLogService, AuditLogService>();
 builder.Services.AddScoped<IReportService, ReportService>();
 builder.Services.AddScoped<ITariffService, TariffService>();
+builder.Services.AddScoped<IBuildingService, BuildingService>();
+builder.Services.AddScoped<IRoomService, RoomService>();
+builder.Services.AddScoped<IBedService, BedService>();
+builder.Services.AddScoped<IReadingService, ReadingService>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddValidatorsFromAssemblyContaining<LoginRequestValidator>();
 
@@ -76,7 +82,7 @@ if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
 using (var scope = app.Services.CreateScope())
 {
     await AccessSeed.SeedAsync(scope.ServiceProvider);
-    // TODO(PR #7): chay HousingSeed.SeedAsync(scope.ServiceProvider) truoc ServiceSeed khi PR #7 merge vao main.
+    await HousingSeed.SeedAsync(scope.ServiceProvider);
     await ServiceSeed.SeedAsync(scope.ServiceProvider);
 }
 

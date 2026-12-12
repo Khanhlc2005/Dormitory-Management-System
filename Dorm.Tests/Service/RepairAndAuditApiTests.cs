@@ -46,23 +46,14 @@ public class RepairAndAuditApiTests(PostgresFixture pg) : IClassFixture<Postgres
     {
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var room = await db.Rooms.FirstOrDefaultAsync();
-        if (room is null)
+        var clock = scope.ServiceProvider.GetRequiredService<TimeProvider>();
+        var today = Dorm.Application.Common.VietnamTime.Today(clock);
+
+        var residentUser = await db.Users.FirstAsync(u => u.Email == "resident@dorm.test");
+        var resident = await db.Residents.FirstOrDefaultAsync(r => r.UserId == residentUser.Id);
+        if (resident is null)
         {
-            var bld = new Building { Code = "T1", Name = "Test Hall", Address = "Test St", IsActive = true };
-            db.Buildings.Add(bld);
-            await db.SaveChangesAsync();
-
-            room = new Room { BuildingId = bld.Id, RoomNumber = "T101", Floor = 1, Capacity = 4, MonthlyRentPerBed = 1_200_000m, IsActive = true };
-            db.Rooms.Add(room);
-            await db.SaveChangesAsync();
-
-            var bed = new Bed { RoomId = room.Id, BedCode = "T101-1", Status = BedStatus.Available };
-            db.Beds.Add(bed);
-            await db.SaveChangesAsync();
-
-            var residentUser = await db.Users.FirstAsync(u => u.Email == "resident@dorm.test");
-            var resident = new Resident
+            resident = new Resident
             {
                 UserId = residentUser.Id,
                 StudentCode = "SVT001",
@@ -74,22 +65,53 @@ public class RepairAndAuditApiTests(PostgresFixture pg) : IClassFixture<Postgres
             };
             db.Residents.Add(resident);
             await db.SaveChangesAsync();
+        }
 
-            var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
+        var activeRoomId = await db.Contracts
+            .AsNoTracking()
+            .Where(c => c.ResidentId == resident.Id
+                        && c.Status == ContractStatus.Active
+                        && c.StartDate <= today
+                        && c.EndDate >= today)
+            .Select(c => (int?)c.Bed.RoomId)
+            .FirstOrDefaultAsync();
+
+        if (activeRoomId is null)
+        {
+            var bed = await db.Beds
+                .Include(b => b.Room)
+                .FirstOrDefaultAsync(b => b.Status == BedStatus.Available && b.Room.IsActive);
+
+            if (bed is null)
+            {
+                var bld = new Building { Code = "T1", Name = "Test Hall", Address = "Test St", IsActive = true };
+                db.Buildings.Add(bld);
+                await db.SaveChangesAsync();
+
+                var room = new Room { BuildingId = bld.Id, RoomNumber = "T101", Floor = 1, Capacity = 4, MonthlyRentPerBed = 1_200_000m, IsActive = true };
+                db.Rooms.Add(room);
+                await db.SaveChangesAsync();
+
+                bed = new Bed { RoomId = room.Id, BedCode = "T101-1", Status = BedStatus.Available, Room = room };
+                db.Beds.Add(bed);
+                await db.SaveChangesAsync();
+            }
+
             db.Contracts.Add(new Contract
             {
                 ResidentId = resident.Id,
                 BedId = bed.Id,
                 StartDate = today.AddMonths(-1),
                 EndDate = today.AddMonths(3),
-                MonthlyRent = room.MonthlyRentPerBed,
+                MonthlyRent = bed.Room.MonthlyRentPerBed,
                 Status = ContractStatus.Active,
             });
             await db.SaveChangesAsync();
+            activeRoomId = bed.RoomId;
         }
 
         await ServiceSeed.SeedAsync(scope.ServiceProvider);
-        return room.Id;
+        return activeRoomId.Value;
     }
 
     [DockerFact]
