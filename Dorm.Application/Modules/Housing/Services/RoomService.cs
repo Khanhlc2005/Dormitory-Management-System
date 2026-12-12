@@ -33,7 +33,11 @@ public class RoomService(
         if (query.IsActive is { } isActive) q = q.Where(r => r.IsActive == isActive);
         var search = query.Search?.Trim();
         if (!string.IsNullOrEmpty(search))
-            q = q.Where(r => EF.Functions.ILike(r.RoomNumber, $"%{search}%") || EF.Functions.ILike(r.Building.Code, $"%{search}%"));
+        {
+            var pattern = HousingDb.ContainsPattern(search);
+            q = q.Where(r => EF.Functions.ILike(r.RoomNumber, pattern, HousingDb.LikeEscapeCharacter)
+                || EF.Functions.ILike(r.Building.Code, pattern, HousingDb.LikeEscapeCharacter));
+        }
 
         var desc = HousingDb.IsDesc(query);
         q = query.Sort?.ToLowerInvariant() switch

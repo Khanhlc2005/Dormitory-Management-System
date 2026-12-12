@@ -36,7 +36,11 @@ public class BuildingService(
         if (query.IsActive is { } isActive) q = q.Where(b => b.IsActive == isActive);
         var search = query.Search?.Trim();
         if (!string.IsNullOrEmpty(search))
-            q = q.Where(b => EF.Functions.ILike(b.Code, $"%{search}%") || EF.Functions.ILike(b.Name, $"%{search}%"));
+        {
+            var pattern = HousingDb.ContainsPattern(search);
+            q = q.Where(b => EF.Functions.ILike(b.Code, pattern, HousingDb.LikeEscapeCharacter)
+                || EF.Functions.ILike(b.Name, pattern, HousingDb.LikeEscapeCharacter));
+        }
 
         var desc = HousingDb.IsDesc(query);
         q = query.Sort?.ToLowerInvariant() switch

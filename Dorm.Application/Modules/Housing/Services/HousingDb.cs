@@ -15,6 +15,16 @@ internal static class HousingDb
         where T : BaseEntity =>
         (desc ? q.OrderByDescending(key) : q.OrderBy(key)).ThenBy(x => x.Id);
 
+    public const string LikeEscapeCharacter = "\\";
+
+    /// <summary>
+    /// Builds a "contains" pattern for ILike in which the user's %, _ and \ are matched literally.
+    /// Pass <see cref="LikeEscapeCharacter"/> to ILike as well.
+    /// </summary>
+    // TODO(M3-shared): replace with VietnamTime.EscapeLike from the Shared kit once PR #4 is merged.
+    public static string ContainsPattern(string term) =>
+        $"%{term.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")}%";
+
     public static bool IsDesc(ListQuery query) =>
         string.Equals(query.Order, "desc", StringComparison.OrdinalIgnoreCase);
 

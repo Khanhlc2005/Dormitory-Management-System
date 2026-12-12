@@ -351,6 +351,30 @@ public class HousingServiceTests(PostgresFixture pg) : IClassFixture<PostgresFix
         page2.Items.Select(b => b.Code).Should().Equal($"{prefix}-A");
     }
 
+    // Codes reject % and _ (D-52), so the building name and a directly inserted room number carry them.
+    [DockerTheory]
+    [InlineData("%")]
+    [InlineData("_")]
+    [InlineData("\\")]
+    public async Task List_Search_TreatsLikeWildcardsLiterally(string wildcard)
+    {
+        await using var db = await DbAsync();
+        var prefix = NewCode();
+        var match = new Building { Code = $"{prefix}-1", Name = $"{prefix}{wildcard}X" };
+        var other = new Building { Code = $"{prefix}-2", Name = $"{prefix}ZX" };
+        db.AddRange(match, other);
+        db.AddRange(
+            new Room { Building = match, RoomNumber = $"R{wildcard}1", Floor = 1, Capacity = 1, MonthlyRentPerBed = 1_000_000 },
+            new Room { Building = match, RoomNumber = "RZ1", Floor = 1, Capacity = 1, MonthlyRentPerBed = 1_000_000 });
+        await db.SaveChangesAsync();
+
+        var buildings = await Buildings(db).ListAsync(new BuildingListQuery { Search = $"{prefix}{wildcard}" });
+        buildings.Items.Should().ContainSingle().Which.Id.Should().Be(match.Id);
+
+        var rooms = await Rooms(db).ListAsync(new RoomListQuery { BuildingId = match.Id, Search = wildcard });
+        rooms.Items.Should().ContainSingle().Which.RoomNumber.Should().Be($"R{wildcard}1");
+    }
+
     [DockerFact]
     public async Task RoomList_FiltersByBuilding_AndCountsBeds()
     {
