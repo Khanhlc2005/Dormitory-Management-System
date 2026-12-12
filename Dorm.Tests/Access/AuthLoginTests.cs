@@ -74,8 +74,8 @@ public class AuthLoginTests(PostgresFixture pg) : IClassFixture<PostgresFixture>
             return (await client.SendAsync(request)).StatusCode;
         }
 
-        // 501 = da qua phan quyen (route con la stub).
-        (await GetBuildingsAs("admin@dorm.test")).Should().Be(HttpStatusCode.NotImplemented);
+        // 200 = da qua phan quyen (Phase 03 da thay stub 501).
+        (await GetBuildingsAs("admin@dorm.test")).Should().Be(HttpStatusCode.OK);
         (await GetBuildingsAs("resident@dorm.test")).Should().Be(HttpStatusCode.Forbidden);
     }
 
