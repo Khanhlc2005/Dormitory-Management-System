@@ -1,4 +1,5 @@
 using Dorm.Infrastructure.Modules.Access;
+using Dorm.Infrastructure.Modules.Housing.Entities;
 using Dorm.Infrastructure.Modules.Service.Entities;
 using Dorm.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
@@ -39,13 +40,30 @@ public static class ServiceSeed
             return;
         }
 
-        var room = await db.Rooms.FirstOrDefaultAsync(r => r.IsActive);
-        var resident = await db.Residents.FirstOrDefaultAsync(r => r.UserId == residentUser.Id)
-            ?? await db.Residents.FirstOrDefaultAsync();
-
-        if (room is null || resident is null)
+        var resident = await db.Residents.FirstOrDefaultAsync(r => r.UserId == residentUser.Id);
+        if (resident is null)
         {
-            logger.LogInformation("Chua co du lieu Housing (Room/Resident) tu HousingSeed; bo qua ServiceSeed.");
+            logger.LogInformation("Chua co ho so Resident cua resident@dorm.test; bo qua ServiceSeed.");
+            return;
+        }
+
+        // Lay phong tu Contract dang Active phu len hom nay (gio Asia/Ho_Chi_Minh) cua chinh Resident demo (BR-36).
+        var timeProvider = services.GetService<TimeProvider>() ?? TimeProvider.System;
+        var today = GetTodayVietnam(timeProvider);
+        var room = await db.Contracts
+            .Where(c =>
+                c.ResidentId == resident.Id &&
+                c.Status == ContractStatus.Active &&
+                c.StartDate <= today &&
+                today <= c.EndDate &&
+                c.Bed.Room.IsActive &&
+                c.Bed.Room.Building.IsActive)
+            .Select(c => c.Bed.Room)
+            .FirstOrDefaultAsync();
+
+        if (room is null)
+        {
+            logger.LogInformation("Resident demo chua co hop dong Active phu len hom nay; bo qua ServiceSeed.");
             return;
         }
 
@@ -193,5 +211,20 @@ public static class ServiceSeed
             });
 
         await db.SaveChangesAsync();
+    }
+
+    private static DateOnly GetTodayVietnam(TimeProvider timeProvider)
+    {
+        TimeZoneInfo? tz = null;
+        foreach (var id in new[] { "Asia/Ho_Chi_Minh", "SE Asia Standard Time" })
+        {
+            try { tz = TimeZoneInfo.FindSystemTimeZoneById(id); break; }
+            catch (TimeZoneNotFoundException) { }
+            catch (InvalidTimeZoneException) { }
+        }
+        var vnNow = tz is not null
+            ? TimeZoneInfo.ConvertTime(timeProvider.GetUtcNow(), tz).DateTime
+            : timeProvider.GetUtcNow().UtcDateTime.AddHours(7);
+        return DateOnly.FromDateTime(vnNow);
     }
 }

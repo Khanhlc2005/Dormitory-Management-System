@@ -76,6 +76,7 @@ if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
 using (var scope = app.Services.CreateScope())
 {
     await AccessSeed.SeedAsync(scope.ServiceProvider);
+    // TODO(PR #7): chay HousingSeed.SeedAsync(scope.ServiceProvider) truoc ServiceSeed khi PR #7 merge vao main.
     await ServiceSeed.SeedAsync(scope.ServiceProvider);
 }
 

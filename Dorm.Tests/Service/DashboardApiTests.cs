@@ -93,9 +93,10 @@ public class DashboardApiTests(PostgresFixture pg) : IClassFixture<PostgresFixtu
                 await db.SaveChangesAsync();
 
                 var residentUser = await db.Users.FirstAsync(u => u.Email == "resident@dorm.test");
-                if (!await db.Residents.AnyAsync(r => r.UserId == residentUser.Id))
+                var resident = await db.Residents.FirstOrDefaultAsync(r => r.UserId == residentUser.Id);
+                if (resident is null)
                 {
-                    var resident = new Resident
+                    resident = new Resident
                     {
                         UserId = residentUser.Id,
                         StudentCode = "SVD001",
@@ -106,6 +107,21 @@ public class DashboardApiTests(PostgresFixture pg) : IClassFixture<PostgresFixtu
                         Status = ResidentStatus.Approved,
                     };
                     db.Residents.Add(resident);
+                    await db.SaveChangesAsync();
+                }
+
+                if (!await db.Contracts.AnyAsync(c => c.ResidentId == resident.Id))
+                {
+                    var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
+                    db.Contracts.Add(new Contract
+                    {
+                        ResidentId = resident.Id,
+                        BedId = bed.Id,
+                        StartDate = today.AddMonths(-1),
+                        EndDate = today.AddMonths(3),
+                        MonthlyRent = room.MonthlyRentPerBed,
+                        Status = ContractStatus.Active,
+                    });
                     await db.SaveChangesAsync();
                 }
 
