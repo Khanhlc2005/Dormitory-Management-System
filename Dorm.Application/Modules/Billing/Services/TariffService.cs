@@ -33,7 +33,7 @@ public class TariffService(AppDbContext db, TimeProvider clock) : ITariffService
             q = q.Where(t => t.EffectiveTo == null);
         var search = query.Search?.Trim();
         if (!string.IsNullOrEmpty(search))
-            q = q.Where(t => EF.Functions.ILike(t.Code, $"%{LikeText.Escape(search)}%", LikeText.EscapeChar));
+            q = q.Where(t => EF.Functions.ILike(t.Code, $"%{VietnamTime.EscapeLike(search)}%", "\\"));
 
         var desc = string.Equals(query.Order, "desc", StringComparison.OrdinalIgnoreCase);
         q = query.Sort?.ToLowerInvariant() switch

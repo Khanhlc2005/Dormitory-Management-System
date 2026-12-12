@@ -13,6 +13,7 @@ namespace Dorm.Api.Modules.Billing;
 [Route("api/readings")]
 public class ReadingsController(
     IReadingService readings,
+    IReadingImportService importer,
     IValidator<ReadingListQuery> listValidator,
     IValidator<CreateReadingRequest> createValidator,
     IValidator<UpdateReadingRequest> updateValidator) : ControllerBase
@@ -76,6 +77,38 @@ public class ReadingsController(
         return result.IsSuccess
             ? Ok(result.Value)
             : BillingProblem.Create(this, result.StatusCode!.Value, result.Title, result.RuleCode);
+    }
+
+    /// <summary>
+    /// UC10 - Import chi so tu file XML (multipart, field "file"). All-or-nothing:
+    /// loi XSD hoac BR -> 400 kem danh sach loi (stage, line, position, path, message), khong ghi dong nao.
+    /// </summary>
+    [HttpPost("import")]
+    [Authorize(Roles = WriteRoles)]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(ReadingImportService.MaxBytes + 64 * 1024)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> Import(IFormFile? file, CancellationToken ct)
+    {
+        if (file is null || file.Length == 0)
+            return ImportProblem([new("File", null, null, null, "Chua chon file XML.")]);
+        if (!string.Equals(Path.GetExtension(file.FileName), ".xml", StringComparison.OrdinalIgnoreCase))
+            return ImportProblem([new("File", null, null, null, "Chi nhan file .xml.")]);
+        if (file.Length > ReadingImportService.MaxBytes)
+            return ImportProblem([new("File", null, null, null, $"File vuot qua {ReadingImportService.MaxBytes / 1024} KB.")]);
+
+        await using var stream = file.OpenReadStream();
+        var result = await importer.ImportAsync(stream, ct);
+        return result.IsSuccess ? Ok(new { imported = result.Imported }) : ImportProblem(result.Errors);
+    }
+
+    private ObjectResult ImportProblem(IReadOnlyList<ReadingImportError> errors)
+    {
+        var problem = ProblemDetailsFactory.CreateProblemDetails(HttpContext, StatusCodes.Status400BadRequest,
+            "File XML khong hop le.", detail: $"{errors.Count} loi; khong dong nao duoc ghi.");
+        problem.Extensions["errors"] = errors;
+        return new ObjectResult(problem) { StatusCode = StatusCodes.Status400BadRequest, ContentTypes = { "application/problem+json" } };
     }
 
     /// <summary>D-16: id user nam trong claim "sub".</summary>
