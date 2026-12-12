@@ -13,7 +13,8 @@
   <xs:element name="UtilityReadingBatch">
     <xs:complexType>
       <xs:sequence>
-        <xs:element name="Reading" type="r:ReadingType" minOccurs="1" maxOccurs="unbounded"/>
+        <!-- Toi da 500 dong/file de 1 transaction import khong qua dai (D-69) -->
+        <xs:element name="Reading" type="r:ReadingType" minOccurs="1" maxOccurs="500"/>
       </xs:sequence>
       <xs:attribute name="exportedAt" type="xs:dateTime" use="optional"/>
     </xs:complexType>
