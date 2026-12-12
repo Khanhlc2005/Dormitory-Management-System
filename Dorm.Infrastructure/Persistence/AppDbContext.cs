@@ -2,6 +2,7 @@ using Dorm.Infrastructure.Common;
 using Dorm.Infrastructure.Modules.Access;
 using Dorm.Infrastructure.Modules.Billing.Entities;
 using Dorm.Infrastructure.Modules.Housing.Entities;
+using Dorm.Infrastructure.Modules.Service.Entities;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -23,13 +24,20 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<InvoiceLine> InvoiceLines => Set<InvoiceLine>();
     public DbSet<Payment> Payments => Set<Payment>();
 
+    // Module Service & Insight (M3)
+    public DbSet<MaintenanceRequest> MaintenanceRequests => Set<MaintenanceRequest>();
+    public DbSet<Assignment> Assignments => Set<Assignment>();
+    public DbSet<RequestStatusHistory> RequestStatusHistories => Set<RequestStatusHistory>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
         builder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
     }
 
-    // TODO(M3-shared): thay bang interceptor chung neu M3 da lam.
+    // Giu StampTimestamps trong AppDbContext de cac context tao ngoai DI (test, design-time)
+    // van luon co CreatedAt/UpdatedAt; AuditSaveChangesInterceptor chi xu ly ghi AuditLog.
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         StampTimestamps();
@@ -51,11 +59,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             switch (entry.Entity)
             {
                 case BaseEntity e:
-                    if (entry.State == EntityState.Added) e.CreatedAt = now;
+                    if (entry.State == EntityState.Added && e.CreatedAt == default) e.CreatedAt = now;
                     e.UpdatedAt = now;
                     break;
                 case AppUser u:
-                    if (entry.State == EntityState.Added) u.CreatedAt = now;
+                    if (entry.State == EntityState.Added && u.CreatedAt == default) u.CreatedAt = now;
                     u.UpdatedAt = now;
                     break;
             }

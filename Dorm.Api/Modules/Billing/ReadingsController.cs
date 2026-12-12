@@ -1,6 +1,6 @@
 using Dorm.Application.Modules.Billing.Dtos;
 using Dorm.Application.Modules.Billing.Services;
-using Dorm.Application.Modules.Housing._Temp;
+using Dorm.Application.Common;
 using Dorm.Infrastructure.Modules.Access;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;

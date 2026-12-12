@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using Dorm.Application.Common;
 using Dorm.Application.Modules.Housing._Temp;
 using Dorm.Infrastructure.Common;
 using Dorm.Infrastructure.Persistence;
@@ -25,11 +26,11 @@ internal static class HousingDb
     public static string ContainsPattern(string term) =>
         $"%{term.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")}%";
 
-    public static bool IsDesc(ListQuery query) =>
+    public static bool IsDesc(QueryParams query) =>
         string.Equals(query.Order, "desc", StringComparison.OrdinalIgnoreCase);
 
     public static async Task<PagedResult<TDto>> ToPagedAsync<T, TDto>(
-        this IQueryable<T> q, ListQuery query, Expression<Func<T, TDto>> map, CancellationToken ct)
+        this IQueryable<T> q, QueryParams query, Expression<Func<T, TDto>> map, CancellationToken ct)
     {
         var total = await q.CountAsync(ct);
         var items = await q.Skip((query.Page - 1) * query.PageSize).Take(query.PageSize).Select(map).ToListAsync(ct);

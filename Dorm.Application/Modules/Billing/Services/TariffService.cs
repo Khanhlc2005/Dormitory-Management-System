@@ -1,6 +1,6 @@
 using Dorm.Application.Modules.Billing.Dtos;
 using Dorm.Application.Modules.Billing.Validators;
-using Dorm.Application.Modules.Housing._Temp;
+using Dorm.Application.Common;
 using Dorm.Infrastructure.Modules.Billing.Entities;
 using Dorm.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;

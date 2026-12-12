@@ -1,8 +1,8 @@
-using Dorm.Application.Modules.Housing._Temp;
+using Dorm.Application.Common;
 
 namespace Dorm.Application.Modules.Housing.Dtos;
 
-public class ContractListQuery : ListQuery
+public class ContractListQuery : QueryParams
 {
     public int? ResidentId { get; set; }
     public int? BedId { get; set; }

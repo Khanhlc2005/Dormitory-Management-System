@@ -1,4 +1,4 @@
-using Dorm.Application.Modules.Housing._Temp;
+using Dorm.Application.Common;
 using Dorm.Application.Modules.Housing.Dtos;
 using Dorm.Infrastructure.Modules.Housing.Entities;
 using FluentValidation;
@@ -15,7 +15,7 @@ internal static class HousingFormats
 }
 
 /// <summary>Danh sach: sort chi nhan cot trong whitelist (khong nhan ten cot tuy y), order asc|desc, pageSize 1..100.</summary>
-public abstract class ListQueryValidator<T> : AbstractValidator<T> where T : ListQuery
+public abstract class ListQueryValidator<T> : AbstractValidator<T> where T : QueryParams
 {
     protected ListQueryValidator(params string[] sortableFields)
     {

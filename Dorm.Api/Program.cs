@@ -1,24 +1,27 @@
 using System.Text;
+using Dorm.Api.Common;
 using Dorm.Application.Modules.Access.Services;
 using Dorm.Application.Modules.Access.Validators;
 using Dorm.Application.Modules.Billing.Services;
 using Dorm.Application.Modules.Housing.Services;
+using Dorm.Application.Modules.Service.Services;
 using Dorm.Infrastructure.Modules.Access;
 using Dorm.Infrastructure.Modules.Housing;
+using Dorm.Infrastructure.Modules.Service;
 using Dorm.Infrastructure.Persistence;
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Diagnostics;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
 var connectionString = builder.Configuration.GetConnectionString("Default")
     ?? throw new InvalidOperationException("Thieu ConnectionStrings:Default (dung user-secrets hoac bien moi truong).");
-builder.Services.AddDbContext<AppDbContext>(o => o.UseNpgsql(connectionString));
+builder.Services.AddScoped<AuditSaveChangesInterceptor>();
+builder.Services.AddDbContext<AppDbContext>((sp, o) =>
+    o.UseNpgsql(connectionString)
+     .AddInterceptors(sp.GetRequiredService<AuditSaveChangesInterceptor>()));
 
 builder.Services.AddIdentityCore<AppUser>(o =>
     {
@@ -53,6 +56,9 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddAuthorization();
 
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IRepairService, RepairService>();
+builder.Services.AddScoped<IAuditLogService, AuditLogService>();
+builder.Services.AddScoped<IReportService, ReportService>();
 builder.Services.AddScoped<ITariffService, TariffService>();
 builder.Services.AddScoped<IBuildingService, BuildingService>();
 builder.Services.AddScoped<IRoomService, RoomService>();
@@ -62,44 +68,11 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddValidatorsFromAssemblyContaining<LoginRequestValidator>();
 
 builder.Services.AddControllers();
-builder.Services.AddProblemDetails();
-
-// TODO(M3-shared): thay Swagger/CORS/exception middleware toi thieu nay bang Shared kit khi M3 merge.
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen(c =>
-{
-    c.SwaggerDoc("v1", new OpenApiInfo { Title = "Dorm API", Version = "v1" });
-    c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
-    {
-        Type = SecuritySchemeType.Http,
-        Scheme = "bearer",
-        BearerFormat = "JWT",
-        Description = "Dang nhap qua /api/auth/login roi dan token vao day.",
-    });
-    c.AddSecurityRequirement(doc => new OpenApiSecurityRequirement
-    {
-        [new OpenApiSecuritySchemeReference("Bearer", doc)] = [],
-    });
-});
-builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
-{
-    var origins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? [];
-    p.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod();
-}));
+builder.Services.AddDormSharedKit(builder.Configuration);
 
 var app = builder.Build();
 
-// Loi khong luong truoc -> ProblemDetails 500, khong lo stack trace.
-app.UseExceptionHandler(errorApp => errorApp.Run(async ctx =>
-{
-    var logger = ctx.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Unhandled");
-    logger.LogError(ctx.Features.Get<IExceptionHandlerFeature>()?.Error, "Unhandled exception");
-    ctx.Response.StatusCode = StatusCodes.Status500InternalServerError;
-    await ctx.Response.WriteAsJsonAsync(new ProblemDetails
-    {
-        Status = 500, Title = "Loi may chu khong mong doi.",
-    });
-}));
+app.UseDormSharedKit();
 
 if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
 {
@@ -110,6 +83,7 @@ using (var scope = app.Services.CreateScope())
 {
     await AccessSeed.SeedAsync(scope.ServiceProvider);
     await HousingSeed.SeedAsync(scope.ServiceProvider);
+    await ServiceSeed.SeedAsync(scope.ServiceProvider);
 }
 
 app.UseSwagger();

@@ -1,3 +1,4 @@
+using Dorm.Application.Common;
 using Dorm.Application.Modules.Housing._Temp;
 using Dorm.Application.Modules.Housing.Dtos;
 using Dorm.Infrastructure.Modules.Housing.Entities;

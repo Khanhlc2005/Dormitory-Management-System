@@ -1,8 +1,8 @@
-using Dorm.Application.Modules.Housing._Temp;
+using Dorm.Application.Common;
 
 namespace Dorm.Application.Modules.Billing.Dtos;
 
-public class TariffListQuery : ListQuery
+public class TariffListQuery : QueryParams
 {
     /// <summary>Electricity | Water</summary>
     public string? UtilityType { get; set; }

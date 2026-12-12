@@ -1,8 +1,8 @@
-using Dorm.Application.Modules.Housing._Temp;
+using Dorm.Application.Common;
 
 namespace Dorm.Application.Modules.Housing.Dtos;
 
-public class RoomListQuery : ListQuery
+public class RoomListQuery : QueryParams
 {
     public int? BuildingId { get; set; }
     public bool? IsActive { get; set; }

@@ -20,3 +20,6 @@ Mỗi ngày một mục cho từng thành viên: đã làm gì, AI hỗ trợ �
 
 | Ngày | Đã làm | AI liên quan | Kết quả / vướng mắc |
 |---|---|---|---|
+| 10/12 | Kiểm tra môi trường (`.NET 10`, `Node 22`, Docker Postgres), trích xuất đặc tả UI (`ui_spec_khanh_vu.md`), dựng Backend Shared Kit, 4 entity Service + `AuditSaveChangesInterceptor`, migration `M3_ServiceAndAudit` | AI-M3-001, AI-M3-002 | `dotnet ef database update` thành công, `dotnet test` 23/23 pass |
+| 10/12 | Hoàn thiện Repairs API (`BR-36`→`BR-40`), AuditLogs API, `ServiceSeed`, Dashboard API (4 endpoint) và bộ 47 test mới | AI-M3-003, AI-M3-004 | Sửa `SwaggerContractTests` (`Contain`), `dotnet test` 66/66 pass |
+| 10/12 | Dựng khung FE `dorm-web/` + 3 màn hình (`Repair Requests`, `Dashboard`, `Audit Log`), test E2E Chrome, viết Postman Collection (38 requests) & gói `AI-Usage` M3 | AI-M3-005, AI-M3-006, AI-M3-007 | Sửa `LoginPage` split-screen, `npm run build` 0 lỗi, E2E 42/42 request `200`/`201` |

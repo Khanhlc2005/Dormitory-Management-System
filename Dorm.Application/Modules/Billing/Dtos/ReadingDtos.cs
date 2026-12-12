@@ -1,9 +1,9 @@
-using Dorm.Application.Modules.Housing._Temp;
+using Dorm.Application.Common;
 
 namespace Dorm.Application.Modules.Billing.Dtos;
 
 /// <summary>Sort: month (mac dinh, moi nhat truoc), room, consumption, readingDate.</summary>
-public class ReadingListQuery : ListQuery
+public class ReadingListQuery : QueryParams
 {
     public int? RoomId { get; set; }
     public int? BuildingId { get; set; }
