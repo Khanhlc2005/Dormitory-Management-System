@@ -75,6 +75,8 @@
 | D-70 | Import XML: savepoint từng dòng (lỗi DB không làm hỏng cả transaction → vẫn trả 400); bỏ qua dòng tháng sau của cùng phòng/loại khi dòng trước lỗi; trả tối đa 100 lỗi + 1 dòng "còn N lỗi"; BR-23 kiểm cả khi tạo chỉ số mới | Review PR #8 điểm 2, 4, nit b, c | 2026-12-12 | UC10, BR-21, BR-23, PR #8 | M2 chốt theo góp ý M1 |
 | D-71 | URL backend thật là `https://dorm-api-ssi05-cmh9hgc4cagsczb3.japaneast-01.azurewebsites.net` (Azure thêm hậu tố duy nhất); thay URL ghi ở D-46 | Tên không hậu tố không phân giải được DNS; lấy URL từ log job `deploy` | 2026-12-12 | Phase 4 | M1 ghi nhận |
 | D-72 | FE theo khung M3: biến `VITE_API_URL` (không phải `VITE_API_BASE_URL`), `base: ./`, trang chủ theo role trong `roles.ts`, đăng nhập dùng `LoginPage` có sẵn; M1 thêm route `/register` và form đăng ký trong `features/housing` | Tránh khung trùng; `base` tương đối đúng với mọi tên repo khi dùng HashRouter | 2026-12-12 | Phase 4 | M1 chốt, M3 xác nhận khi review PR |
+| D-73 | Màn Buildings–Rooms–Beds dùng route `/buildings` của khung M3 (không phải `/housing`); cấp đang xem nằm trên URL (`?buildingId=`, `?roomId=`). M1 thay `PlaceholderPage` của route này trong `App.tsx` | Sidebar, `roles.ts` và drill-down của Dashboard đã dùng `/buildings` | 2026-12-13 | Phase 4 | M1 chốt, M3 xác nhận khi review PR |
+| D-74 | Cấp Bed search/filter/sort/phân trang ở client trên danh sách giường lấy từ `GET /api/rooms/{id}`; không thêm tham số API | Một phòng tối đa 20 giường và endpoint giường không phân trang | 2026-12-13 | Phase 4 | M1 chốt |
 
 ## Cả nhóm cần biết (sau Phase 1)
 
