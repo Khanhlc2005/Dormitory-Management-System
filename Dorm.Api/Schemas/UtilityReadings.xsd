@@ -42,16 +42,16 @@
     </xs:sequence>
   </xs:complexType>
 
+  <!-- Ma toa / so phong khop Housing (D-52, D-81): chu IN HOA, so, '-', bat dau bang chu/so, toi da 20 ky tu -->
   <xs:simpleType name="BuildingCodeType">
     <xs:restriction base="xs:string">
-      <xs:pattern value="[A-Z0-9]{1,10}"/>
+      <xs:pattern value="[A-Z0-9][A-Z0-9\-]{0,19}"/>
     </xs:restriction>
   </xs:simpleType>
 
   <xs:simpleType name="RoomNumberType">
     <xs:restriction base="xs:string">
-      <xs:minLength value="1"/>
-      <xs:maxLength value="10"/>
+      <xs:pattern value="[A-Z0-9][A-Z0-9\-]{0,19}"/>
     </xs:restriction>
   </xs:simpleType>
 
