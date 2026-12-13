@@ -11,7 +11,10 @@ public record MissingReadingRoomDto(int RoomId, string BuildingCode, string Room
 /// <summary>Phong co tieu thu nhung khong ai o trong thang (BR-29).</summary>
 public record VacantRoomDto(int RoomId, string BuildingCode, string RoomNumber, decimal ElectricityConsumption, decimal WaterConsumption);
 
-/// <summary>Ket qua sinh: Created moi, Skipped = hop dong da co hoa don chua huy (BR-30, idempotent).</summary>
+/// <summary>
+/// Ket qua sinh: Created moi; Skipped = so hop dong o phong du chi so nhung da co hoa don chua huy (BR-30, idempotent).
+/// Hop dong o phong Missing khong duoc dem vao Skipped (ca phong bi bo qua).
+/// </summary>
 public record GenerateInvoicesResult(
     string Month,
     IReadOnlyList<GeneratedInvoiceDto> Created,

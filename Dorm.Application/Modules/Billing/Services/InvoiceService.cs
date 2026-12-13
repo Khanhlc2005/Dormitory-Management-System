@@ -107,7 +107,8 @@ public partial class InvoiceService(AppDbContext db, TimeProvider clock) : IInvo
                     Month = month, IssueDate = today, DueDate = today.AddDays(DueDays),
                     Status = InvoiceStatus.Unpaid,
                 };
-                // BR-26: tien phong theo so ngay hop dong trong M
+                // BR-26: tien phong theo so ngay hop dong trong M. Quantity (ty le ngay, 4 so le) chi de hien thi;
+                // Amount = floor(MonthlyRent * ngay / so ngay thang), nen Quantity x UnitPrice co the lech Amount < 1 d.
                 invoice.Lines.Add(new InvoiceLine
                 {
                     LineType = InvoiceLineType.Rent,
@@ -154,7 +155,11 @@ public partial class InvoiceService(AppDbContext db, TimeProvider clock) : IInvo
         return to < from ? 0 : to.DayNumber - from.DayNumber + 1;
     }
 
-    /// <summary>BR-27, BR-28: phan cua tung nguoi = floor(tien * ngay_i / tong ngay); phan le cong vao nguoi dau (ContractId nho nhat).</summary>
+    /// <summary>
+    /// BR-27, BR-28: phan cua tung nguoi = floor(tien * ngay_i / tong ngay); phan le cong vao nguoi dau (ContractId nho nhat).
+    /// Chia luon tren tat ca hop dong cua phong (ke ca hop dong da co hoa don) nen moi hop dong luon nhan cung mot phan:
+    /// sinh lai sau khi huy 1 hoa don khong lam mat hay nhan doi phan le (D-78).
+    /// </summary>
     private static decimal[] Split(UtilityReading reading, List<Stay> stays, int totalDays)
     {
         var cost = reading.Consumption * reading.Tariff.UnitPrice;

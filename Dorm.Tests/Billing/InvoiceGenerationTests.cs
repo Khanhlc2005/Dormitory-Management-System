@@ -222,6 +222,33 @@ public class InvoiceGenerationTests(PostgresFixture pg) : IClassFixture<Postgres
     }
 
     [DockerFact]
+    public async Task BR28_regenerating_after_cancel_keeps_room_total_exact()
+    {
+        var c = await NewCtxAsync(); await using var _ = c.Db;
+        var room = await RoomAsync(c);
+        var first = await ContractAsync(c, room, new(2026, 10, 1), new(2027, 6, 30));      // 30 ngay, nhan phan le
+        var second = await ContractAsync(c, room, new(2026, 11, 15), new(2027, 6, 30));    // 16 ngay
+        await ReadingAsync(c, room, UtilityType.Electricity, 0, 1);   // 3.000 d -> 1.957 + 1.043
+        await ReadingAsync(c, room, UtilityType.Water, 0, 0);
+        await c.Service.GenerateAsync(new GenerateInvoicesRequest("2026-11"));
+
+        async Task<decimal> RoomElectricityAsync() => (await InvoicesAsync(c, room))
+            .Where(i => i.Status != InvoiceStatus.Cancelled)
+            .Sum(i => i.Lines.Single(l => l.LineType == InvoiceLineType.Electricity).Amount);
+
+        // Huy hoa don cua hop dong lon hon roi sinh lai: hop dong nho van giu phan le, khong mat 1 d
+        foreach (var contract in new[] { second, first })
+        {
+            await c.Db.Invoices.Where(i => i.ContractId == contract.Id && i.Status != InvoiceStatus.Cancelled)
+                .ExecuteUpdateAsync(s => s.SetProperty(i => i.Status, InvoiceStatus.Cancelled).SetProperty(i => i.CancelReason, "test"));
+            var result = (await c.Service.GenerateAsync(new GenerateInvoicesRequest("2026-11"))).Value!;
+
+            result.Created.Should().ContainSingle(i => i.ContractId == contract.Id);
+            (await RoomElectricityAsync()).Should().Be(3000);
+        }
+    }
+
+    [DockerFact]
     public async Task BR25_contracts_without_days_in_month_are_not_billed()
     {
         var c = await NewCtxAsync(); await using var _ = c.Db;

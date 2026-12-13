@@ -84,7 +84,7 @@ Mỗi lần dùng AI một dòng. ID trùng với `03-prompt-log/<member>.md`.
 | AI-M3-007 | Khánh Vũ (M3) | Antigravity (Gemini) | Tests / Docs | Postman Collection (`38` requests), bản thảo báo cáo M3 & gói `AI-Usage` | Rà soát không chứa secret (`D-15`) | Validate JSON, `dotnet test`, `npm run build` pass | `91527a6`, `c6e4138` |
 | AI-070 | M2 | Claude | Code, Test | UC10 import XML: XSD → BR → 1 transaction, 10 test; sửa lỗi mất xs:unique | Sửa rồi dùng (D-65 → D-68) | dotnet test | chưa commit |
 | AI-071 | M2 | Claude | Code, Test | Sửa theo review PR #8: batch lookup, 500 dòng, savepoint, IFormFile?, XSD eager, 7 test | Sửa | Chờ build + test | chưa commit (PR #8) |
-| AI-072 | M2 | Claude | Code | Review PR #9 (M1): form đăng ký, deploy Pages | Chờ quyết định | git diff | — (PR #9) |
 | AI-072 | M2 | Claude | Code | Review PR #9 (M1): form đăng ký, deploy Pages | Dùng (M1 đổi sang D-71/D-72) | git diff | — (PR #9) |
-| AI-073 | M2 | Claude | Code, Test | UC12 sinh hóa đơn BR-25 → BR-31, test kiểm tay A101 | Dùng (D-73, D-74) | dotnet test xanh | chưa commit |
-| AI-074 | M2 | Claude | Code, Test | UC13 hủy hóa đơn, UC14 thanh toán, GET invoices/payments | Dùng (D-75 → D-77) | Chờ build + test | chưa commit |
+| AI-073 | M2 | Claude | Code, Test | UC12 sinh hóa đơn BR-25 → BR-31, test kiểm tay A101 | Dùng (D-73, D-74) | dotnet test: 7 test DB + 6 case DaysIn, A101 khớp | 1669d72 (PR #11) |
+| AI-074 | M2 | Claude | Code, Test | UC13 hủy hóa đơn, UC14 thanh toán, GET invoices/payments | Dùng (D-75 → D-77) | dotnet test: 7 test DB + 10 case validator | c687fce (PR #13) |
+| AI-075 | M2 | Claude | Code, Test | Sửa theo review PR #11: gỡ AI-072 trùng, D-78 phần lẻ + test, 7 case test API | Sửa | dotnet test xanh | 50aebd9 (PR #11) |

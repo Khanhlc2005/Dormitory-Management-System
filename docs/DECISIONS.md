@@ -80,6 +80,7 @@
 | D-75 | Resident mở hóa đơn của người khác → 403; hóa đơn không tồn tại → 404 | Quy ước API: 403 khi không phải dữ liệu của mình | 2026-12-13 | UC12–14, Resident xem hóa đơn | M2 chốt |
 | D-76 | `paidAt` không bắt buộc (bỏ trống = thời điểm hiện tại), giá trị gửi lên hiểu là UTC; so ngày với IssueDate theo giờ Asia/Ho_Chi_Minh | Thu tiền thường ghi ngay; DB lưu UTC (BR-34) | 2026-12-13 | UC14, BR-34 | M2 chốt |
 | D-77 | `GET /api/payments` chỉ FinanceOfficer; ghi thanh toán khóa dòng hóa đơn (`SELECT … FOR UPDATE`) trong transaction | Hai lần thu cùng lúc không vượt số nợ (BR-33, BR-35) | 2026-12-13 | UC14, BR-33, BR-35 | M2 chốt |
+| D-78 | BR-28: điện/nước luôn chia trên tất cả hợp đồng có ngày ở trong phòng (kể cả hợp đồng đã có hóa đơn); phần lẻ thuộc hợp đồng có ContractId nhỏ nhất. Sinh lại sau khi hủy 1 hóa đơn thì mỗi hợp đồng nhận lại đúng phần cũ, tổng phòng vẫn = floor(tiền) | Không mất và không nhân đôi phần lẻ (review PR #11 điểm 2); đánh số D-78 vì D-75 → D-77 đã dùng ở PR UC13–14 | 2026-12-13 | UC12, BR-28, PR #11 | M2 chốt theo góp ý M1 |
 
 ## Cả nhóm cần biết (sau Phase 1)
 
