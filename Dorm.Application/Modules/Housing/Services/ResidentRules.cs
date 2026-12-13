@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Dorm.Application.Common;
 using Dorm.Infrastructure.Modules.Housing.Entities;
 
@@ -17,6 +18,14 @@ public static class ResidentRules
         if (status != ResidentStatus.Approved)
             throw new BusinessRuleException("BR-09", "Only Approved residents can have a contract.");
     }
+
+    /// <summary>
+    /// D-85: hop dong con chan Inactive khi ngay ket thuc thuc te >= hom nay. Hop dong Terminated ket thuc
+    /// vao TerminatedAt (thieu thi dung EndDate), cac trang thai khac dung EndDate. EF dich duoc sang SQL.
+    /// </summary>
+    public static Expression<Func<Contract, bool>> BlocksDeactivation(int residentId, DateOnly today) => c =>
+        c.ResidentId == residentId
+        && (c.Status == ContractStatus.Terminated ? c.TerminatedAt ?? c.EndDate : c.EndDate) >= today;
 
     /// <summary>StudentCode luu IN HOA, email luu chu thuong de unique index khong phan biet hoa thuong (BR-10).</summary>
     public static string NormalizeStudentCode(string value) => value.Trim().ToUpperInvariant();

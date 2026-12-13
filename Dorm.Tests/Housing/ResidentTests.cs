@@ -109,6 +109,20 @@ public class ResidentApiTests(PostgresFixture pg) : IClassFixture<PostgresFixtur
     private static UpdateResidentRequest Edit(ResidentDto r, string? status = null) =>
         new(r.FullName, r.DateOfBirth, r.Phone, r.Email, status);
 
+    private static Contract NewContract(int residentId, DateOnly start, DateOnly end)
+    {
+        var room = new Room
+        {
+            Building = new Building { Code = "R" + Guid.NewGuid().ToString("N")[..8].ToUpperInvariant(), Name = "Toa test" },
+            RoomNumber = "R101", Floor = 1, Capacity = 2, MonthlyRentPerBed = 1_000_000,
+        };
+        return new Contract
+        {
+            ResidentId = residentId, Bed = new Bed { Room = room, BedCode = "R101-1" },
+            StartDate = start, EndDate = end, MonthlyRent = 1_000_000,
+        };
+    }
+
     private static async Task<JsonElement> ProblemAsync(HttpResponseMessage response, HttpStatusCode status)
     {
         response.StatusCode.Should().Be(status);
@@ -244,16 +258,7 @@ public class ResidentApiTests(PostgresFixture pg) : IClassFixture<PostgresFixtur
 
         var today = HousingTime.Today(TimeProvider.System);
         await using var db = pg.NewContext();
-        var room = new Room
-        {
-            Building = new Building { Code = "R" + Guid.NewGuid().ToString("N")[..8].ToUpperInvariant(), Name = "Toa test" },
-            RoomNumber = "R101", Floor = 1, Capacity = 2, MonthlyRentPerBed = 1_000_000,
-        };
-        var contract = new Contract
-        {
-            ResidentId = resident.Id, Bed = new Bed { Room = room, BedCode = "R101-1" },
-            StartDate = today.AddMonths(-1), EndDate = today, MonthlyRent = 1_000_000,
-        };
+        var contract = NewContract(resident.Id, today.AddMonths(-1), today);
         db.Add(contract);
         await db.SaveChangesAsync();
 
@@ -264,6 +269,33 @@ public class ResidentApiTests(PostgresFixture pg) : IClassFixture<PostgresFixtur
         await db.SaveChangesAsync();
         var done = await admin.PutAsJsonAsync($"/api/residents/{resident.Id}", Edit(resident, "Inactive"));
         (await done.Content.ReadFromJsonAsync<ResidentDto>())!.Status.Should().Be("Inactive");
+    }
+
+    [DockerTheory]
+    [InlineData(-1, false)] // da cham dut hom qua: EndDate con trong tuong lai van duoc Inactive
+    [InlineData(0, true)]
+    [InlineData(1, true)]
+    public async Task BR09_terminated_contract_blocks_inactive_only_until_TerminatedAt(int daysFromToday, bool blocked)
+    {
+        await using var factory = CreateFactory();
+        var admin = await ClientAsAsync(factory, "admin@dorm.test");
+        var resident = await RegisterAsync(factory, NewRegistration());
+        await admin.PostAsync($"/api/residents/{resident.Id}/approve", null);
+
+        var today = HousingTime.Today(TimeProvider.System);
+        var contract = NewContract(resident.Id, today.AddMonths(-1), today.AddMonths(6));
+        contract.Status = ContractStatus.Terminated;
+        contract.TerminatedAt = today.AddDays(daysFromToday);
+        contract.TerminationReason = "test";
+        await using var db = pg.NewContext();
+        db.Add(contract);
+        await db.SaveChangesAsync();
+
+        var response = await admin.PutAsJsonAsync($"/api/residents/{resident.Id}", Edit(resident, "Inactive"));
+        if (blocked)
+            (await RuleCodeAsync(response)).Should().Be("BR-09");
+        else
+            (await response.Content.ReadFromJsonAsync<ResidentDto>())!.Status.Should().Be("Inactive");
     }
 
     [DockerFact]

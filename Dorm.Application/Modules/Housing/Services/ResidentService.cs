@@ -168,7 +168,7 @@ public class ResidentService(
         return await GetAsync(id, caller, ct);
     }
 
-    /// <summary>Qua PUT chi co mot chuyen trang thai: Approved sang Inactive, khi khong con hop dong EndDate >= hom nay.</summary>
+    /// <summary>Qua PUT chi co mot chuyen trang thai: Approved sang Inactive, khi khong con hop dong nao chua ket thuc (D-85).</summary>
     private async Task EnsureCanDeactivateAsync(Resident resident, ResidentStatus newStatus, CancellationToken ct)
     {
         if (resident.Status != ResidentStatus.Approved || newStatus != ResidentStatus.Inactive)
@@ -176,8 +176,7 @@ public class ResidentService(
                 $"Cannot change {resident.Status} to {newStatus}: only Approved to Inactive is allowed here.");
 
         var today = HousingTime.Today(clock);
-        // Tinh ca hop dong Terminated: ngay cham dut chua qua thi cu dan van dang o.
-        if (await db.Contracts.AnyAsync(c => c.ResidentId == resident.Id && c.EndDate >= today, ct))
+        if (await db.Contracts.AnyAsync(ResidentRules.BlocksDeactivation(resident.Id, today), ct))
             throw new BusinessRuleException("BR-09", "The resident still has a contract that ends today or later.");
     }
 
