@@ -85,3 +85,5 @@ Mỗi lần dùng AI một dòng. ID trùng với `03-prompt-log/<member>.md`.
 | AI-070 | M2 | Claude | Code, Test | UC10 import XML: XSD → BR → 1 transaction, 10 test; sửa lỗi mất xs:unique | Sửa rồi dùng (D-65 → D-68) | dotnet test | chưa commit |
 | AI-071 | M2 | Claude | Code, Test | Sửa theo review PR #8: batch lookup, 500 dòng, savepoint, IFormFile?, XSD eager, 7 test | Sửa | Chờ build + test | chưa commit (PR #8) |
 | AI-072 | M2 | Claude | Code | Review PR #9 (M1): form đăng ký, deploy Pages | Chờ quyết định | git diff | — (PR #9) |
+| AI-072 | M2 | Claude | Code | Review PR #9 (M1): form đăng ký, deploy Pages | Dùng (M1 đổi sang D-71/D-72) | git diff | — (PR #9) |
+| AI-073 | M2 | Claude | Code, Test | UC12 sinh hóa đơn BR-25 → BR-31, test kiểm tay A101 | Dùng (D-73, D-74) | dotnet test xanh | chưa commit |
