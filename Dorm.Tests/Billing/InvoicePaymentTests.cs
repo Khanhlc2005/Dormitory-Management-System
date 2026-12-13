@@ -251,6 +251,24 @@ public class InvoicePaymentTests(PostgresFixture pg) : IClassFixture<PostgresFix
         list.Items.Where(p => p.InvoiceId == invoice.Id).Select(p => p.Amount).Should().BeEquivalentTo(new[] { 1m, 2m });
     }
 
+    [Theory]
+    [InlineData("Unpaid", 0, "2026-12-09", true)]
+    [InlineData("Unpaid", 0, "2026-12-10", false)]
+    [InlineData("PartiallyPaid", 500, "2026-12-01", true)]
+    [InlineData("Paid", 1000, "2026-12-01", false)]
+    [InlineData("Cancelled", 0, "2026-12-01", false)]
+    public void BR32_overdue_expression_and_in_memory_check_agree(string status, int paid, string due, bool expected)
+    {
+        var invoice = new Invoice
+        {
+            Status = Enum.Parse<InvoiceStatus>(status), PaidAmount = paid, TotalAmount = 1000, DueDate = DateOnly.Parse(due),
+        };
+        var today = new DateOnly(2026, 12, 10);
+
+        InvoiceService.IsOverdue(invoice, today).Should().Be(expected);
+        InvoiceService.IsOverdueExpr(today).Compile()(invoice).Should().Be(expected);
+    }
+
     [Fact]
     public void Payment_list_from_after_to_is_invalid()
     {

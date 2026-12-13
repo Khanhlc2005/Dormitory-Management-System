@@ -32,7 +32,8 @@ public class PaymentService(AppDbContext db, TimeProvider clock, IInvoiceService
         if (invoice.Status == InvoiceStatus.Cancelled)
             return BillingResult<InvoiceDetailDto>.Conflict("Hoa don da huy, khong ghi thanh toan (BR-34).", "BR-34");
 
-        // BR-34: IssueDate <= PaidAt (ngay gio VN) <= hien tai. Loi du lieu dau vao (400) kiem truoc loi trang thai (409).
+        // Thu tu kiem (D-76): hoa don da huy (409, BR-34) -> PaidAt sai (400, BR-34) -> vuot so no (409, BR-33).
+        // BR-34: IssueDate <= PaidAt (ngay gio VN) <= hien tai.
         // Khong co dung sai cho dong ho client (D-76): bo trong PaidAt thi server lay gio hien tai.
         if (paidAt > now)
             return BillingResult<InvoiceDetailDto>.BadRequest("PaidAt khong duoc sau thoi diem hien tai (BR-34).", "BR-34");

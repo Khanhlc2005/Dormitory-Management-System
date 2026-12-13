@@ -45,7 +45,11 @@ public record InvoiceDetailDto(InvoiceDto Invoice, IReadOnlyList<InvoiceLineDto>
 /// <summary>UC13: huy hoa don chua co thanh toan, bat buoc ly do (BR-31).</summary>
 public record CancelInvoiceRequest(string Reason);
 
-/// <summary>UC14: ghi thanh toan. PaidAt (UTC) bo trong = bay gio. Method: Cash | BankTransfer (BR-34).</summary>
+/// <summary>
+/// UC14: ghi thanh toan. Method: Cash | BankTransfer (BR-34). PaidAt bo trong = bay gio.
+/// PaidAt gui ISO 8601 CO "Z" hoac offset (vd 2026-12-13T07:00:00Z hoac 2026-12-13T14:00:00+07:00; FE dung toISOString()).
+/// Chuoi khong co offset bi hieu la UTC (D-76).
+/// </summary>
 public record CreatePaymentRequest(decimal Amount, string Method, string? ReferenceNo, DateTime? PaidAt);
 
 /// <summary>Sort chi nhan paidAt (mac dinh moi nhat truoc); Search khong dung. From > To -> 400.</summary>

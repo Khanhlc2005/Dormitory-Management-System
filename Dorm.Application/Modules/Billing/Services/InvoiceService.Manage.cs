@@ -99,7 +99,7 @@ public partial class InvoiceService
     }
 
     /// <summary>BR-32: qua han = chua huy, con no, DueDate truoc hom nay (gio VN). Khong luu vao DB.</summary>
-    private static System.Linq.Expressions.Expression<Func<Invoice, bool>> IsOverdueExpr(DateOnly today) =>
+    public static System.Linq.Expressions.Expression<Func<Invoice, bool>> IsOverdueExpr(DateOnly today) =>
         i => i.Status != InvoiceStatus.Cancelled && i.PaidAmount < i.TotalAmount && i.DueDate < today;
 
     internal static InvoiceDto ToDto(Invoice i, DateOnly today) => new(
@@ -107,6 +107,7 @@ public partial class InvoiceService
         MonthText.Format(i.Month), i.IssueDate, i.DueDate, i.TotalAmount, i.PaidAmount, i.TotalAmount - i.PaidAmount,
         i.Status.ToString(), IsOverdue(i, today), i.CancelReason);
 
-    /// <summary>Cung dieu kien voi IsOverdueExpr (BR-32), dung khi da co doi tuong trong bo nho.</summary>
-    internal static bool IsOverdue(Invoice i, DateOnly today) => IsOverdueExpr(today).Compile()(i);
+    /// <summary>Cung dieu kien voi IsOverdueExpr (BR-32), dung khi da co doi tuong trong bo nho; test giu 2 cho luon khop.</summary>
+    public static bool IsOverdue(Invoice i, DateOnly today) =>
+        i.Status != InvoiceStatus.Cancelled && i.PaidAmount < i.TotalAmount && i.DueDate < today;
 }
