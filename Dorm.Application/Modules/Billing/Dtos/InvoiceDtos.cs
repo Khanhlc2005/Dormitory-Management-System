@@ -18,3 +18,39 @@ public record GenerateInvoicesResult(
     int Skipped,
     IReadOnlyList<MissingReadingRoomDto> Missing,
     IReadOnlyList<VacantRoomDto> Vacant);
+
+/// <summary>Sort: month (mac dinh, moi nhat truoc), dueDate, total, invoiceNo. Overdue=true: chua huy, con no, qua han (BR-32).</summary>
+public class InvoiceListQuery : Dorm.Application.Common.QueryParams
+{
+    public string? Month { get; set; }
+    public string? Status { get; set; }
+    public int? BuildingId { get; set; }
+    public bool? Overdue { get; set; }
+}
+
+public record InvoiceDto(int Id, string InvoiceNo, int ContractId, int ResidentId, string ResidentName,
+    int RoomId, string BuildingCode, string RoomNumber, string Month, DateOnly IssueDate, DateOnly DueDate,
+    decimal TotalAmount, decimal PaidAmount, decimal Balance, string Status, bool IsOverdue, string? CancelReason);
+
+public record InvoiceLineDto(int Id, string LineType, string Description, decimal Quantity, decimal UnitPrice, decimal Amount, int? ReadingId);
+
+public record PaymentDto(int Id, int InvoiceId, string InvoiceNo, decimal Amount, DateTime PaidAt, string Method,
+    string? ReferenceNo, int RecordedBy, string RecordedByName);
+
+public record InvoiceDetailDto(InvoiceDto Invoice, IReadOnlyList<InvoiceLineDto> Lines, IReadOnlyList<PaymentDto> Payments);
+
+/// <summary>UC13: huy hoa don chua co thanh toan, bat buoc ly do (BR-31).</summary>
+public record CancelInvoiceRequest(string Reason);
+
+/// <summary>UC14: ghi thanh toan. PaidAt (UTC) bo trong = bay gio. Method: Cash | BankTransfer (BR-34).</summary>
+public record CreatePaymentRequest(decimal Amount, string Method, string? ReferenceNo, DateTime? PaidAt);
+
+public class PaymentListQuery : Dorm.Application.Common.QueryParams
+{
+    /// <summary>Ngay (gio VN), tinh ca 2 dau.</summary>
+    public DateOnly? From { get; set; }
+    public DateOnly? To { get; set; }
+}
+
+/// <summary>Nguoi xem: Resident chi thay hoa don cua minh.</summary>
+public record InvoiceViewer(int UserId, bool IsResident);

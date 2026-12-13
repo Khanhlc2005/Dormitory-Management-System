@@ -77,6 +77,9 @@
 | D-72 | FE theo khung M3: biến `VITE_API_URL` (không phải `VITE_API_BASE_URL`), `base: ./`, trang chủ theo role trong `roles.ts`, đăng nhập dùng `LoginPage` có sẵn; M1 thêm route `/register` và form đăng ký trong `features/housing` | Tránh khung trùng; `base` tương đối đúng với mọi tên repo khi dùng HashRouter | 2026-12-12 | Phase 4 | M1 chốt, M3 xác nhận khi review PR |
 | D-73 | Sinh hóa đơn: hợp đồng `Terminated` vẫn tính tiền đến hết ngày `TerminatedAt` (tính cả ngày đầu và ngày cuối); hợp đồng chấm dứt trước tháng M không có hóa đơn | Cư dân đã ở bao nhiêu ngày trả bấy nhiêu ngày (BR-25, BR-26) | 2026-12-13 | UC12, BR-25, BR-26 | M2 chốt |
 | D-74 | Số hóa đơn `INV-yyyyMM-{ContractId:D5}`; hóa đơn sinh lại sau khi hủy thêm hậu tố `-2`, `-3`… | `InvoiceNo` unique, hóa đơn hủy không xóa (BR-31) | 2026-12-13 | UC12, BR-30, BR-31 | M2 chốt |
+| D-75 | Resident mở hóa đơn của người khác → 403; hóa đơn không tồn tại → 404 | Quy ước API: 403 khi không phải dữ liệu của mình | 2026-12-13 | UC12–14, Resident xem hóa đơn | M2 chốt |
+| D-76 | `paidAt` không bắt buộc (bỏ trống = thời điểm hiện tại), giá trị gửi lên hiểu là UTC; so ngày với IssueDate theo giờ Asia/Ho_Chi_Minh | Thu tiền thường ghi ngay; DB lưu UTC (BR-34) | 2026-12-13 | UC14, BR-34 | M2 chốt |
+| D-77 | `GET /api/payments` chỉ FinanceOfficer; ghi thanh toán khóa dòng hóa đơn (`SELECT … FOR UPDATE`) trong transaction | Hai lần thu cùng lúc không vượt số nợ (BR-33, BR-35) | 2026-12-13 | UC14, BR-33, BR-35 | M2 chốt |
 
 ## Cả nhóm cần biết (sau Phase 1)
 
