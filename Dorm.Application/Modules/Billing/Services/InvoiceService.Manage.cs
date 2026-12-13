@@ -17,7 +17,11 @@ public partial class InvoiceService
         if (Enum.TryParse<InvoiceStatus>(query.Status, out var status) && Enum.IsDefined(status)) q = q.Where(i => i.Status == status);
         if (query.BuildingId is { } buildingId) q = q.Where(i => i.Room.BuildingId == buildingId);
         if (query.Overdue is { } overdue)
-            q = overdue ? q.Where(IsOverdueExpr(today)) : q.Where(i => !(i.Status != InvoiceStatus.Cancelled && i.PaidAmount < i.TotalAmount && i.DueDate < today));
+        {
+            var expr = IsOverdueExpr(today);
+            q = q.Where(overdue ? expr : System.Linq.Expressions.Expression.Lambda<Func<Invoice, bool>>(
+                System.Linq.Expressions.Expression.Not(expr.Body), expr.Parameters));
+        }
         var search = query.Search?.Trim();
         if (!string.IsNullOrEmpty(search))
         {
@@ -55,6 +59,9 @@ public partial class InvoiceService
 
     public async Task<BillingResult<InvoiceDetailDto>> CancelAsync(int id, CancelInvoiceRequest request, CancellationToken ct = default)
     {
+        // Khoa dong hoa don nhu PaymentService (D-77): thanh toan dang ghi cung luc phai xong truoc, tranh huy hoa don da co tien
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"Invoices\" WHERE \"Id\" = {id} FOR UPDATE", ct);
         var invoice = await db.Invoices.FirstOrDefaultAsync(i => i.Id == id, ct);
         if (invoice is null) return BillingResult<InvoiceDetailDto>.NotFound("Khong tim thay hoa don.");
         if (invoice.Status == InvoiceStatus.Cancelled)
@@ -66,6 +73,7 @@ public partial class InvoiceService
         invoice.Status = InvoiceStatus.Cancelled;
         invoice.CancelReason = request.Reason.Trim();
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         return BillingResult<InvoiceDetailDto>.Ok((await DetailAsync(db.Invoices.Where(i => i.Id == id), ct))!);
     }
 
@@ -97,5 +105,8 @@ public partial class InvoiceService
     internal static InvoiceDto ToDto(Invoice i, DateOnly today) => new(
         i.Id, i.InvoiceNo, i.ContractId, i.ResidentId, i.Resident.FullName, i.RoomId, i.Room.Building.Code, i.Room.RoomNumber,
         MonthText.Format(i.Month), i.IssueDate, i.DueDate, i.TotalAmount, i.PaidAmount, i.TotalAmount - i.PaidAmount,
-        i.Status.ToString(), i.Status != InvoiceStatus.Cancelled && i.PaidAmount < i.TotalAmount && i.DueDate < today, i.CancelReason);
+        i.Status.ToString(), IsOverdue(i, today), i.CancelReason);
+
+    /// <summary>Cung dieu kien voi IsOverdueExpr (BR-32), dung khi da co doi tuong trong bo nho.</summary>
+    internal static bool IsOverdue(Invoice i, DateOnly today) => IsOverdueExpr(today).Compile()(i);
 }

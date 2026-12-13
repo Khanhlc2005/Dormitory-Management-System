@@ -78,8 +78,8 @@
 | D-73 | Sinh hóa đơn: hợp đồng `Terminated` vẫn tính tiền đến hết ngày `TerminatedAt` (tính cả ngày đầu và ngày cuối); hợp đồng chấm dứt trước tháng M không có hóa đơn | Cư dân đã ở bao nhiêu ngày trả bấy nhiêu ngày (BR-25, BR-26) | 2026-12-13 | UC12, BR-25, BR-26 | M2 chốt |
 | D-74 | Số hóa đơn `INV-yyyyMM-{ContractId:D5}`; hóa đơn sinh lại sau khi hủy thêm hậu tố `-2`, `-3`… | `InvoiceNo` unique, hóa đơn hủy không xóa (BR-31) | 2026-12-13 | UC12, BR-30, BR-31 | M2 chốt |
 | D-75 | Resident mở hóa đơn của người khác → 403; hóa đơn không tồn tại → 404 | Quy ước API: 403 khi không phải dữ liệu của mình | 2026-12-13 | UC12–14, Resident xem hóa đơn | M2 chốt |
-| D-76 | `paidAt` không bắt buộc (bỏ trống = thời điểm hiện tại), giá trị gửi lên hiểu là UTC; so ngày với IssueDate theo giờ Asia/Ho_Chi_Minh | Thu tiền thường ghi ngay; DB lưu UTC (BR-34) | 2026-12-13 | UC14, BR-34 | M2 chốt |
-| D-77 | `GET /api/payments` chỉ FinanceOfficer; ghi thanh toán khóa dòng hóa đơn (`SELECT … FOR UPDATE`) trong transaction | Hai lần thu cùng lúc không vượt số nợ (BR-33, BR-35) | 2026-12-13 | UC14, BR-33, BR-35 | M2 chốt |
+| D-76 | `paidAt` không bắt buộc (bỏ trống = thời điểm hiện tại), giá trị gửi lên hiểu là UTC; so ngày với IssueDate theo giờ Asia/Ho_Chi_Minh; không có dung sai cho đồng hồ client, lỗi PaidAt (400) kiểm trước lỗi vượt nợ (409) | Thu tiền thường ghi ngay; DB lưu UTC (BR-34) | 2026-12-13 | UC14, BR-34 | M2 chốt |
+| D-77 | `GET /api/payments` chỉ FinanceOfficer; ghi thanh toán **và hủy hóa đơn** đều khóa dòng hóa đơn (`SELECT … FOR UPDATE`) trong transaction (review PR #13 điểm 1) | Hai lần thu cùng lúc không vượt số nợ (BR-33, BR-35) | 2026-12-13 | UC14, BR-33, BR-35 | M2 chốt |
 | D-78 | BR-28: điện/nước luôn chia trên tất cả hợp đồng có ngày ở trong phòng (kể cả hợp đồng đã có hóa đơn); phần lẻ thuộc hợp đồng có ContractId nhỏ nhất. Sinh lại sau khi hủy 1 hóa đơn thì mỗi hợp đồng nhận lại đúng phần cũ, tổng phòng vẫn = floor(tiền) | Không mất và không nhân đôi phần lẻ (review PR #11 điểm 2); đánh số D-78 vì D-75 → D-77 đã dùng ở PR UC13–14 | 2026-12-13 | UC12, BR-28, PR #11 | M2 chốt theo góp ý M1 |
 
 ## Cả nhóm cần biết (sau Phase 1)

@@ -32,17 +32,18 @@ public class PaymentService(AppDbContext db, TimeProvider clock, IInvoiceService
         if (invoice.Status == InvoiceStatus.Cancelled)
             return BillingResult<InvoiceDetailDto>.Conflict("Hoa don da huy, khong ghi thanh toan (BR-34).", "BR-34");
 
-        // BR-33: 0 < Amount <= so con no
-        var balance = invoice.TotalAmount - invoice.PaidAmount;
-        if (request.Amount > balance)
-            return BillingResult<InvoiceDetailDto>.Conflict($"So tien {request.Amount:0} vuot so con no {balance:0} (BR-33).", "BR-33");
-
-        // BR-34: IssueDate <= PaidAt (ngay gio VN) <= hien tai
+        // BR-34: IssueDate <= PaidAt (ngay gio VN) <= hien tai. Loi du lieu dau vao (400) kiem truoc loi trang thai (409).
+        // Khong co dung sai cho dong ho client (D-76): bo trong PaidAt thi server lay gio hien tai.
         if (paidAt > now)
             return BillingResult<InvoiceDetailDto>.BadRequest("PaidAt khong duoc sau thoi diem hien tai (BR-34).", "BR-34");
         var paidDate = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(paidAt, VietnamTime.Zone));
         if (paidDate < invoice.IssueDate)
             return BillingResult<InvoiceDetailDto>.BadRequest($"PaidAt khong duoc truoc ngay lap hoa don {invoice.IssueDate:yyyy-MM-dd} (BR-34).", "BR-34");
+
+        // BR-33: 0 < Amount <= so con no
+        var balance = invoice.TotalAmount - invoice.PaidAmount;
+        if (request.Amount > balance)
+            return BillingResult<InvoiceDetailDto>.Conflict($"So tien {request.Amount:0} vuot so con no {balance:0} (BR-33).", "BR-33");
 
         db.Payments.Add(new Payment
         {

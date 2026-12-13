@@ -186,6 +186,78 @@ public class InvoicePaymentTests(PostgresFixture pg) : IClassFixture<PostgresFix
         (await c.Invoices.GetAsync(int.MaxValue, me)).StatusCode.Should().Be(404);
     }
 
+    private (AppDbContext Db, InvoiceService Invoices, PaymentService Payments) Second()
+    {
+        var db = pg.NewContext();
+        var invoices = new InvoiceService(db, Clock);
+        return (db, invoices, new PaymentService(db, Clock, invoices));
+    }
+
+    [DockerFact]
+    public async Task D77_concurrent_payments_never_exceed_balance()
+    {
+        var c = await NewCtxAsync(); await using var _ = c.Db;
+        var (invoice, _) = await InvoiceAsync(c);
+        var other = Second(); await using var __ = other.Db;
+
+        var results = await Task.WhenAll(
+            c.Payments.AddAsync(invoice.Id, Cash(600_000), c.FinanceId),
+            other.Payments.AddAsync(invoice.Id, Cash(600_000), c.FinanceId));
+
+        results.Count(r => r.IsSuccess).Should().Be(1);
+        results.Single(r => !r.IsSuccess).RuleCode.Should().Be("BR-33");
+        (await c.Db.Invoices.AsNoTracking().SingleAsync(i => i.Id == invoice.Id)).PaidAmount.Should().Be(600_000);
+    }
+
+    [DockerFact]
+    public async Task BR31_concurrent_cancel_and_payment_never_leave_paid_cancelled_invoice()
+    {
+        var c = await NewCtxAsync(); await using var _ = c.Db;
+        var (invoice, _) = await InvoiceAsync(c);
+        var other = Second(); await using var __ = other.Db;
+
+        await Task.WhenAll(
+            c.Invoices.CancelAsync(invoice.Id, new CancelInvoiceRequest("dong thoi")),
+            other.Payments.AddAsync(invoice.Id, Cash(1_000), c.FinanceId));
+
+        var saved = await c.Db.Invoices.AsNoTracking().Include(i => i.Payments).SingleAsync(i => i.Id == invoice.Id);
+        (saved.Status == InvoiceStatus.Cancelled && (saved.PaidAmount > 0 || saved.Payments.Count > 0))
+            .Should().BeFalse("hoa don huy khong duoc co thanh toan (BR-31, BR-34)");
+    }
+
+    [DockerFact]
+    public async Task BR34_future_paid_at_is_400_even_when_amount_exceeds_balance()
+    {
+        var c = await NewCtxAsync(); await using var _ = c.Db;
+        var (invoice, _) = await InvoiceAsync(c);
+
+        var result = await c.Payments.AddAsync(invoice.Id, Cash(2_000_000, Now.UtcDateTime.AddHours(1)), c.FinanceId);
+
+        result.StatusCode.Should().Be(400);
+        result.RuleCode.Should().Be("BR-34");
+    }
+
+    [DockerFact]
+    public async Task Payment_list_filters_by_vietnam_dates_inclusive()
+    {
+        var c = await NewCtxAsync(); await using var _ = c.Db;
+        var (invoice, _) = await InvoiceAsync(c);
+        await c.Payments.AddAsync(invoice.Id, Cash(1, new DateTime(2026, 11, 30, 17, 30, 0, DateTimeKind.Utc)), c.FinanceId); // 01/12 00:30 VN
+        await c.Payments.AddAsync(invoice.Id, Cash(2, new DateTime(2026, 12, 5, 16, 30, 0, DateTimeKind.Utc)), c.FinanceId);  // 05/12 23:30 VN
+        await c.Payments.AddAsync(invoice.Id, Cash(3, new DateTime(2026, 12, 5, 17, 10, 0, DateTimeKind.Utc)), c.FinanceId);  // 06/12 00:10 VN
+
+        var list = await c.Payments.ListAsync(new PaymentListQuery { From = new(2026, 12, 1), To = new(2026, 12, 5), PageSize = 100 });
+
+        list.Items.Where(p => p.InvoiceId == invoice.Id).Select(p => p.Amount).Should().BeEquivalentTo(new[] { 1m, 2m });
+    }
+
+    [Fact]
+    public void Payment_list_from_after_to_is_invalid()
+    {
+        new PaymentListQueryValidator().Validate(new PaymentListQuery { From = new(2026, 12, 5), To = new(2026, 12, 1) })
+            .IsValid.Should().BeFalse();
+    }
+
     [Theory]
     [InlineData(0, "Cash", null, false)]
     [InlineData(1000.5, "Cash", null, false)]

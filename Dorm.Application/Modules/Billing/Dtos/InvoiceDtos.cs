@@ -48,6 +48,7 @@ public record CancelInvoiceRequest(string Reason);
 /// <summary>UC14: ghi thanh toan. PaidAt (UTC) bo trong = bay gio. Method: Cash | BankTransfer (BR-34).</summary>
 public record CreatePaymentRequest(decimal Amount, string Method, string? ReferenceNo, DateTime? PaidAt);
 
+/// <summary>Sort chi nhan paidAt (mac dinh moi nhat truoc); Search khong dung. From > To -> 400.</summary>
 public class PaymentListQuery : Dorm.Application.Common.QueryParams
 {
     /// <summary>Ngay (gio VN), tinh ca 2 dau.</summary>

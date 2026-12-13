@@ -88,3 +88,5 @@ Mỗi lần dùng AI một dòng. ID trùng với `03-prompt-log/<member>.md`.
 | AI-073 | M2 | Claude | Code, Test | UC12 sinh hóa đơn BR-25 → BR-31, test kiểm tay A101 | Dùng (D-73, D-74) | dotnet test: 7 test DB + 6 case DaysIn, A101 khớp | 1669d72 (PR #11) |
 | AI-074 | M2 | Claude | Code, Test | UC13 hủy hóa đơn, UC14 thanh toán, GET invoices/payments | Dùng (D-75 → D-77) | dotnet test: 7 test DB + 10 case validator | c687fce (PR #13) |
 | AI-075 | M2 | Claude | Code, Test | Sửa theo review PR #11: gỡ AI-072 trùng, D-78 phần lẻ + test, 7 case test API | Sửa | dotnet test xanh | 50aebd9 (PR #11) |
+| AI-076 | M2 | Claude | Code | Review PR #12 (M1): màn Buildings–Rooms–Beds | Chờ quyết định | git diff | — (PR #12) |
+| AI-077 | M2 | Claude | Code, Test | Sửa theo review PR #13: khóa dòng khi hủy, thứ tự BR-34/BR-33, test song song + API | Sửa | Chờ build + test | chưa commit (PR #13) |
