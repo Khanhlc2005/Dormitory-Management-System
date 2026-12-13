@@ -101,3 +101,4 @@ Mỗi lần dùng AI một dòng. ID trùng với `03-prompt-log/<member>.md`.
 | AI-081 | M2 | Claude | Code, Test | UC11 export XML + kiểm XSD, 4 file mẫu, nới XSD theo D-52 | Dùng (D-81) | lxml validate mẫu; dotnet test pass (sau sửa CS1503) | a09ec8a (PR #15) |
 | AI-082 | M2 | Claude | Docs | Sửa theo review PR #15: thêm D-81 vào DECISIONS | Sửa | git diff | a9b6ad7 (PR #15) |
 | AI-083 | M2 | Claude | Code, Test | Re-review PR #15: test xuất → nhập lại, báo rõ phòng thiếu StaffCode, README tariff | Sửa | Chờ build + test | chưa commit (PR #15) |
+| AI-022 | M1 | Claude Code | Code / Tests | Sửa theo review PR #16: đổi mã quyết định, hợp đồng Terminated, 401 khi thiếu `sub` | [CẦN BỔ SUNG] | `dotnet test` 299/299; `npm run build`, `npm run lint` | chưa commit (PR #16) |
