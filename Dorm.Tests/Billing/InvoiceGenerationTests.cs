@@ -249,6 +249,28 @@ public class InvoiceGenerationTests(PostgresFixture pg) : IClassFixture<Postgres
     }
 
     [DockerFact]
+    public async Task BR30_concurrent_generation_never_duplicates_invoices()
+    {
+        var c = await NewCtxAsync(); await using var _ = c.Db;
+        var room = await RoomAsync(c);
+        for (var i = 0; i < 3; i++) await ContractAsync(c, room, new(2026, 10, 1), new(2027, 6, 30));
+        await ReadingAsync(c, room, UtilityType.Electricity, 0, 10);
+        await ReadingAsync(c, room, UtilityType.Water, 0, 1);
+        await using var db2 = pg.NewContext();
+        await using var db3 = pg.NewContext();
+
+        var results = await Task.WhenAll(
+            c.Service.GenerateAsync(new GenerateInvoicesRequest("2026-11")),
+            new InvoiceService(db2, Clock).GenerateAsync(new GenerateInvoicesRequest("2026-11")),
+            new InvoiceService(db3, Clock).GenerateAsync(new GenerateInvoicesRequest("2026-11")));
+
+        // Lan nao den sau: hoac bo qua (Skipped) hoac dung unique index -> 409 BR-30; khong bao gio trung hoa don
+        results.Should().OnlyContain(r => r.IsSuccess || (r.StatusCode == 409 && r.RuleCode == "BR-30"));
+        (await InvoicesAsync(c, room)).Should().HaveCount(3)
+            .And.OnlyHaveUniqueItems(i => i.ContractId);
+    }
+
+    [DockerFact]
     public async Task BR25_contracts_without_days_in_month_are_not_billed()
     {
         var c = await NewCtxAsync(); await using var _ = c.Db;
