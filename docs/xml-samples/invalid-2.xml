@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Sai XSD: CurrentReading am, UtilityType 'Gas', 2 dong trung khoa (B, B101, 2026-11, Water) bi xs:unique chan. -->
+<UtilityReadingBatch xmlns="urn:ssi05:utility-readings:v1" exportedAt="2026-12-01T08:00:00Z">
+  <Reading>
+    <BuildingCode>A</BuildingCode>
+    <RoomNumber>A101</RoomNumber>
+    <Month>2026-11</Month>
+    <UtilityType>Electricity</UtilityType>
+    <PreviousReading>1250</PreviousReading>
+    <CurrentReading>-5</CurrentReading>
+    <Tariff code="ELEC-2026" unitPrice="3000"/>
+    <Reader staffCode="ST001"/>
+    <ReadingDate>2026-11-30</ReadingDate>
+  </Reading>
+  <Reading>
+    <BuildingCode>A</BuildingCode>
+    <RoomNumber>A102</RoomNumber>
+    <Month>2026-11</Month>
+    <UtilityType>Gas</UtilityType>
+    <PreviousReading>0</PreviousReading>
+    <CurrentReading>10</CurrentReading>
+    <Tariff code="ELEC-2026" unitPrice="3000"/>
+    <Reader staffCode="ST001"/>
+    <ReadingDate>2026-11-30</ReadingDate>
+  </Reading>
+  <Reading>
+    <BuildingCode>B</BuildingCode>
+    <RoomNumber>B101</RoomNumber>
+    <Month>2026-11</Month>
+    <UtilityType>Water</UtilityType>
+    <PreviousReading>405</PreviousReading>
+    <CurrentReading>421</CurrentReading>
+    <Tariff code="WATER-2026" unitPrice="15000"/>
+    <Reader staffCode="ST001"/>
+    <ReadingDate>2026-11-30</ReadingDate>
+  </Reading>
+  <Reading>
+    <BuildingCode>B</BuildingCode>
+    <RoomNumber>B101</RoomNumber>
+    <Month>2026-11</Month>
+    <UtilityType>Water</UtilityType>
+    <PreviousReading>405</PreviousReading>
+    <CurrentReading>421</CurrentReading>
+    <Tariff code="WATER-2026" unitPrice="15000"/>
+    <Reader staffCode="ST001"/>
+    <ReadingDate>2026-11-30</ReadingDate>
+  </Reading>
+</UtilityReadingBatch>

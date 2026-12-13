@@ -14,6 +14,8 @@ namespace Dorm.Api.Modules.Billing;
 public class ReadingsController(
     IReadingService readings,
     IReadingImportService importer,
+    IReadingExportService exporter,
+    IValidator<ReadingExportQuery> exportValidator,
     IValidator<ReadingListQuery> listValidator,
     IValidator<CreateReadingRequest> createValidator,
     IValidator<UpdateReadingRequest> updateValidator) : ControllerBase
@@ -101,6 +103,27 @@ public class ReadingsController(
         await using var stream = file.OpenReadStream();
         var result = await importer.ImportAsync(stream, ct);
         return result.IsSuccess ? Ok(new { imported = result.Imported }) : ImportProblem(result.Errors);
+    }
+
+    /// <summary>
+    /// UC11 - Xuat chi so 1 thang ra file XML (cung XSD voi import). Admin, MaintenanceStaff, FinanceOfficer.
+    /// Khong co chi so -> 404; qua 500 dong hoac du lieu khong dat XSD -> 409.
+    /// </summary>
+    [HttpGet("export")]
+    [Authorize(Roles = WriteRoles + "," + Roles.FinanceOfficer)]
+    [ProducesResponseType(typeof(byte[]), StatusCodes.Status200OK, "application/xml")]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Export([FromQuery] ReadingExportQuery query, CancellationToken ct)
+    {
+        var validation = await exportValidator.ValidateAsync(query, ct);
+        if (!validation.IsValid) return ToValidationProblem(validation);
+
+        var result = await exporter.ExportAsync(query, ct);
+        return result.IsSuccess
+            ? File(result.Value!.Content, "application/xml", result.Value.FileName)
+            : BillingProblem.Create(this, result.StatusCode!.Value, result.Title, result.RuleCode);
     }
 
     private ObjectResult ImportProblem(IReadOnlyList<ReadingImportError> errors)

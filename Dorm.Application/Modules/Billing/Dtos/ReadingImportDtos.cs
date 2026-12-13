@@ -8,3 +8,12 @@ public record ReadingImportResult(int Imported, IReadOnlyList<ReadingImportError
 {
     public bool IsSuccess => Errors.Count == 0;
 }
+
+/// <summary>UC11: Month bat buoc (yyyy-MM); BuildingId tuy chon.</summary>
+public class ReadingExportQuery
+{
+    public string? Month { get; set; }
+    public int? BuildingId { get; set; }
+}
+
+public record ReadingExportFile(string FileName, byte[] Content, int Count);
