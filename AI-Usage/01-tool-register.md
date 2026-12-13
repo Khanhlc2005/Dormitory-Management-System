@@ -97,7 +97,7 @@ Mỗi lần dùng AI một dòng. ID trùng với `03-prompt-log/<member>.md`.
 | AI-078 | M2 | Claude | Test | Re-review PR #11: điền log AI-075, VietnamTime trong test API, test sinh song song | Sửa | Chờ build + test | chưa commit (PR #11) |
 | AI-079 | M2 | Claude | Code, Test | Gỡ conflict PR #13 sau #11; re-review: IsOverdue, PaidAt offset, test HTTP happy path | Sửa | Chờ build + test | 5373c83 (PR #13) |
 | AI-080 | M2 | Claude | Code | Re-review PR #12 (M1): đổi số D-79/D-80, sidebar | Dùng (approve) | git diff | — (PR #12) |
-| AI-019 | M1 | Claude | Code, Test | Phase 05: đăng ký, Residents API (BR-07 → BR-10), tab Residents | Dùng (D-81 → D-86) | dotnet test 279/279, npm run build, luồng trên Edge headless (local) | 4bf7a81, 34a6b2c |
+| AI-019 | M1 | Claude | Code, Test | Phase 05: đăng ký, Residents API (BR-07 → BR-10), tab Residents | Dùng (D-82 → D-87) | dotnet test 279/279, npm run build, luồng trên Edge headless (local) | 4bf7a81, 34a6b2c |
 | AI-081 | M2 | Claude | Code, Test | UC11 export XML + kiểm XSD, 4 file mẫu, nới XSD theo D-52 | Dùng (D-81) | lxml validate mẫu; dotnet test pass (sau sửa CS1503) | a09ec8a (PR #15) |
 | AI-082 | M2 | Claude | Docs | Sửa theo review PR #15: thêm D-81 vào DECISIONS | Sửa | git diff | a9b6ad7 (PR #15) |
 | AI-083 | M2 | Claude | Code, Test | Re-review PR #15: test xuất → nhập lại, báo rõ phòng thiếu StaffCode, README tariff | Sửa | Chờ build + test | chưa commit (PR #15) |
