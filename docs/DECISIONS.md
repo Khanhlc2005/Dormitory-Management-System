@@ -84,6 +84,7 @@
 | D-79 | Màn Buildings–Rooms–Beds dùng route `/buildings` của khung M3 (không phải `/housing`); cấp đang xem nằm trên URL (`?buildingId=`, `?roomId=`). M1 thay `PlaceholderPage` của route này trong `App.tsx` | Sidebar, `roles.ts` và drill-down của Dashboard đã dùng `/buildings` | 2026-12-13 | Phase 4 | M1 chốt, M3 xác nhận khi review PR |
 | D-80 | Cấp Bed search/filter/sort/phân trang ở client trên danh sách giường lấy từ `GET /api/rooms/{id}`; không thêm tham số API | Một phòng tối đa 20 giường và endpoint giường không phân trang | 2026-12-13 | Phase 4 | M1 chốt |
 | D-81 | XML chỉ số: `BuildingCode` và `RoomNumber` trong XSD theo định dạng Housing D-52 (`[A-Z0-9][A-Z0-9-]{0,19}`). Export (`GET /api/readings/export`) bắt buộc `month`, luôn kiểm lại bằng XSD trước khi trả: không có chỉ số → 404, quá 500 dòng (D-69) hoặc dữ liệu không đạt XSD (vd người ghi chưa có StaffCode) → 409 | Mã tạo từ màn Housing phải import/export được (review PR #12 điểm 2); file xuất ra luôn import lại được (kế hoạch mục 7) | 2026-12-13 | UC10, UC11, PR #15 | M2 chốt, M1 xác nhận D-52 |
+| D-88 | Chuỗi hiển thị cho người dùng của Billing bằng tiếng Anh: subtitle trang web và mọi message lỗi/validate trả về từ API (Tariff, Readings, XML, Invoices, Payments), mô tả dòng hóa đơn. Giữ nguyên mã BR/D trong message; comment code giữ tiếng Việt. Đánh số D-88 vì PR #16 sẽ dùng D-82 → D-87 | Issue #18: web không lẫn tiếng Việt và tiếng Anh; message API hiện thẳng lên web | 2026-12-13 | Issue #18, BR-18 → BR-35 | M2 chốt |
 
 ## Cả nhóm cần biết (sau Phase 1)
 
