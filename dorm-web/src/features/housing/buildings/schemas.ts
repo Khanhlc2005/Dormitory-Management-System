@@ -4,16 +4,16 @@ import { z } from 'zod';
 const code = z
   .string()
   .trim()
-  .min(1, 'Vui lòng nhập mã.')
-  .max(20, 'Tối đa 20 ký tự.')
-  .regex(/^[A-Z0-9][A-Z0-9-]*$/, "Chỉ gồm chữ IN HOA, số và dấu '-', bắt đầu bằng chữ hoặc số.");
+  .min(1, 'Please enter a code.')
+  .max(20, 'Maximum 20 characters.')
+  .regex(/^[A-Z0-9][A-Z0-9-]*$/, "Use only uppercase letters, digits and '-', starting with a letter or digit.");
 
 const integer = (message: string) => z.number({ error: message }).int(message);
 
 export const buildingSchema = z.object({
   code,
-  name: z.string().trim().min(1, 'Vui lòng nhập tên tòa nhà.').max(200, 'Tối đa 200 ký tự.'),
-  address: z.string().trim().max(500, 'Tối đa 500 ký tự.'),
+  name: z.string().trim().min(1, 'Please enter the building name.').max(200, 'Maximum 200 characters.'),
+  address: z.string().trim().max(500, 'Maximum 500 characters.'),
   isActive: z.boolean(),
 });
 
@@ -21,14 +21,14 @@ export const buildingSchema = z.object({
 export const roomSchema = (bedCount: number) =>
   z.object({
     roomNumber: code,
-    floor: integer('Tầng là số nguyên từ 0 đến 100.').min(0, 'Tầng từ 0 đến 100.').max(100, 'Tầng từ 0 đến 100.'),
-    capacity: integer('Capacity là số nguyên từ 1 đến 20.')
-      .min(1, 'BR-01: Capacity phải từ 1 đến 20.')
-      .max(20, 'BR-01: Capacity phải từ 1 đến 20.')
-      .min(bedCount, `BR-02: Phòng đang có ${bedCount} giường, không giảm Capacity xuống thấp hơn.`),
-    monthlyRentPerBed: integer('Giá là số nguyên VND.')
-      .positive('Giá phải lớn hơn 0.')
-      .max(999_999_999, 'Giá tối đa 999.999.999 VND.'),
+    floor: integer('Floor must be a whole number from 0 to 100.').min(0, 'Floor must be from 0 to 100.').max(100, 'Floor must be from 0 to 100.'),
+    capacity: integer('Capacity must be a whole number from 1 to 20.')
+      .min(1, 'BR-01: Capacity must be from 1 to 20.')
+      .max(20, 'BR-01: Capacity must be from 1 to 20.')
+      .min(bedCount, `BR-02: Capacity cannot be lower than the current number of beds (${bedCount}).`),
+    monthlyRentPerBed: integer('The price must be a whole number in VND.')
+      .positive('The price must be greater than 0.')
+      .max(999_999_999, 'The maximum price is 999,999,999 VND.'),
     isActive: z.boolean(),
   });
 

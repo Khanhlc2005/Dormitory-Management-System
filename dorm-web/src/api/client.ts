@@ -58,7 +58,7 @@ export function parseApiError(error: unknown): ApiError {
       return {
         status: 0,
         title: 'Network Error',
-        message: 'Không thể kết nối đến máy chủ. Vui lòng kiểm tra kết nối và thử lại.',
+        message: 'Cannot connect to the server. Please check your connection and try again.',
       };
     }
 
@@ -85,7 +85,7 @@ export function parseApiError(error: unknown): ApiError {
   return {
     status: 500,
     title: 'Unexpected Error',
-    message: error instanceof Error ? error.message : 'Đã xảy ra lỗi không mong đợi.',
+    message: error instanceof Error ? error.message : 'An unexpected error occurred.',
   };
 }
 
@@ -102,16 +102,16 @@ function isApiError(err: unknown): err is ApiError {
 function defaultMessageByStatus(status: number): string {
   switch (status) {
     case 400:
-      return 'Dữ liệu đầu vào không hợp lệ.';
+      return 'The input data is invalid.';
     case 401:
-      return 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
+      return 'Your session has expired. Please sign in again.';
     case 403:
-      return 'Bạn không có quyền thực hiện thao tác này.';
+      return 'You do not have permission to perform this action.';
     case 404:
-      return 'Không tìm thấy dữ liệu yêu cầu.';
+      return 'The requested data was not found.';
     case 409:
-      return 'Thao tác vi phạm quy tắc nghiệp vụ hoặc xung đột dữ liệu.';
+      return 'This action breaks a business rule or conflicts with existing data.';
     default:
-      return 'Lỗi máy chủ không mong đợi. Vui lòng thử lại sau.';
+      return 'An unexpected server error occurred. Please try again later.';
   }
 }

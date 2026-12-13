@@ -20,13 +20,13 @@ const EMPTY_VALUES: RegisterFormValues = {
 };
 
 const FIELDS: { name: keyof RegisterFormValues; label: string; type?: string; autoComplete?: string }[] = [
-  { name: 'studentCode', label: 'Mã sinh viên' },
-  { name: 'fullName', label: 'Họ và tên', autoComplete: 'name' },
-  { name: 'dateOfBirth', label: 'Ngày sinh', type: 'date', autoComplete: 'bday' },
-  { name: 'phone', label: 'Số điện thoại', type: 'tel', autoComplete: 'tel' },
+  { name: 'studentCode', label: 'Student code' },
+  { name: 'fullName', label: 'Full name', autoComplete: 'name' },
+  { name: 'dateOfBirth', label: 'Date of birth', type: 'date', autoComplete: 'bday' },
+  { name: 'phone', label: 'Phone number', type: 'tel', autoComplete: 'tel' },
   { name: 'email', label: 'Email', type: 'email', autoComplete: 'email' },
-  { name: 'password', label: 'Mật khẩu', type: 'password', autoComplete: 'new-password' },
-  { name: 'confirmPassword', label: 'Nhập lại mật khẩu', type: 'password', autoComplete: 'new-password' },
+  { name: 'password', label: 'Password', type: 'password', autoComplete: 'new-password' },
+  { name: 'confirmPassword', label: 'Confirm password', type: 'password', autoComplete: 'new-password' },
 ];
 
 export const RegisterForm: React.FC = () => {
@@ -93,7 +93,7 @@ export const RegisterForm: React.FC = () => {
       ))}
 
       <Button type="primary" htmlType="submit" block loading={submitting} size="large">
-        Đăng ký
+        Register
       </Button>
     </Form>
   );
