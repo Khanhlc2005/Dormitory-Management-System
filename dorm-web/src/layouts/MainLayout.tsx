@@ -111,11 +111,13 @@ export const MainLayout: React.FC = () => {
       case ROLES.FinanceOfficer:
         return [
           { group: 'BILLING', items: pick(['/invoices', '/readings']) },
+          { group: 'HOUSING', items: pick(['/buildings']) },
           { group: 'OVERVIEW', items: pick(['/dashboard']) },
         ];
       case ROLES.MaintenanceStaff:
         return [
           { group: 'MY WORK', items: pick(['/repairs', '/readings']) },
+          { group: 'HOUSING', items: pick(['/buildings']) },
           { group: 'OVERVIEW', items: pick(['/dashboard']) },
         ];
       case ROLES.Resident:

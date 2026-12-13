@@ -81,6 +81,8 @@
 | D-76 | `paidAt` không bắt buộc (bỏ trống = thời điểm hiện tại), giá trị gửi lên hiểu là UTC; so ngày với IssueDate theo giờ Asia/Ho_Chi_Minh; không có dung sai cho đồng hồ client, lỗi PaidAt (400) kiểm trước lỗi vượt nợ (409) | Thu tiền thường ghi ngay; DB lưu UTC (BR-34) | 2026-12-13 | UC14, BR-34 | M2 chốt |
 | D-77 | `GET /api/payments` chỉ FinanceOfficer; ghi thanh toán **và hủy hóa đơn** đều khóa dòng hóa đơn (`SELECT … FOR UPDATE`) trong transaction (review PR #13 điểm 1) | Hai lần thu cùng lúc không vượt số nợ (BR-33, BR-35) | 2026-12-13 | UC14, BR-33, BR-35 | M2 chốt |
 | D-78 | BR-28: điện/nước luôn chia trên tất cả hợp đồng có ngày ở trong phòng (kể cả hợp đồng đã có hóa đơn); phần lẻ thuộc hợp đồng có ContractId nhỏ nhất. Sinh lại sau khi hủy 1 hóa đơn thì mỗi hợp đồng nhận lại đúng phần cũ, tổng phòng vẫn = floor(tiền) | Không mất và không nhân đôi phần lẻ (review PR #11 điểm 2); đánh số D-78 vì D-75 → D-77 đã dùng ở PR UC13–14 | 2026-12-13 | UC12, BR-28, PR #11 | M2 chốt theo góp ý M1 |
+| D-79 | Màn Buildings–Rooms–Beds dùng route `/buildings` của khung M3 (không phải `/housing`); cấp đang xem nằm trên URL (`?buildingId=`, `?roomId=`). M1 thay `PlaceholderPage` của route này trong `App.tsx` | Sidebar, `roles.ts` và drill-down của Dashboard đã dùng `/buildings` | 2026-12-13 | Phase 4 | M1 chốt, M3 xác nhận khi review PR |
+| D-80 | Cấp Bed search/filter/sort/phân trang ở client trên danh sách giường lấy từ `GET /api/rooms/{id}`; không thêm tham số API | Một phòng tối đa 20 giường và endpoint giường không phân trang | 2026-12-13 | Phase 4 | M1 chốt |
 
 ## Cả nhóm cần biết (sau Phase 1)
 
