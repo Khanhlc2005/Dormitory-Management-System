@@ -9,7 +9,7 @@ Mỗi lần dùng AI một dòng. ID trùng với `03-prompt-log/<member>.md`.
 | AI-017 | M1 | Claude Code | Code / Tests | Phase 04B: màn Buildings–Rooms–Beds | Dùng nguyên | `npm run build`, `npm run lint`, `dotnet test` 203/203, 16 bước Edge headless (local) | `aefdf22` (PR #12) |
 | AI-018 | M1 | Claude Code | Code / Tests | Xử lý góp ý review PR #12: đổi mã quyết định, thêm mục sidebar | Dùng nguyên | `dotnet test` 203/203; `npm run build`, `npm run lint`; kiểm sidebar 5 role (local) | `a5a5a29`, `0ade3e4` (PR #12) |
 | AI-020 | M1 | Claude Code | Code | Issue #18: chuyển giao diện M1 và UI dùng chung sang tiếng Anh | Dùng nguyên | grep, `npm run lint`, `npm run build` | `4feac7e`, `1458a7b` (PR #19) |
-| AI-021 | M1 | Claude Code | Code / Tests | Issue #18: dịch phần residents trên PR #16 | [CẦN BỔ SUNG] | `dotnet test` 279/279; `npm run lint`, `npm run build` | `887a919` (PR #16) |
+| AI-021 | M1 | Claude Code | Code / Tests | Issue #18: dịch phần residents trên PR #16 | Dùng nguyên | `dotnet test` 279/279; `npm run lint`, `npm run build` | `887a919` (PR #16) |
 | AI-001 | M2 | Claude | Planning | Tóm tắt đề SSI-05: vai trò, thực thể, BR, yêu cầu kỹ thuật, rubric | Dùng | Đối chiếu file đề gốc | — (không đổi code) |
 | AI-002 | M2 | Claude | Design | Review 23 sequence diagram so với đề | Dùng tham khảo | Tự xem lại diagram | — (không đổi code) |
 | AI-003 | M2 | Claude | Code | Xác định UC thuộc module Billing | Dùng | — | — (không đổi code) |
