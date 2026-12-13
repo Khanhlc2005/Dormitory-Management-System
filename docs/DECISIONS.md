@@ -75,6 +75,9 @@
 | D-70 | Import XML: savepoint từng dòng (lỗi DB không làm hỏng cả transaction → vẫn trả 400); bỏ qua dòng tháng sau của cùng phòng/loại khi dòng trước lỗi; trả tối đa 100 lỗi + 1 dòng "còn N lỗi"; BR-23 kiểm cả khi tạo chỉ số mới | Review PR #8 điểm 2, 4, nit b, c | 2026-12-12 | UC10, BR-21, BR-23, PR #8 | M2 chốt theo góp ý M1 |
 | D-71 | URL backend thật là `https://dorm-api-ssi05-cmh9hgc4cagsczb3.japaneast-01.azurewebsites.net` (Azure thêm hậu tố duy nhất); thay URL ghi ở D-46 | Tên không hậu tố không phân giải được DNS; lấy URL từ log job `deploy` | 2026-12-12 | Phase 4 | M1 ghi nhận |
 | D-72 | FE theo khung M3: biến `VITE_API_URL` (không phải `VITE_API_BASE_URL`), `base: ./`, trang chủ theo role trong `roles.ts`, đăng nhập dùng `LoginPage` có sẵn; M1 thêm route `/register` và form đăng ký trong `features/housing` | Tránh khung trùng; `base` tương đối đúng với mọi tên repo khi dùng HashRouter | 2026-12-12 | Phase 4 | M1 chốt, M3 xác nhận khi review PR |
+| D-73 | Sinh hóa đơn: hợp đồng `Terminated` vẫn tính tiền đến hết ngày `TerminatedAt` (tính cả ngày đầu và ngày cuối); hợp đồng chấm dứt trước tháng M không có hóa đơn | Cư dân đã ở bao nhiêu ngày trả bấy nhiêu ngày (BR-25, BR-26) | 2026-12-13 | UC12, BR-25, BR-26 | M2 chốt |
+| D-74 | Số hóa đơn `INV-yyyyMM-{ContractId:D5}`; hóa đơn sinh lại sau khi hủy thêm hậu tố `-2`, `-3`… | `InvoiceNo` unique, hóa đơn hủy không xóa (BR-31) | 2026-12-13 | UC12, BR-30, BR-31 | M2 chốt |
+| D-78 | BR-28: điện/nước luôn chia trên tất cả hợp đồng có ngày ở trong phòng (kể cả hợp đồng đã có hóa đơn); phần lẻ thuộc hợp đồng có ContractId nhỏ nhất. Sinh lại sau khi hủy 1 hóa đơn thì mỗi hợp đồng nhận lại đúng phần cũ, tổng phòng vẫn = floor(tiền) | Không mất và không nhân đôi phần lẻ (review PR #11 điểm 2); đánh số D-78 vì D-75 → D-77 đã dùng ở PR UC13–14 | 2026-12-13 | UC12, BR-28, PR #11 | M2 chốt theo góp ý M1 |
 
 ## Cả nhóm cần biết (sau Phase 1)
 
