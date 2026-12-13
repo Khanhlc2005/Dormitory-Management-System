@@ -75,3 +75,12 @@ public class ReadingListQueryValidator : AbstractValidator<ReadingListQuery>
             .When(x => !string.IsNullOrWhiteSpace(x.UtilityType)).WithMessage("UtilityType phai la Electricity hoac Water.");
     }
 }
+
+public class ReadingExportQueryValidator : AbstractValidator<ReadingExportQuery>
+{
+    public ReadingExportQueryValidator()
+    {
+        RuleFor(x => x.Month).NotEmpty().Must(m => MonthText.TryParse(m, out _)).WithMessage("Month bat buoc, dang yyyy-MM.");
+        RuleFor(x => x.BuildingId).GreaterThan(0).When(x => x.BuildingId is not null);
+    }
+}

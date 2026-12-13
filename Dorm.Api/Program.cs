@@ -68,6 +68,7 @@ builder.Services.AddScoped<IResidentService, ResidentService>();
 builder.Services.AddScoped<ReadingService>();
 builder.Services.AddScoped<IReadingService>(sp => sp.GetRequiredService<ReadingService>());
 builder.Services.AddScoped<IReadingImportService, ReadingImportService>();
+builder.Services.AddScoped<IReadingExportService, ReadingExportService>();
 builder.Services.AddScoped<IInvoiceService, InvoiceService>();
 builder.Services.AddScoped<IPaymentService, PaymentService>();
 // D-39: XSD nhung trong Dorm.Api; nap ngay luc khoi dong de sai ten resource / XSD loi thi app dung som
