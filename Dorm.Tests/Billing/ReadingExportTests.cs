@@ -43,6 +43,8 @@ public class ReadingExportTests(PostgresFixture pg) : IClassFixture<PostgresFixt
                 db.Tariffs.AddRange(
                     new Tariff { Code = "ELEC-X", UtilityType = UtilityType.Electricity, UnitPrice = 3000, EffectiveFrom = new(2026, 1, 1) },
                     new Tariff { Code = "WATER-X", UtilityType = UtilityType.Water, UnitPrice = 15000, EffectiveFrom = new(2026, 1, 1) });
+                foreach (var name in Roles.All)
+                    db.Roles.Add(new AppRole(name) { NormalizedName = name.ToUpperInvariant() });
                 await db.SaveChangesAsync();
             }
         }
@@ -56,6 +58,9 @@ public class ReadingExportTests(PostgresFixture pg) : IClassFixture<PostgresFixt
             StaffCode = staffCode == "auto" ? $"ST{Interlocked.Increment(ref _staffNo)}" : staffCode,
         };
         db.AddRange(building, staff);
+        await db.SaveChangesAsync();
+        var roleId = await db.Roles.Where(r => r.Name == Roles.MaintenanceStaff).Select(r => r.Id).SingleAsync();
+        db.UserRoles.Add(new() { UserId = staff.Id, RoleId = roleId });
         await db.SaveChangesAsync();
         var e = await db.Tariffs.Where(t => t.Code == "ELEC-X").Select(t => t.Id).SingleAsync();
         var w = await db.Tariffs.Where(t => t.Code == "WATER-X").Select(t => t.Id).SingleAsync();
@@ -103,6 +108,34 @@ public class ReadingExportTests(PostgresFixture pg) : IClassFixture<PostgresFixt
     }
 
     [DockerFact]
+    public async Task D81_exported_file_imports_back_with_same_values()
+    {
+        var c = await NewCtxAsync(); await using var _ = c.Db;
+        await AddAsync(c, "A-101", UtilityType.Electricity, 1250, 1400);
+        await AddAsync(c, "A-101", UtilityType.Water, 300, 318.25m);
+        await AddAsync(c, "B102", UtilityType.Electricity, 0, 75.5m);
+        var before = await c.Db.UtilityReadings.AsNoTracking().Where(r => r.Room.BuildingId == c.Building.Id)
+            .OrderBy(r => r.RoomId).ThenBy(r => r.UtilityType)
+            .Select(r => new { r.RoomId, r.UtilityType, r.PreviousReading, r.CurrentReading, r.TariffId, r.ReaderId, r.ReadingDate })
+            .ToListAsync();
+        var file = (await c.Export.ExportAsync(Query(c))).Value!;
+
+        // Xoa chi so cua toa roi nhap lai dung file vua xuat
+        await c.Db.UtilityReadings.Where(r => r.Room.BuildingId == c.Building.Id).ExecuteDeleteAsync();
+        c.Db.ChangeTracker.Clear();
+        var import = new ReadingImportService(c.Db, new ReadingService(c.Db, Clock), Schema.Value);
+        var result = await import.ImportAsync(new MemoryStream(file.Content));
+
+        result.Errors.Should().BeEmpty();
+        result.Imported.Should().Be(3);
+        var after = await c.Db.UtilityReadings.AsNoTracking().Where(r => r.Room.BuildingId == c.Building.Id)
+            .OrderBy(r => r.RoomId).ThenBy(r => r.UtilityType)
+            .Select(r => new { r.RoomId, r.UtilityType, r.PreviousReading, r.CurrentReading, r.TariffId, r.ReaderId, r.ReadingDate })
+            .ToListAsync();
+        after.Should().Equal(before);
+    }
+
+    [DockerFact]
     public async Task No_readings_returns_404()
     {
         var c = await NewCtxAsync(); await using var _ = c.Db;
@@ -119,7 +152,8 @@ public class ReadingExportTests(PostgresFixture pg) : IClassFixture<PostgresFixt
         var result = await c.Export.ExportAsync(Query(c));
 
         result.StatusCode.Should().Be(409);
-        result.RuleCode.Should().Be("D-81");
+        result.RuleCode.Should().Be("BR-22");
+        result.Title.Should().Contain($"{c.Building.Code}-101").And.Contain("Electricity");
     }
 
     [Theory]
