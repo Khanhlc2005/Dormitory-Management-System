@@ -11,6 +11,7 @@ import {
 import { RoleGuard } from './auth/RoleGuard';
 import { MainLayout } from './layouts/MainLayout';
 import { BuildingsPage } from './features/housing/buildings/BuildingsPage';
+import { ResidentsPage } from './features/housing/residents/ResidentsPage';
 import { AuditLogPage } from './features/service/AuditLogPage';
 import { DashboardPage } from './features/service/DashboardPage';
 import { RepairsPage } from './features/service/RepairsPage';
@@ -76,13 +77,8 @@ export const App: React.FC = () => (
       <Route
         path="/residents"
         element={
-          <RoleGuard allowedRoles={[ROLES.DormitoryAdmin, ROLES.Manager, ROLES.FinanceOfficer]}>
-            <PlaceholderPage
-              eyebrow="HOUSING"
-              title="Residents & contracts"
-              subtitle="Duyệt hồ sơ cư dân và quản lý hợp đồng thuê giường."
-              owner="M1 · Housing"
-            />
+          <RoleGuard allowedRoles={[ROLES.DormitoryAdmin, ROLES.Manager, ROLES.FinanceOfficer, ROLES.Resident]}>
+            <ResidentsPage />
           </RoleGuard>
         }
       />

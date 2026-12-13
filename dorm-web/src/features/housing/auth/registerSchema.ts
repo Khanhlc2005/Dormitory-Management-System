@@ -11,16 +11,21 @@ function latestBirthDate(minAge: number): string {
 }
 
 /** Độ dài khớp cấu hình bảng Residents; mật khẩu khớp mặc định của ASP.NET Core Identity. */
-export const registerSchema = z
-  .object({
+export const profileSchema = z.object({
+  fullName: z.string().trim().min(1, 'Vui lòng nhập họ tên.').max(200, 'Tối đa 200 ký tự.'),
+  dateOfBirth: z
+    .string()
+    .min(1, 'Vui lòng chọn ngày sinh.')
+    .refine((value) => value <= latestBirthDate(16), 'Bạn phải đủ 16 tuổi.'),
+  phone: z.string().trim().regex(/^0\d{9}$/, 'Số điện thoại gồm 10 chữ số, bắt đầu bằng 0.'),
+  email: z.string().trim().email('Email không đúng định dạng.').max(256, 'Tối đa 256 ký tự.'),
+});
+
+export type ProfileValues = z.infer<typeof profileSchema>;
+
+export const registerSchema = profileSchema
+  .extend({
     studentCode: z.string().trim().min(1, 'Vui lòng nhập mã sinh viên.').max(30, 'Tối đa 30 ký tự.'),
-    fullName: z.string().trim().min(1, 'Vui lòng nhập họ tên.').max(200, 'Tối đa 200 ký tự.'),
-    dateOfBirth: z
-      .string()
-      .min(1, 'Vui lòng chọn ngày sinh.')
-      .refine((value) => value <= latestBirthDate(16), 'Bạn phải đủ 16 tuổi.'),
-    phone: z.string().trim().regex(/^0\d{9}$/, 'Số điện thoại gồm 10 chữ số, bắt đầu bằng 0.'),
-    email: z.string().trim().email('Email không đúng định dạng.').max(256, 'Tối đa 256 ký tự.'),
     password: z
       .string()
       .min(8, 'Mật khẩu tối thiểu 8 ký tự.')

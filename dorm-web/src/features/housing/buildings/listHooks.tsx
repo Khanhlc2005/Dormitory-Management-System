@@ -5,13 +5,13 @@ import type { PagedResult } from '../../../api/types';
 import { errorText, useHousingMutation } from './api';
 
 /** State của một danh sách: search, sort, filter trạng thái, phân trang. Đổi bộ lọc thì về trang 1. */
-export function useListState(defaultSort: string) {
+export function useListState(defaultSort: string, initialStatus?: string) {
   const [state, setState] = useState({
     page: 1,
     pageSize: 10,
     search: '',
     sort: defaultSort,
-    status: undefined as string | undefined,
+    status: initialStatus,
   });
   const [sortField, order] = state.sort.split(':') as [string, 'asc' | 'desc'];
 
