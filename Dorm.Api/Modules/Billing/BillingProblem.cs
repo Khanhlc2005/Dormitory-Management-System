@@ -13,6 +13,7 @@ internal static class BillingProblem
     {
         var title = status switch
         {
+            StatusCodes.Status403Forbidden => "Khong co quyen.",
             StatusCodes.Status404NotFound => "Khong tim thay.",
             StatusCodes.Status409Conflict => "Xung dot du lieu.",
             _ => "Yeu cau khong hop le.",

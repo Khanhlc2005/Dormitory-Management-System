@@ -12,10 +12,13 @@ namespace Dorm.Application.Modules.Billing.Services;
 public interface IInvoiceService
 {
     Task<BillingResult<GenerateInvoicesResult>> GenerateAsync(GenerateInvoicesRequest request, CancellationToken ct = default);
+    Task<PagedResult<InvoiceDto>> ListAsync(InvoiceListQuery query, InvoiceViewer viewer, CancellationToken ct = default);
+    Task<BillingResult<InvoiceDetailDto>> GetAsync(int id, InvoiceViewer viewer, CancellationToken ct = default);
+    Task<BillingResult<InvoiceDetailDto>> CancelAsync(int id, CancelInvoiceRequest request, CancellationToken ct = default);
 }
 
 /// <summary>UC12 - Sinh hoa don thang M. BR-25 -> BR-31.</summary>
-public class InvoiceService(AppDbContext db, TimeProvider clock) : IInvoiceService
+public partial class InvoiceService(AppDbContext db, TimeProvider clock) : IInvoiceService
 {
     /// <summary>BR-31: han thanh toan = ngay lap + 10 ngay.</summary>
     public const int DueDays = 10;

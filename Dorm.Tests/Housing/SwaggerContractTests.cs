@@ -38,7 +38,8 @@ public class SwaggerContractTests
             // M2 - Billing
             "GET /api/tariffs", "GET /api/tariffs/{id}", "POST /api/tariffs", "PUT /api/tariffs/{id}",
             "GET /api/readings", "GET /api/readings/{id}", "POST /api/readings", "PUT /api/readings/{id}", "POST /api/readings/import",
-            "POST /api/invoices/generate",
+            "POST /api/invoices/generate", "GET /api/invoices", "GET /api/invoices/{id}",
+            "POST /api/invoices/{id}/cancel", "POST /api/invoices/{id}/payments", "GET /api/payments",
             // M3 - Service & Insight
             "GET /api/repairs", "GET /api/repairs/{id}", "POST /api/repairs",
             "POST /api/repairs/{id}/assign", "PATCH /api/repairs/{id}/status",
