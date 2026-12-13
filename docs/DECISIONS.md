@@ -83,6 +83,7 @@
 | D-78 | BR-28: điện/nước luôn chia trên tất cả hợp đồng có ngày ở trong phòng (kể cả hợp đồng đã có hóa đơn); phần lẻ thuộc hợp đồng có ContractId nhỏ nhất. Sinh lại sau khi hủy 1 hóa đơn thì mỗi hợp đồng nhận lại đúng phần cũ, tổng phòng vẫn = floor(tiền) | Không mất và không nhân đôi phần lẻ (review PR #11 điểm 2); đánh số D-78 vì D-75 → D-77 đã dùng ở PR UC13–14 | 2026-12-13 | UC12, BR-28, PR #11 | M2 chốt theo góp ý M1 |
 | D-79 | Màn Buildings–Rooms–Beds dùng route `/buildings` của khung M3 (không phải `/housing`); cấp đang xem nằm trên URL (`?buildingId=`, `?roomId=`). M1 thay `PlaceholderPage` của route này trong `App.tsx` | Sidebar, `roles.ts` và drill-down của Dashboard đã dùng `/buildings` | 2026-12-13 | Phase 4 | M1 chốt, M3 xác nhận khi review PR |
 | D-80 | Cấp Bed search/filter/sort/phân trang ở client trên danh sách giường lấy từ `GET /api/rooms/{id}`; không thêm tham số API | Một phòng tối đa 20 giường và endpoint giường không phân trang | 2026-12-13 | Phase 4 | M1 chốt |
+| D-81 | XML chỉ số: `BuildingCode` và `RoomNumber` trong XSD theo định dạng Housing D-52 (`[A-Z0-9][A-Z0-9-]{0,19}`). Export (`GET /api/readings/export`) bắt buộc `month`, luôn kiểm lại bằng XSD trước khi trả: không có chỉ số → 404, quá 500 dòng (D-69) hoặc dữ liệu không đạt XSD (vd người ghi chưa có StaffCode) → 409 | Mã tạo từ màn Housing phải import/export được (review PR #12 điểm 2); file xuất ra luôn import lại được (kế hoạch mục 7) | 2026-12-13 | UC10, UC11, PR #15 | M2 chốt, M1 xác nhận D-52 |
 
 ## Cả nhóm cần biết (sau Phase 1)
 
