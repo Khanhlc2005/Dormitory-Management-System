@@ -49,7 +49,7 @@ export function RoomList({ buildingId, canWrite, onOpen }: RoomListProps) {
           subtitle: building.data?.name ?? undefined,
           breadcrumbItems: [{ title: <Link to="/buildings">Buildings</Link> }, { title: code }],
           actions: canWrite && (
-            <Tooltip title={buildingInactive ? 'BR-05: tòa nhà Inactive, không thêm được phòng.' : undefined}>
+            <Tooltip title={buildingInactive ? 'BR-05: Rooms cannot be added to an Inactive building.' : undefined}>
               <Button type="primary" icon={<PlusOutlined />} disabled={!building.data || buildingInactive} onClick={() => setEditing('new')}>
                 New room
               </Button>
@@ -117,14 +117,14 @@ export function RoomList({ buildingId, canWrite, onOpen }: RoomListProps) {
                     <RowActions
                       name={`room ${room.roomNumber}`}
                       onEdit={() => setEditing(room)}
-                      deleteDisabledReason={!room.isActive && room.bedCount > 0 ? 'Phòng đã ở trạng thái Inactive.' : undefined}
+                      deleteDisabledReason={!room.isActive && room.bedCount > 0 ? 'The room is already Inactive.' : undefined}
                       onDelete={() =>
                         remove.ask({
                           title: `Delete room ${room.roomNumber}?`,
                           description:
                             room.bedCount === 0
-                              ? 'Phòng chưa có giường nên sẽ bị xóa hẳn (nếu đã có dữ liệu khác tham chiếu thì chuyển Inactive).'
-                              : 'Phòng đã có giường nên sẽ chuyển sang Inactive. Không thực hiện được khi còn hợp đồng hiệu lực (BR-05).',
+                              ? 'The room has no beds, so it will be permanently deleted (or set to Inactive if other data refers to it).'
+                              : 'The room has beds, so it will be set to Inactive. This is not allowed while there are active contracts (BR-05).',
                           run: () => housingApi.deleteRoom(room.id),
                         })
                       }
@@ -154,7 +154,7 @@ export function RoomList({ buildingId, canWrite, onOpen }: RoomListProps) {
               name: 'capacity',
               label: 'Capacity (beds)',
               kind: 'number',
-              hint: current ? `Phòng đang có ${current.bedCount} giường (BR-02).` : undefined,
+              hint: current ? `Beds currently in this room: ${current.bedCount} (BR-02).` : undefined,
             },
             { name: 'monthlyRentPerBed', label: 'Monthly rent per bed (VND)', kind: 'number' },
             ...(current ? [{ name: 'isActive' as const, label: 'Active', kind: 'switch' as const }] : []),

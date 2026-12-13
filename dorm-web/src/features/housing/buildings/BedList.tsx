@@ -66,7 +66,7 @@ export function BedList({ roomId, canWrite }: { roomId: number; canWrite: boolea
             { title: number },
           ],
           actions: canWrite && (
-            <Tooltip title={full ? `BR-01: phòng đã đủ ${capacity} giường.` : undefined}>
+            <Tooltip title={full ? `BR-01: The room already has ${capacity} beds.` : undefined}>
               <Button type="primary" icon={<PlusOutlined />} disabled={!room.data || full} onClick={() => setEditing('new')}>
                 Add bed
               </Button>
@@ -80,8 +80,8 @@ export function BedList({ roomId, canWrite }: { roomId: number; canWrite: boolea
                 type="warning"
                 showIcon
                 style={{ width: '100%' }}
-                title={`Phòng đã đủ sức chứa: ${bedCount} / ${capacity} giường (BR-01).`}
-                description={canWrite ? 'Muốn thêm giường, hãy tăng Capacity của phòng trước.' : undefined}
+                title={`The room is full: ${bedCount} / ${capacity} beds (BR-01).`}
+                description={canWrite ? 'To add a bed, increase the room Capacity first.' : undefined}
               />
             )}
             {remove.alert}
@@ -120,7 +120,7 @@ export function BedList({ roomId, canWrite }: { roomId: number; canWrite: boolea
                       onDelete={() =>
                         remove.ask({
                           title: `Delete bed ${bed.bedCode}?`,
-                          description: 'Giường đã từng có hợp đồng sẽ không xóa được; hãy chuyển sang Maintenance.',
+                          description: 'A bed that has had a contract cannot be deleted. Change it to Maintenance instead.',
                           run: () => housingApi.deleteBed(bed.id),
                         })
                       }

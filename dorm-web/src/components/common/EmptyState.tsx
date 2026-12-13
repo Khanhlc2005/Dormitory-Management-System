@@ -8,8 +8,8 @@ export interface EmptyStateProps {
 }
 
 export const EmptyState: React.FC<EmptyStateProps> = ({
-  title = 'Không có dữ liệu',
-  description = 'Thử thay đổi bộ lọc hoặc mở rộng khoảng thời gian tìm kiếm.',
+  title = 'No data',
+  description = 'Try changing the filters or using a wider date range.',
   action,
 }) => (
   <div

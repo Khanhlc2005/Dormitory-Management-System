@@ -22,10 +22,10 @@ export const ForbiddenPage: React.FC = () => {
       <Result
         status="403"
         title="403 Forbidden"
-        subTitle="Bạn không có quyền truy cập vào trang này theo vai trò hiện tại."
+        subTitle="Your current role does not have access to this page."
         extra={
           <Button type="primary" onClick={() => navigate(home, { replace: true })}>
-            Quay về trang chính
+            Back to home page
           </Button>
         }
       />

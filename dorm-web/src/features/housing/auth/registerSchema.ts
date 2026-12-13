@@ -13,26 +13,26 @@ function latestBirthDate(minAge: number): string {
 /** Độ dài khớp cấu hình bảng Residents; mật khẩu khớp mặc định của ASP.NET Core Identity. */
 export const registerSchema = z
   .object({
-    studentCode: z.string().trim().min(1, 'Vui lòng nhập mã sinh viên.').max(30, 'Tối đa 30 ký tự.'),
-    fullName: z.string().trim().min(1, 'Vui lòng nhập họ tên.').max(200, 'Tối đa 200 ký tự.'),
+    studentCode: z.string().trim().min(1, 'Please enter your student code.').max(30, 'Maximum 30 characters.'),
+    fullName: z.string().trim().min(1, 'Please enter your full name.').max(200, 'Maximum 200 characters.'),
     dateOfBirth: z
       .string()
-      .min(1, 'Vui lòng chọn ngày sinh.')
-      .refine((value) => value <= latestBirthDate(16), 'Bạn phải đủ 16 tuổi.'),
-    phone: z.string().trim().regex(/^0\d{9}$/, 'Số điện thoại gồm 10 chữ số, bắt đầu bằng 0.'),
-    email: z.string().trim().email('Email không đúng định dạng.').max(256, 'Tối đa 256 ký tự.'),
+      .min(1, 'Please select your date of birth.')
+      .refine((value) => value <= latestBirthDate(16), 'You must be at least 16 years old.'),
+    phone: z.string().trim().regex(/^0\d{9}$/, 'The phone number must have 10 digits and start with 0.'),
+    email: z.string().trim().email('Invalid email format.').max(256, 'Maximum 256 characters.'),
     password: z
       .string()
-      .min(8, 'Mật khẩu tối thiểu 8 ký tự.')
-      .regex(/[a-z]/, 'Cần ít nhất một chữ thường.')
-      .regex(/[A-Z]/, 'Cần ít nhất một chữ hoa.')
-      .regex(/\d/, 'Cần ít nhất một chữ số.')
-      .regex(/[^a-zA-Z0-9]/, 'Cần ít nhất một ký tự đặc biệt.'),
-    confirmPassword: z.string().min(1, 'Vui lòng nhập lại mật khẩu.'),
+      .min(8, 'The password must be at least 8 characters.')
+      .regex(/[a-z]/, 'At least one lowercase letter is required.')
+      .regex(/[A-Z]/, 'At least one uppercase letter is required.')
+      .regex(/\d/, 'At least one digit is required.')
+      .regex(/[^a-zA-Z0-9]/, 'At least one special character is required.'),
+    confirmPassword: z.string().min(1, 'Please confirm your password.'),
   })
   .refine((values) => values.password === values.confirmPassword, {
     path: ['confirmPassword'],
-    message: 'Mật khẩu nhập lại không khớp.',
+    message: 'The passwords do not match.',
   });
 
 export type RegisterFormValues = z.infer<typeof registerSchema>;
