@@ -69,7 +69,7 @@ public class InvoiceApiTests(PostgresFixture pg) : IClassFixture<PostgresFixture
         await using var factory = CreateFactory();
         var client = await LoginAsync(factory, "finance@dorm.test");
 
-        var res = await client.PostAsJsonAsync("/api/invoices/generate", new { month = DateTime.UtcNow.AddHours(7).ToString("yyyy-MM") });
+        var res = await client.PostAsJsonAsync("/api/invoices/generate", new { month = Dorm.Application.Common.VietnamTime.Today(TimeProvider.System).ToString("yyyy-MM") });
 
         res.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await res.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("ruleCode").GetString().Should().Be("BR-25");
