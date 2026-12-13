@@ -66,6 +66,7 @@ builder.Services.AddScoped<IBedService, BedService>();
 builder.Services.AddScoped<ReadingService>();
 builder.Services.AddScoped<IReadingService>(sp => sp.GetRequiredService<ReadingService>());
 builder.Services.AddScoped<IReadingImportService, ReadingImportService>();
+builder.Services.AddScoped<IInvoiceService, InvoiceService>();
 // D-39: XSD nhung trong Dorm.Api; nap ngay luc khoi dong de sai ten resource / XSD loi thi app dung som
 using (var xsd = typeof(Program).Assembly.GetManifestResourceStream("Dorm.Api.Schemas.UtilityReadings.xsd")
     ?? throw new InvalidOperationException("Khong tim thay resource Dorm.Api.Schemas.UtilityReadings.xsd."))
