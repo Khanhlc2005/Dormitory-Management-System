@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 using Dorm.Application.Common;
 using Dorm.Application.Modules.Access.Dtos;
@@ -18,6 +19,8 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
 
 namespace Dorm.Tests.Housing;
 
@@ -75,11 +78,13 @@ public class ResidentApiTests(PostgresFixture pg) : IClassFixture<PostgresFixtur
         TestHost.Create(new Dictionary<string, string?>
         {
             ["ConnectionStrings:Default"] = pg.ConnectionString,
-            ["Jwt:Key"] = TestHost.RandomJwtKey(),
+            ["Jwt:Key"] = JwtKey,
             ["Seed:Enabled"] = "true",
             ["Seed:DemoPassword"] = DemoPassword,
             ["Database:MigrateOnStartup"] = "true",
         });
+
+    private static readonly string JwtKey = TestHost.RandomJwtKey();
 
     private static async Task<HttpClient> ClientAsAsync(WebApplicationFactory<Program> factory, string email)
     {
@@ -296,6 +301,27 @@ public class ResidentApiTests(PostgresFixture pg) : IClassFixture<PostgresFixtur
             (await RuleCodeAsync(response)).Should().Be("BR-09");
         else
             (await response.Content.ReadFromJsonAsync<ResidentDto>())!.Status.Should().Be("Inactive");
+    }
+
+    [DockerFact]
+    public async Task Token_without_sub_gets_401_not_500()
+    {
+        await using var factory = CreateFactory();
+        var client = factory.CreateClient();
+        var token = new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+        {
+            Issuer = "dorm-api", Audience = "dorm-web", // theo appsettings.json
+            Expires = DateTime.UtcNow.AddMinutes(5),
+            Claims = new Dictionary<string, object> { ["role"] = Roles.Resident },
+            SigningCredentials = new(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(JwtKey)), SecurityAlgorithms.HmacSha256),
+        });
+        client.DefaultRequestHeaders.Authorization = new("Bearer", token);
+
+        await ProblemAsync(await client.GetAsync("/api/residents"), HttpStatusCode.Unauthorized);
+        await ProblemAsync(await client.GetAsync("/api/residents/1"), HttpStatusCode.Unauthorized);
+        await ProblemAsync(await client.PutAsJsonAsync("/api/residents/1",
+            new UpdateResidentRequest("Sinh vien gia", new(2005, 1, 1), "0900000000", "a@dorm.test", null)),
+            HttpStatusCode.Unauthorized);
     }
 
     [DockerFact]
