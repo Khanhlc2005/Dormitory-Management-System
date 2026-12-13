@@ -18,8 +18,8 @@ export const PlaceholderPage: React.FC<PlaceholderPageProps> = ({
   <div>
     <PageHeader eyebrow={eyebrow} title={title} subtitle={subtitle} />
     <EmptyState
-      title={`Module đang được phát triển (${owner})`}
-      description="Route và phân quyền đã sẵn sàng trong khung Frontend dùng chung."
+      title={`This module is under development (${owner})`}
+      description="The route and permissions are ready in the shared frontend layout."
     />
   </div>
 );

@@ -11,8 +11,8 @@ import { ROLE_HOME_ROUTE } from '../auth/roles';
 import { RegisterForm } from '../features/housing/auth/RegisterForm';
 
 const loginSchema = z.object({
-  email: z.string().trim().email('Email không đúng định dạng.'),
-  password: z.string().min(1, 'Vui lòng nhập mật khẩu.'),
+  email: z.string().trim().email('Invalid email format.'),
+  password: z.string().min(1, 'Please enter your password.'),
 });
 
 type LoginFormValues = z.infer<typeof loginSchema>;
