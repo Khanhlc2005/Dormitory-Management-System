@@ -21,7 +21,7 @@ export function ResidentFormModal({ resident, onClose }: { resident: Resident; o
         { name: 'fullName', label: 'Full name' },
         { name: 'dateOfBirth', label: 'Date of birth', kind: 'date' },
         { name: 'phone', label: 'Phone' },
-        { name: 'email', label: 'Email', hint: 'Email cũng là tên đăng nhập.' },
+        { name: 'email', label: 'Email', hint: 'The email is also your sign-in name.' },
       ]}
       onSubmit={save.mutateAsync}
       onClose={onClose}

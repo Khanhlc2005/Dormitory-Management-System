@@ -89,10 +89,10 @@ public class ResidentService(
         if (caller.IsResident)
         {
             if (statusChanged)
-                throw new ForbiddenException("Bạn không được đổi trạng thái hồ sơ.");
+                throw new ForbiddenException("You are not allowed to change the profile status.");
             // BR-07: ho so chua duoc duyet (hoac da ngung) chi duoc xem.
             if (resident.Status != ResidentStatus.Approved)
-                throw new ForbiddenException("BR-07: Hồ sơ chưa được duyệt hoặc đã ngừng hoạt động nên chỉ được xem.");
+                throw new ForbiddenException("BR-07: The profile is not approved or is inactive, so it can only be viewed.");
         }
         else if (statusChanged)
         {
@@ -108,7 +108,7 @@ public class ResidentService(
 
         // Email la ten dang nhap: doi ho so thi doi ca tai khoan Identity trong cung transaction.
         var user = await users.FindByIdAsync(resident.UserId.ToString())
-            ?? throw new NotFoundException("Tài khoản của cư dân", resident.UserId);
+            ?? throw new NotFoundException($"Resident account {resident.UserId} was not found.");
         var emailChanged = !string.Equals(user.Email, email, StringComparison.OrdinalIgnoreCase);
         if (emailChanged || user.FullName != fullName)
         {
@@ -122,7 +122,7 @@ public class ResidentService(
             user.FullName = fullName;
             var result = await users.UpdateAsync(user);
             if (!result.Succeeded)
-                throw new ConflictException("Không cập nhật được tài khoản: " + string.Join(", ", result.Errors.Select(e => e.Code)));
+                throw new ConflictException("Could not update the account: " + string.Join(", ", result.Errors.Select(e => e.Code)));
         }
 
         resident.FullName = fullName;
@@ -154,7 +154,7 @@ public class ResidentService(
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var resident = await LockAndLoadAsync(id, ct);
         if (resident.Status != ResidentStatus.Pending)
-            throw new BusinessRuleException("BR-08", $"Chỉ hồ sơ Pending mới được duyệt hoặc từ chối (hiện là {resident.Status}).");
+            throw new BusinessRuleException("BR-08", $"Only Pending profiles can be approved or rejected (current status: {resident.Status}).");
 
         using (currentUser.BeginAction(actionName))
         {
@@ -173,12 +173,12 @@ public class ResidentService(
     {
         if (resident.Status != ResidentStatus.Approved || newStatus != ResidentStatus.Inactive)
             throw new BusinessRuleException("BR-09",
-                $"Không đổi được {resident.Status} sang {newStatus}: ở đây chỉ cho phép Approved sang Inactive.");
+                $"Cannot change {resident.Status} to {newStatus}: only Approved to Inactive is allowed here.");
 
         var today = HousingTime.Today(clock);
         // Tinh ca hop dong Terminated: ngay cham dut chua qua thi cu dan van dang o.
         if (await db.Contracts.AnyAsync(c => c.ResidentId == resident.Id && c.EndDate >= today, ct))
-            throw new BusinessRuleException("BR-09", "Cư dân còn hợp đồng có ngày kết thúc từ hôm nay trở đi.");
+            throw new BusinessRuleException("BR-09", "The resident still has a contract that ends today or later.");
     }
 
     private async Task<Resident> LockAndLoadAsync(int id, CancellationToken ct)
@@ -190,10 +190,10 @@ public class ResidentService(
     private static void EnsureOwner(int residentUserId, ResidentCaller caller)
     {
         if (caller.OwnUserId is { } own && own != residentUserId)
-            throw new ForbiddenException("Bạn chỉ được xem và sửa hồ sơ của mình.");
+            throw new ForbiddenException("You can only view and edit your own profile.");
     }
 
-    private static NotFoundException NotFound(int id) => new($"Không tìm thấy cư dân {id}.");
+    private static NotFoundException NotFound(int id) => new($"Resident {id} was not found.");
 
     private static readonly Expression<Func<Resident, ResidentDto>> ToDto = r =>
         new ResidentDto(r.Id, r.UserId, r.StudentCode, r.FullName, r.DateOfBirth, r.Phone, r.Email,

@@ -14,9 +14,9 @@ const STATUSES = ['Pending', 'Approved', 'Rejected', 'Inactive'];
 type Action = 'approve' | 'reject' | 'deactivate';
 
 const CONFIRM: Record<Action, { title: string; description: string; confirmText: string }> = {
-  approve: { title: 'Approve resident?', description: 'Hồ sơ chuyển sang Approved và có thể được tạo hợp đồng.', confirmText: 'Approve' },
-  reject: { title: 'Reject resident?', description: 'Rejected là trạng thái cuối, không đổi lại được (BR-08).', confirmText: 'Reject' },
-  deactivate: { title: 'Mark resident inactive?', description: 'Chỉ thực hiện được khi không còn hợp đồng kết thúc từ hôm nay trở đi (BR-09).', confirmText: 'Mark inactive' },
+  approve: { title: 'Approve resident?', description: 'The profile will be set to Approved and can receive a contract.', confirmText: 'Approve' },
+  reject: { title: 'Reject resident?', description: 'Rejected is a final status and cannot be changed (BR-08).', confirmText: 'Reject' },
+  deactivate: { title: 'Mark resident inactive?', description: 'This is only allowed when no contract ends today or later (BR-09).', confirmText: 'Mark inactive' },
 };
 
 interface ResidentListProps {
@@ -70,7 +70,7 @@ export function ResidentList({ canWrite, initialStatus, tabs }: ResidentListProp
   return (
     <>
       <ListPage<Resident>
-        header={{ eyebrow: 'HOUSING', title: 'Residents & contracts', subtitle: 'Duyệt hồ sơ và quản lý cư dân.' }}
+        header={{ eyebrow: 'HOUSING', title: 'Residents & contracts', subtitle: 'Review profiles and manage residents.' }}
         filters={
           <>
             {tabs}

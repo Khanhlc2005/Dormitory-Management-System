@@ -8,9 +8,9 @@ import { ResidentFormModal } from './ResidentFormModal';
 import { ResidentInfo } from './ResidentInfo';
 
 const NOTICE: Record<string, string> = {
-  Pending: 'Hồ sơ đang chờ duyệt. Trong lúc này bạn chỉ xem được hồ sơ của mình (BR-07).',
-  Rejected: 'Hồ sơ đã bị từ chối (xem ghi chú bên dưới).',
-  Inactive: 'Hồ sơ đã ngừng hoạt động.',
+  Pending: 'Your profile is awaiting approval. For now, you can only view your own profile (BR-07).',
+  Rejected: 'Your profile was rejected (see the note below).',
+  Inactive: 'Your profile is inactive.',
 };
 
 /** Resident xem hồ sơ của mình; server chỉ trả hồ sơ đó. */
@@ -27,7 +27,7 @@ export function MyProfile() {
       <PageHeader
         eyebrow="MY ACCOUNT"
         title="My profile"
-        subtitle="Hồ sơ cư dân của bạn."
+        subtitle="Your resident profile."
         actions={resident?.status === 'Approved' && <Button onClick={() => setEditing(true)}>Edit profile</Button>}
       />
       {isLoading ? (
@@ -35,7 +35,7 @@ export function MyProfile() {
       ) : isError ? (
         <ErrorState error={error} onRetry={() => void refetch()} />
       ) : !resident ? (
-        <EmptyState title="No resident profile" description="Tài khoản này chưa có hồ sơ cư dân." />
+        <EmptyState title="No resident profile" description="This account does not have a resident profile yet." />
       ) : (
         <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
           {NOTICE[resident.status] && <Alert type="info" showIcon title={NOTICE[resident.status]} />}

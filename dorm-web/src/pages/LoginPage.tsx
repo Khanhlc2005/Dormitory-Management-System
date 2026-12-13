@@ -205,7 +205,7 @@ export const LoginPage: React.FC = () => {
                 <Alert
                   type="success"
                   showIcon
-                  title="Đăng ký thành công. Hồ sơ đang chờ duyệt, bạn có thể đăng nhập."
+                  title="Registration successful. Your profile is awaiting approval. You can now sign in."
                   style={{ marginBottom: 16 }}
                 />
               )}

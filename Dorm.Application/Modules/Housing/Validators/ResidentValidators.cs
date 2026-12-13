@@ -15,16 +15,16 @@ internal static class ResidentFieldRules
         rule.NotEmpty().MaximumLength(200);
 
     public static void ValidPhone<T>(this IRuleBuilder<T, string> rule) =>
-        rule.NotEmpty().Matches(@"^0[0-9]{9}\z").WithMessage("BR-10: Số điện thoại gồm 10 chữ số, bắt đầu bằng 0.");
+        rule.NotEmpty().Matches(@"^0[0-9]{9}\z").WithMessage("BR-10: The phone number must have 10 digits and start with 0.");
 
     public static void ValidEmail<T>(this IRuleBuilder<T, string> rule) =>
         rule.NotEmpty().MaximumLength(256)
-            .Matches(@"^[^@\s]+@[^@\s]+\.[^@\s]+\z").WithMessage("BR-10: Email không đúng định dạng.");
+            .Matches(@"^[^@\s]+@[^@\s]+\.[^@\s]+\z").WithMessage("BR-10: Invalid email format.");
 
     public static void ValidDateOfBirth<T>(this IRuleBuilder<T, DateOnly> rule, TimeProvider clock) =>
-        rule.GreaterThanOrEqualTo(EarliestBirthDate).WithMessage("Ngày sinh không hợp lệ.")
+        rule.GreaterThanOrEqualTo(EarliestBirthDate).WithMessage("Invalid date of birth.")
             .Must(d => ResidentRules.IsOldEnough(d, HousingTime.Today(clock)))
-            .WithMessage($"BR-10: Phải đủ {ResidentRules.MinAge} tuổi.");
+            .WithMessage($"BR-10: You must be at least {ResidentRules.MinAge} years old.");
 }
 
 public class RegisterRequestValidator : AbstractValidator<RegisterRequest>
@@ -38,10 +38,10 @@ public class RegisterRequestValidator : AbstractValidator<RegisterRequest>
         RuleFor(x => x.Email).ValidEmail();
         // Khop mac dinh cua ASP.NET Core Identity (Program.cs chi doi RequiredLength).
         RuleFor(x => x.Password).NotEmpty().MinimumLength(8).MaximumLength(100)
-            .Matches("[a-z]").WithMessage("Cần ít nhất một chữ thường.")
-            .Matches("[A-Z]").WithMessage("Cần ít nhất một chữ hoa.")
-            .Matches("[0-9]").WithMessage("Cần ít nhất một chữ số.")
-            .Matches("[^a-zA-Z0-9]").WithMessage("Cần ít nhất một ký tự đặc biệt.");
+            .Matches("[a-z]").WithMessage("At least one lowercase letter is required.")
+            .Matches("[A-Z]").WithMessage("At least one uppercase letter is required.")
+            .Matches("[0-9]").WithMessage("At least one digit is required.")
+            .Matches("[^a-zA-Z0-9]").WithMessage("At least one special character is required.");
     }
 }
 
@@ -54,7 +54,7 @@ public class UpdateResidentRequestValidator : AbstractValidator<UpdateResidentRe
         RuleFor(x => x.Phone).ValidPhone();
         RuleFor(x => x.Email).ValidEmail();
         RuleFor(x => x.Status).Must(s => s is null || ResidentStatusNames.IsValid(s))
-            .WithMessage($"Status chỉ nhận: {ResidentStatusNames.List}.");
+            .WithMessage($"Status must be one of: {ResidentStatusNames.List}.");
     }
 }
 
@@ -66,14 +66,14 @@ public class ApproveResidentRequestValidator : AbstractValidator<ApproveResident
 public class RejectResidentRequestValidator : AbstractValidator<RejectResidentRequest>
 {
     public RejectResidentRequestValidator() =>
-        RuleFor(x => x.ReviewNote).NotEmpty().WithMessage("BR-08: Bắt buộc nhập lý do từ chối.").MaximumLength(1000);
+        RuleFor(x => x.ReviewNote).NotEmpty().WithMessage("BR-08: A rejection reason is required.").MaximumLength(1000);
 }
 
 public class ResidentListQueryValidator : ListQueryValidator<ResidentListQuery>
 {
     public ResidentListQueryValidator() : base(ResidentSorts.All) =>
         RuleFor(x => x.Status).Must(s => s is null || ResidentStatusNames.IsValid(s))
-            .WithMessage($"Status chỉ nhận: {ResidentStatusNames.List}.");
+            .WithMessage($"Status must be one of: {ResidentStatusNames.List}.");
 }
 
 public static class ResidentSorts

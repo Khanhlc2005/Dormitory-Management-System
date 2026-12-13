@@ -15,7 +15,7 @@ public static class ResidentRules
     public static void EnsureCanHaveContract(ResidentStatus status)
     {
         if (status != ResidentStatus.Approved)
-            throw new BusinessRuleException("BR-09", "Chỉ cư dân đã được duyệt (Approved) mới được tạo hợp đồng.");
+            throw new BusinessRuleException("BR-09", "Only Approved residents can have a contract.");
     }
 
     /// <summary>StudentCode luu IN HOA, email luu chu thuong de unique index khong phan biet hoa thuong (BR-10).</summary>
@@ -29,7 +29,7 @@ public sealed class DuplicateFieldException(string field, string message)
     : AppException(409, "Conflict", $"BR-10: {message}", "BR-10",
         new Dictionary<string, string[]> { [field] = [message] })
 {
-    public static DuplicateFieldException Email() => new("Email", "Email đã được sử dụng.");
+    public static DuplicateFieldException Email() => new("Email", "This email is already in use.");
 
-    public static DuplicateFieldException StudentCode() => new("StudentCode", "Mã sinh viên đã được đăng ký.");
+    public static DuplicateFieldException StudentCode() => new("StudentCode", "This student code is already registered.");
 }

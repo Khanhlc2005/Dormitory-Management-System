@@ -29,10 +29,10 @@ export function ResidentsPage() {
   if (tab === 'contracts') {
     return (
       <div>
-        <PageHeader eyebrow="HOUSING" title="Residents & contracts" subtitle="Quản lý hợp đồng thuê giường." />
+        <PageHeader eyebrow="HOUSING" title="Residents & contracts" subtitle="Manage bed rental contracts." />
         <div style={{ marginBottom: 16 }}>{tabs}</div>
         {/* TODO(M1 Phase 07): tab Contracts. */}
-        <EmptyState title="Contracts are not available yet" description="Chức năng hợp đồng sẽ có ở giai đoạn sau." />
+        <EmptyState title="Contracts are not available yet" description="Contracts will be added in a later phase." />
       </div>
     );
   }
