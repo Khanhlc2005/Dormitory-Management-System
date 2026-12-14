@@ -83,28 +83,28 @@ public class ReadingService(AppDbContext db, TimeProvider clock) : IReadingServi
         // BR-19: khong cho thang o tuong lai
         var thisMonth = FirstOfMonth(Today());
         if (month > thisMonth)
-            return Bad($"Month khong duoc sau thang hien tai ({MonthText.Format(thisMonth)}).", "BR-19");
+            return Bad($"Month cannot be after the current month ({MonthText.Format(thisMonth)}).", "BR-19");
 
         // BR-22: ngay ghi trong thang M hoac toi da 5 ngay dau thang M+1
         if (DateWindowError(month, request.ReadingDate, Today()) is { } dateError) return Bad(dateError, "BR-22");
 
         // BR-24: phong (va toa) dang hoat dong
         var room = await db.Rooms.AsNoTracking().Include(r => r.Building).FirstOrDefaultAsync(r => r.Id == request.RoomId, ct);
-        if (room is null) return BillingResult<ReadingDto>.NotFound("Khong tim thay phong.");
+        if (room is null) return BillingResult<ReadingDto>.NotFound("Room not found.");
         if (!room.IsActive || !room.Building.IsActive)
-            return Conflict("Phong hoac toa nha da vo hieu hoa, khong nhap chi so (BR-24).", "BR-24");
+            return Conflict("The room or building is inactive, so readings cannot be recorded (BR-24).", "BR-24");
 
         // BR-22: nguoi ghi la user dang hoat dong, role MaintenanceStaff hoac DormitoryAdmin
         if (!await IsValidReaderAsync(readerId, ct))
-            return Conflict("Nguoi ghi phai la MaintenanceStaff hoac DormitoryAdmin dang hoat dong (BR-22).", "BR-22");
+            return Conflict("The reader must be an active MaintenanceStaff or DormitoryAdmin (BR-22).", "BR-22");
 
         // BR-23: phong/thang da co hoa don chua huy thi khong ghi them chi so
         if (await IsLockedAsync(room.Id, month, ct))
-            return Conflict("Phong da co hoa don chua huy cho thang nay; khong ghi them chi so (BR-23).", "BR-23");
+            return Conflict("The room already has an active invoice for this month, so no more readings can be recorded (BR-23).", "BR-23");
 
         // BR-19: moi (Room, Month, UtilityType) chi 1 reading
         if (await db.UtilityReadings.AnyAsync(r => r.RoomId == room.Id && r.Month == month && r.UtilityType == type, ct))
-            return Conflict($"Phong da co chi so {type} thang {MonthText.Format(month)} (BR-19).", "BR-19");
+            return Conflict($"The room already has a {type} reading for {MonthText.Format(month)} (BR-19).", "BR-19");
 
         // BR-21: Previous = Current cua reading gan nhat truoc do; khong cho chen thang cu hon reading moi nhat
         var latest = await db.UtilityReadings.AsNoTracking()
@@ -114,28 +114,28 @@ public class ReadingService(AppDbContext db, TimeProvider clock) : IReadingServi
         if (latest is null)
         {
             if (request.PreviousReading is not { } first)
-                return Bad("Reading dau tien cua phong: phai nhap PreviousReading (chi so dau ky) (BR-21).", "BR-21");
+                return Bad("First reading of the room: PreviousReading (opening value) is required (BR-21).", "BR-21");
             previous = first;
         }
         else
         {
             if (latest.Month > month)
-                return Conflict($"Da co chi so thang {MonthText.Format(latest.Month)}; khong nhap bo sung thang cu hon (BR-21).", "BR-21");
+                return Conflict($"A reading for {MonthText.Format(latest.Month)} already exists; earlier months cannot be added (BR-21).", "BR-21");
             if (request.PreviousReading is { } given && given != latest.CurrentReading)
-                return Bad($"PreviousReading phai bang chi so moi cua thang {MonthText.Format(latest.Month)} ({latest.CurrentReading}) (BR-21).", "BR-21");
+                return Bad($"PreviousReading must equal the current value of {MonthText.Format(latest.Month)} ({latest.CurrentReading}) (BR-21).", "BR-21");
             previous = latest.CurrentReading;
         }
 
         // BR-20
         if (request.CurrentReading < previous)
-            return Bad($"CurrentReading ({request.CurrentReading}) phai >= PreviousReading ({previous}) (BR-20).", "BR-20");
+            return Bad($"CurrentReading ({request.CurrentReading}) must be >= PreviousReading ({previous}) (BR-20).", "BR-20");
 
         // BR-18: tariff cung loai, co hieu luc vao ngay 1 cua thang M (D-40)
         var tariff = await db.Tariffs.AsNoTracking()
             .Where(t => t.UtilityType == type && t.EffectiveFrom <= month && (t.EffectiveTo == null || t.EffectiveTo >= month))
             .OrderByDescending(t => t.EffectiveFrom).FirstOrDefaultAsync(ct);
         if (tariff is null)
-            return Conflict($"Khong co tariff {type} hieu luc ngay {month:yyyy-MM-dd} (BR-18).", "BR-18");
+            return Conflict($"No {type} tariff in effect on {month:yyyy-MM-dd} (BR-18).", "BR-18");
 
         var reading = new UtilityReading
         {
@@ -149,7 +149,7 @@ public class ReadingService(AppDbContext db, TimeProvider clock) : IReadingServi
         catch (DbUpdateException ex) when (IsUniqueViolation(ex))
         {
             // 2 request cung luc cho cung (Room, Month, UtilityType)
-            return Conflict($"Phong da co chi so {type} thang {MonthText.Format(month)} (BR-19).", "BR-19");
+            return Conflict($"The room already has a {type} reading for {MonthText.Format(month)} (BR-19).", "BR-19");
         }
         return BillingResult<ReadingDto>.Ok((await GetAsync(reading.Id, ct))!);
     }
@@ -158,25 +158,25 @@ public class ReadingService(AppDbContext db, TimeProvider clock) : IReadingServi
     {
         var reading = await db.UtilityReadings.Include(r => r.Room).ThenInclude(r => r.Building)
             .FirstOrDefaultAsync(r => r.Id == id, ct);
-        if (reading is null) return BillingResult<ReadingDto>.NotFound("Khong tim thay chi so.");
+        if (reading is null) return BillingResult<ReadingDto>.NotFound("Reading not found.");
 
         if (DateWindowError(reading.Month, request.ReadingDate, Today()) is { } dateError) return Bad(dateError, "BR-22");
         if (!reading.Room.IsActive || !reading.Room.Building.IsActive)
-            return Conflict("Phong hoac toa nha da vo hieu hoa, khong sua chi so (BR-24).", "BR-24");
+            return Conflict("The room or building is inactive, so readings cannot be edited (BR-24).", "BR-24");
         if (!await IsValidReaderAsync(readerId, ct))
-            return Conflict("Nguoi ghi phai la MaintenanceStaff hoac DormitoryAdmin dang hoat dong (BR-22).", "BR-22");
+            return Conflict("The reader must be an active MaintenanceStaff or DormitoryAdmin (BR-22).", "BR-22");
 
         // BR-23: khoa khi phong/thang da co hoa don chua huy
         if (await IsLockedAsync(reading.RoomId, reading.Month, ct))
-            return Conflict("Phong da co hoa don chua huy cho thang nay; huy hoa don truoc khi sua chi so (BR-23).", "BR-23");
+            return Conflict("The room has an active invoice for this month; cancel the invoice before editing the reading (BR-23).", "BR-23");
 
         // BR-21: thang sau da lay CurrentReading nay lam Previous -> khong sua de giu chuoi chi so lien mach
         if (await db.UtilityReadings.AnyAsync(r => r.RoomId == reading.RoomId && r.UtilityType == reading.UtilityType && r.Month > reading.Month, ct))
-            return Conflict("Da co chi so cua thang sau; khong sua chi so thang nay (BR-21).", "BR-21");
+            return Conflict("A reading for a later month exists, so this reading cannot be edited (BR-21).", "BR-21");
 
         // BR-20
         if (request.CurrentReading < reading.PreviousReading)
-            return Bad($"CurrentReading ({request.CurrentReading}) phai >= PreviousReading ({reading.PreviousReading}) (BR-20).", "BR-20");
+            return Bad($"CurrentReading ({request.CurrentReading}) must be >= PreviousReading ({reading.PreviousReading}) (BR-20).", "BR-20");
 
         reading.CurrentReading = request.CurrentReading;
         reading.ReadingDate = request.ReadingDate;
@@ -214,10 +214,10 @@ public class ReadingService(AppDbContext db, TimeProvider clock) : IReadingServi
     private static string? DateWindowError(DateOnly month, DateOnly readingDate, DateOnly today)
     {
         if (readingDate > today)
-            return $"ReadingDate khong duoc sau hom nay ({today:yyyy-MM-dd}) (BR-22).";
+            return $"ReadingDate cannot be after today ({today:yyyy-MM-dd}) (BR-22).";
         var last = month.AddMonths(1).AddDays(ReadingGraceDays - 1);
         return readingDate < month || readingDate > last
-            ? $"ReadingDate phai tu {month:yyyy-MM-dd} den {last:yyyy-MM-dd} (BR-22)."
+            ? $"ReadingDate must be from {month:yyyy-MM-dd} to {last:yyyy-MM-dd} (BR-22)."
             : null;
     }
 

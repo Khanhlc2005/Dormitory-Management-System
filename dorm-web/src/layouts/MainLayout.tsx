@@ -78,7 +78,11 @@ export const MainLayout: React.FC = () => {
     const itemsByKey: Record<string, NavItemDef> = {
       '/dashboard': { key: '/dashboard', label: 'Dashboard', icon: <DashboardOutlined /> },
       '/buildings': { key: '/buildings', label: 'Buildings & rooms', icon: <ApartmentOutlined /> },
-      '/residents': { key: '/residents', label: 'Residents & contracts', icon: <TeamOutlined /> },
+      '/residents': {
+        key: '/residents',
+        label: role === ROLES.Resident ? 'My profile' : 'Residents & contracts',
+        icon: <TeamOutlined />,
+      },
       '/readings': { key: '/readings', label: 'Readings & tariffs', icon: <ThunderboltOutlined /> },
       '/invoices': { key: '/invoices', label: 'Invoices & payments', icon: <FileTextOutlined /> },
       '/repairs': {
@@ -111,7 +115,7 @@ export const MainLayout: React.FC = () => {
       case ROLES.FinanceOfficer:
         return [
           { group: 'BILLING', items: pick(['/invoices', '/readings']) },
-          { group: 'HOUSING', items: pick(['/buildings']) },
+          { group: 'HOUSING', items: pick(['/buildings', '/residents']) },
           { group: 'OVERVIEW', items: pick(['/dashboard']) },
         ];
       case ROLES.MaintenanceStaff:
@@ -121,7 +125,7 @@ export const MainLayout: React.FC = () => {
           { group: 'OVERVIEW', items: pick(['/dashboard']) },
         ];
       case ROLES.Resident:
-        return [{ group: 'MY ACCOUNT', items: pick(['/my-dorm', '/repairs']) }];
+        return [{ group: 'MY ACCOUNT', items: pick(['/my-dorm', '/residents', '/repairs']) }];
       default:
         return [];
     }
