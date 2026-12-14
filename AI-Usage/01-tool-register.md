@@ -9,6 +9,7 @@ Mỗi lần dùng AI một dòng. ID trùng với `03-prompt-log/<member>.md`.
 | AI-017 | M1 | Claude Code | Code / Tests | Phase 04B: màn Buildings–Rooms–Beds | Dùng nguyên | `npm run build`, `npm run lint`, `dotnet test` 203/203, 16 bước Edge headless (local) | `aefdf22` (PR #12) |
 | AI-018 | M1 | Claude Code | Code / Tests | Xử lý góp ý review PR #12: đổi mã quyết định, thêm mục sidebar | Dùng nguyên | `dotnet test` 203/203; `npm run build`, `npm run lint`; kiểm sidebar 5 role (local) | `a5a5a29`, `0ade3e4` (PR #12) |
 | AI-020 | M1 | Claude Code | Code | Issue #18: chuyển giao diện M1 và UI dùng chung sang tiếng Anh | Dùng nguyên | grep, `npm run lint`, `npm run build` | `4feac7e`, `1458a7b` (PR #19) |
+| AI-021 | M1 | Claude Code | Code / Tests | Issue #18: dịch phần residents trên PR #16 | Dùng nguyên | `dotnet test` 279/279; `npm run lint`, `npm run build` | `887a919` (PR #16) |
 | AI-001 | M2 | Claude | Planning | Tóm tắt đề SSI-05: vai trò, thực thể, BR, yêu cầu kỹ thuật, rubric | Dùng | Đối chiếu file đề gốc | — (không đổi code) |
 | AI-002 | M2 | Claude | Design | Review 23 sequence diagram so với đề | Dùng tham khảo | Tự xem lại diagram | — (không đổi code) |
 | AI-003 | M2 | Claude | Code | Xác định UC thuộc module Billing | Dùng | — | — (không đổi code) |
@@ -96,6 +97,8 @@ Mỗi lần dùng AI một dòng. ID trùng với `03-prompt-log/<member>.md`.
 | AI-078 | M2 | Claude | Test | Re-review PR #11: điền log AI-075, VietnamTime trong test API, test sinh song song | Sửa | Chờ build + test | chưa commit (PR #11) |
 | AI-079 | M2 | Claude | Code, Test | Gỡ conflict PR #13 sau #11; re-review: IsOverdue, PaidAt offset, test HTTP happy path | Sửa | Chờ build + test | 5373c83 (PR #13) |
 | AI-080 | M2 | Claude | Code | Re-review PR #12 (M1): đổi số D-79/D-80, sidebar | Dùng (approve) | git diff | — (PR #12) |
+| AI-019 | M1 | Claude | Code, Test | Phase 05: đăng ký, Residents API (BR-07 → BR-10), tab Residents | Dùng (D-82 → D-87) | dotnet test 279/279, npm run build, luồng trên Edge headless (local) | 4bf7a81, 34a6b2c |
 | AI-081 | M2 | Claude | Code, Test | UC11 export XML + kiểm XSD, 4 file mẫu, nới XSD theo D-52 | Dùng (D-81) | lxml validate mẫu; dotnet test pass (sau sửa CS1503) | a09ec8a (PR #15) |
 | AI-082 | M2 | Claude | Docs | Sửa theo review PR #15: thêm D-81 vào DECISIONS | Sửa | git diff | a9b6ad7 (PR #15) |
 | AI-083 | M2 | Claude | Code, Test | Re-review PR #15: test xuất → nhập lại, báo rõ phòng thiếu StaffCode, README tariff | Sửa | Chờ build + test | chưa commit (PR #15) |
+| AI-022 | M1 | Claude Code | Code / Tests | Sửa theo review PR #16: đổi mã quyết định, hợp đồng Terminated, 401 khi thiếu `sub` | [CẦN BỔ SUNG] | `dotnet test` 299/299; `npm run build`, `npm run lint` | chưa commit (PR #16) |

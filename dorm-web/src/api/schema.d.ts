@@ -107,7 +107,11 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["ResidentDto"];
+                        "application/json": components["schemas"]["ResidentDto"];
+                        "text/json": components["schemas"]["ResidentDto"];
+                    };
                 };
                 /** @description Bad Request */
                 400: {
@@ -1270,6 +1274,410 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    Month?: string;
+                    Status?: string;
+                    BuildingId?: number;
+                    Overdue?: boolean;
+                    Search?: string;
+                    Sort?: string;
+                    Order?: string;
+                    Page?: number;
+                    PageSize?: number;
+                    EffectivePage?: number;
+                    EffectivePageSize?: number;
+                    IsDescending?: boolean;
+                    Skip?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InvoiceDtoPagedResult"];
+                        "application/json": components["schemas"]["InvoiceDtoPagedResult"];
+                        "text/json": components["schemas"]["InvoiceDtoPagedResult"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invoices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InvoiceDetailDto"];
+                        "application/json": components["schemas"]["InvoiceDetailDto"];
+                        "text/json": components["schemas"]["InvoiceDetailDto"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invoices/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["GenerateInvoicesRequest"];
+                    "text/json": components["schemas"]["GenerateInvoicesRequest"];
+                    "application/*+json": components["schemas"]["GenerateInvoicesRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GenerateInvoicesResult"];
+                        "application/json": components["schemas"]["GenerateInvoicesResult"];
+                        "text/json": components["schemas"]["GenerateInvoicesResult"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invoices/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CancelInvoiceRequest"];
+                    "text/json": components["schemas"]["CancelInvoiceRequest"];
+                    "application/*+json": components["schemas"]["CancelInvoiceRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InvoiceDetailDto"];
+                        "application/json": components["schemas"]["InvoiceDetailDto"];
+                        "text/json": components["schemas"]["InvoiceDetailDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invoices/{id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CreatePaymentRequest"];
+                    "text/json": components["schemas"]["CreatePaymentRequest"];
+                    "application/*+json": components["schemas"]["CreatePaymentRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InvoiceDetailDto"];
+                        "application/json": components["schemas"]["InvoiceDetailDto"];
+                        "text/json": components["schemas"]["InvoiceDetailDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    From?: string;
+                    To?: string;
+                    Search?: string;
+                    Sort?: string;
+                    Order?: string;
+                    Page?: number;
+                    PageSize?: number;
+                    EffectivePage?: number;
+                    EffectivePageSize?: number;
+                    IsDescending?: boolean;
+                    Skip?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PaymentDtoPagedResult"];
+                        "application/json": components["schemas"]["PaymentDtoPagedResult"];
+                        "text/json": components["schemas"]["PaymentDtoPagedResult"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/readings": {
         parameters: {
             query?: never;
@@ -2005,6 +2413,17 @@ export interface paths {
                         "text/json": components["schemas"]["ResidentDtoPagedResult"];
                     };
                 };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
             };
         };
         put?: never;
@@ -2184,6 +2603,17 @@ export interface paths {
                         "text/plain": components["schemas"]["ResidentDto"];
                         "application/json": components["schemas"]["ResidentDto"];
                         "text/json": components["schemas"]["ResidentDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Not Found */
@@ -2911,6 +3341,9 @@ export interface components {
             /** Format: int32 */
             completedRepairs?: number;
         };
+        CancelInvoiceRequest: {
+            reason?: string | null;
+        };
         ChangeRepairStatusRequest: {
             action?: string | null;
             note?: string | null;
@@ -2969,6 +3402,14 @@ export interface components {
             startDate?: string;
             /** Format: date */
             endDate?: string;
+        };
+        CreatePaymentRequest: {
+            /** Format: double */
+            amount?: number;
+            method?: string | null;
+            referenceNo?: string | null;
+            /** Format: date-time */
+            paidAt?: string | null;
         };
         CreateReadingRequest: {
             /** Format: int32 */
@@ -3037,6 +3478,86 @@ export interface components {
             waterM3?: number;
             repairs?: components["schemas"]["RepairStatusSummaryDto"];
         };
+        GenerateInvoicesRequest: {
+            month?: string | null;
+        };
+        GenerateInvoicesResult: {
+            month?: string | null;
+            created?: components["schemas"]["GeneratedInvoiceDto"][] | null;
+            /** Format: int32 */
+            skipped?: number;
+            missing?: components["schemas"]["MissingReadingRoomDto"][] | null;
+            vacant?: components["schemas"]["VacantRoomDto"][] | null;
+        };
+        GeneratedInvoiceDto: {
+            /** Format: int32 */
+            id?: number;
+            invoiceNo?: string | null;
+            /** Format: int32 */
+            contractId?: number;
+            /** Format: int32 */
+            residentId?: number;
+            /** Format: int32 */
+            roomId?: number;
+            /** Format: double */
+            totalAmount?: number;
+        };
+        InvoiceDetailDto: {
+            invoice?: components["schemas"]["InvoiceDto"];
+            lines?: components["schemas"]["InvoiceLineDto"][] | null;
+            payments?: components["schemas"]["PaymentDto"][] | null;
+        };
+        InvoiceDto: {
+            /** Format: int32 */
+            id?: number;
+            invoiceNo?: string | null;
+            /** Format: int32 */
+            contractId?: number;
+            /** Format: int32 */
+            residentId?: number;
+            residentName?: string | null;
+            /** Format: int32 */
+            roomId?: number;
+            buildingCode?: string | null;
+            roomNumber?: string | null;
+            month?: string | null;
+            /** Format: date */
+            issueDate?: string;
+            /** Format: date */
+            dueDate?: string;
+            /** Format: double */
+            totalAmount?: number;
+            /** Format: double */
+            paidAmount?: number;
+            /** Format: double */
+            balance?: number;
+            status?: string | null;
+            isOverdue?: boolean;
+            cancelReason?: string | null;
+        };
+        InvoiceDtoPagedResult: {
+            items?: components["schemas"]["InvoiceDto"][] | null;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int32 */
+            totalCount?: number;
+        };
+        InvoiceLineDto: {
+            /** Format: int32 */
+            id?: number;
+            lineType?: string | null;
+            description?: string | null;
+            /** Format: double */
+            quantity?: number;
+            /** Format: double */
+            unitPrice?: number;
+            /** Format: double */
+            amount?: number;
+            /** Format: int32 */
+            readingId?: number | null;
+        };
         LoginRequest: {
             email?: string | null;
             password?: string | null;
@@ -3046,6 +3567,13 @@ export interface components {
             /** Format: date-time */
             expiresAt?: string;
             user?: components["schemas"]["UserInfoDto"];
+        };
+        MissingReadingRoomDto: {
+            /** Format: int32 */
+            roomId?: number;
+            buildingCode?: string | null;
+            roomNumber?: string | null;
+            missingTypes?: string[] | null;
         };
         MonthlyReportPointDto: {
             month?: string | null;
@@ -3061,6 +3589,31 @@ export interface components {
             newRepairs?: number;
             /** Format: int32 */
             completedRepairs?: number;
+        };
+        PaymentDto: {
+            /** Format: int32 */
+            id?: number;
+            /** Format: int32 */
+            invoiceId?: number;
+            invoiceNo?: string | null;
+            /** Format: double */
+            amount?: number;
+            /** Format: date-time */
+            paidAt?: string;
+            method?: string | null;
+            referenceNo?: string | null;
+            /** Format: int32 */
+            recordedBy?: number;
+            recordedByName?: string | null;
+        };
+        PaymentDtoPagedResult: {
+            items?: components["schemas"]["PaymentDto"][] | null;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int32 */
+            totalCount?: number;
         };
         ProblemDetails: {
             type?: string | null;
@@ -3381,6 +3934,16 @@ export interface components {
             /** Format: int32 */
             residentId?: number | null;
             residentStatus?: string | null;
+        };
+        VacantRoomDto: {
+            /** Format: int32 */
+            roomId?: number;
+            buildingCode?: string | null;
+            roomNumber?: string | null;
+            /** Format: double */
+            electricityConsumption?: number;
+            /** Format: double */
+            waterConsumption?: number;
         };
         ValidationProblemDetails: {
             type?: string | null;
