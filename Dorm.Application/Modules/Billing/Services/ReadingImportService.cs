@@ -65,14 +65,14 @@ public class ReadingImportService(AppDbContext db, ReadingService readings, Read
                     errors.Add(new("Business", row.Line, row.Position, $"{RowPath}[{row.Index}]", message, rule));
 
                 if (!rooms.TryGetValue((row.BuildingCode, row.RoomNumber), out var roomId))
-                { Fail($"Khong tim thay phong {row.BuildingCode}-{row.RoomNumber}.", null); continue; }
+                { Fail($"Room {row.BuildingCode}-{row.RoomNumber} not found.", null); continue; }
 
                 // Dong thang truoc cua cung phong/loai da loi -> bo qua de khong bao loi BR-21 day chuyen
                 if (failedChains.Contains((roomId, row.UtilityType))) continue;
 
                 if (!staff.TryGetValue(row.StaffCode, out var readerId))
                 {
-                    Fail($"Khong tim thay nhan vien co ma {row.StaffCode} (BR-22).", "BR-22");
+                    Fail($"No staff member with code {row.StaffCode} (BR-22).", "BR-22");
                     failedChains.Add((roomId, row.UtilityType));
                     continue;
                 }
@@ -84,10 +84,10 @@ public class ReadingImportService(AppDbContext db, ReadingService readings, Read
                 var result = await readings.CreateCoreAsync(request, readerId, ReadingSource.XmlImport, ct);
 
                 string? error = null, rule = null;
-                if (!result.IsSuccess) (error, rule) = (result.Title ?? "Dong khong hop le.", result.RuleCode);
+                if (!result.IsSuccess) (error, rule) = (result.Title ?? "Invalid row.", result.RuleCode);
                 else if (result.Value!.TariffCode != row.TariffCode || result.Value.UnitPrice != row.UnitPrice)
                     // BR-18: tariff ghi trong file phai dung tariff dang hieu luc cua thang (D-65)
-                    (error, rule) = ($"Tariff trong file ({row.TariffCode}, {row.UnitPrice}) khac tariff hieu luc thang {row.Month} ({result.Value.TariffCode}, {result.Value.UnitPrice}) (BR-18).", "BR-18");
+                    (error, rule) = ($"The tariff in the file ({row.TariffCode}, {row.UnitPrice}) differs from the tariff in effect for {row.Month} ({result.Value.TariffCode}, {result.Value.UnitPrice}) (BR-18).", "BR-18");
 
                 if (error is null) { await tx.ReleaseSavepointAsync("row", ct); continue; }
 
@@ -120,7 +120,7 @@ public class ReadingImportService(AppDbContext db, ReadingService readings, Read
     {
         if (errors.Count <= MaxErrors) return new(0, errors);
         var shown = errors.Take(MaxErrors).ToList();
-        shown.Add(new(errors[MaxErrors].Stage, null, null, null, $"Con {errors.Count - MaxErrors} loi khac khong hien thi."));
+        shown.Add(new(errors[MaxErrors].Stage, null, null, null, $"{errors.Count - MaxErrors} more errors not shown."));
         return new(0, shown);
     }
 
@@ -135,7 +135,7 @@ public class ReadingImportService(AppDbContext db, ReadingService readings, Read
         {
             buffer.Write(chunk, 0, n);
             if (buffer.Length > MaxBytes)
-                return ([], [new("File", null, null, null, $"File vuot qua {MaxBytes / 1024} KB.")]);
+                return ([], [new("File", null, null, null, $"The file exceeds {MaxBytes / 1024} KB.")]);
         }
         buffer.Position = 0;
 

@@ -26,19 +26,19 @@ public class CreateReadingRequestValidator : AbstractValidator<CreateReadingRequ
     {
         RuleFor(x => x.RoomId).GreaterThan(0);
         RuleFor(x => x.Month).Must(m => MonthText.TryParse(m, out _))
-            .WithMessage("Month phai dang yyyy-MM.");
+            .WithMessage("Month must be in yyyy-MM format.");
         RuleFor(x => x.UtilityType).Must(UtilityTypeNames.IsValid)
-            .WithMessage("UtilityType phai la Electricity hoac Water.");
+            .WithMessage("UtilityType must be Electricity or Water.");
         // BR-20 (phia server; DB con CHECK constraint)
         RuleFor(x => x.PreviousReading!.Value).GreaterThanOrEqualTo(0).PrecisionScale(12, 2, true)
             .OverridePropertyName(nameof(CreateReadingRequest.PreviousReading))
             .When(x => x.PreviousReading.HasValue)
-            .WithMessage("PreviousReading phai >= 0, toi da 2 chu so thap phan (BR-20).");
+            .WithMessage("PreviousReading must be >= 0 with at most 2 decimal places (BR-20).");
         RuleFor(x => x.CurrentReading).GreaterThanOrEqualTo(0).PrecisionScale(12, 2, true)
-            .WithMessage("CurrentReading phai >= 0, toi da 2 chu so thap phan (BR-20).");
+            .WithMessage("CurrentReading must be >= 0 with at most 2 decimal places (BR-20).");
         RuleFor(x => x.CurrentReading).GreaterThanOrEqualTo(x => x.PreviousReading!.Value)
             .When(x => x.PreviousReading.HasValue)
-            .WithMessage("CurrentReading phai >= PreviousReading (BR-20).");
+            .WithMessage("CurrentReading must be >= PreviousReading (BR-20).");
         RuleFor(x => x.ReadingDate).NotEmpty();
     }
 }
@@ -48,7 +48,7 @@ public class UpdateReadingRequestValidator : AbstractValidator<UpdateReadingRequ
     public UpdateReadingRequestValidator()
     {
         RuleFor(x => x.CurrentReading).GreaterThanOrEqualTo(0).PrecisionScale(12, 2, true)
-            .WithMessage("CurrentReading phai >= 0, toi da 2 chu so thap phan (BR-20).");
+            .WithMessage("CurrentReading must be >= 0 with at most 2 decimal places (BR-20).");
         RuleFor(x => x.ReadingDate).NotEmpty();
     }
 }
@@ -62,17 +62,17 @@ public class ReadingListQueryValidator : AbstractValidator<ReadingListQuery>
     {
         RuleFor(x => x.Sort)
             .Must(s => s is null || Sorts.Contains(s, StringComparer.OrdinalIgnoreCase))
-            .WithMessage($"Sort chi nhan: {string.Join(", ", Sorts)}.");
+            .WithMessage($"Sort accepts only: {string.Join(", ", Sorts)}.");
         RuleFor(x => x.Order)
             .Must(o => o is null || o.Equals("asc", StringComparison.OrdinalIgnoreCase) || o.Equals("desc", StringComparison.OrdinalIgnoreCase))
-            .WithMessage("Order chi nhan asc hoac desc.");
+            .WithMessage("Order accepts only asc or desc.");
         RuleFor(x => x.Page).GreaterThanOrEqualTo(1);
         RuleFor(x => x.PageSize).InclusiveBetween(1, 100);
         RuleFor(x => x.Search).MaximumLength(100);
         RuleFor(x => x.Month).Must(m => MonthText.TryParse(m, out _))
-            .When(x => !string.IsNullOrWhiteSpace(x.Month)).WithMessage("Month phai dang yyyy-MM.");
+            .When(x => !string.IsNullOrWhiteSpace(x.Month)).WithMessage("Month must be in yyyy-MM format.");
         RuleFor(x => x.UtilityType).Must(UtilityTypeNames.IsValid)
-            .When(x => !string.IsNullOrWhiteSpace(x.UtilityType)).WithMessage("UtilityType phai la Electricity hoac Water.");
+            .When(x => !string.IsNullOrWhiteSpace(x.UtilityType)).WithMessage("UtilityType must be Electricity or Water.");
     }
 }
 
@@ -80,7 +80,7 @@ public class ReadingExportQueryValidator : AbstractValidator<ReadingExportQuery>
 {
     public ReadingExportQueryValidator()
     {
-        RuleFor(x => x.Month).NotEmpty().Must(m => MonthText.TryParse(m, out _)).WithMessage("Month bat buoc, dang yyyy-MM.");
+        RuleFor(x => x.Month).NotEmpty().Must(m => MonthText.TryParse(m, out _)).WithMessage("Month is required, in yyyy-MM format.");
         RuleFor(x => x.BuildingId).GreaterThan(0).When(x => x.BuildingId is not null);
     }
 }

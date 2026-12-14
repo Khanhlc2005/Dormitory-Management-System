@@ -54,6 +54,10 @@ internal static class HousingDb
     public static bool IsForeignKeyViolation(DbUpdateException ex) =>
         ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation };
 
+    /// <summary>Duyet, tu choi, chuyen Inactive; Phase 06 tao hop dong khoa Bed truoc, Resident sau.</summary>
+    public static Task LockResidentAsync(this AppDbContext db, int residentId, CancellationToken ct) =>
+        db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"Residents\" WHERE \"Id\" = {residentId} FOR UPDATE", ct);
+
     /// <summary>
     /// Quy uoc xoa (D-05): thu xoa cung; neu bang khac van tham chieu (FK) thi chuyen sang vo hieu hoa.
     /// </summary>

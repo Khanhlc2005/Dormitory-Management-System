@@ -41,15 +41,15 @@ public class ReadingExportService(AppDbContext db, TimeProvider clock, ReadingXm
             .Take(MaxRows + 1).ToListAsync(ct);
 
         if (rows.Count == 0)
-            return BillingResult<ReadingExportFile>.NotFound($"Khong co chi so thang {MonthText.Format(month)}.");
+            return BillingResult<ReadingExportFile>.NotFound($"No readings found for {MonthText.Format(month)}.");
         if (rows.Count > MaxRows)
             return BillingResult<ReadingExportFile>.Conflict(
-                $"Qua {MaxRows} chi so; loc theo buildingId de xuat tung toa (D-69).");
+                $"More than {MaxRows} readings; filter by buildingId to export one building at a time (D-69).");
 
         // BR-22 / XSD: nguoi ghi phai co StaffCode; bao ro phong va loai chi so dau tien bi thieu
         if (rows.FirstOrDefault(r => string.IsNullOrEmpty(r.StaffCode)) is { } noCode)
             return BillingResult<ReadingExportFile>.Conflict(
-                $"Chi so {noCode.UtilityType} phong {noCode.BuildingCode}-{noCode.RoomNumber}: nguoi ghi chua co StaffCode, khong xuat duoc XML (BR-22).", "BR-22");
+                $"{noCode.UtilityType} reading of room {noCode.BuildingCode}-{noCode.RoomNumber}: the reader has no StaffCode, so the XML cannot be exported (BR-22).", "BR-22");
 
         var doc = new XDocument(new XDeclaration("1.0", "UTF-8", null),
             new XElement(Ns + "UtilityReadingBatch",
@@ -70,7 +70,7 @@ public class ReadingExportService(AppDbContext db, TimeProvider clock, ReadingXm
         doc.Validate(schema.Set, (_, e) => errors.Add(e.Message));
         if (errors.Count > 0)
             return BillingResult<ReadingExportFile>.Conflict(
-                $"Du lieu khong dat XSD, khong xuat duoc (D-81): {string.Join(" | ", errors.Distinct().Take(5))}");
+                $"The data does not pass the XSD and cannot be exported (D-81): {string.Join(" | ", errors.Distinct().Take(5))}");
 
         var content = doc.Declaration + Environment.NewLine + doc.ToString();
         var name = query.BuildingId is { } b ? $"readings-{MonthText.Format(month)}-building-{b}.xml" : $"readings-{MonthText.Format(month)}.xml";

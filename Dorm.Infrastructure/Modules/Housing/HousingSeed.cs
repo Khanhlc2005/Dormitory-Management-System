@@ -11,7 +11,7 @@ namespace Dorm.Infrastructure.Modules.Housing;
 /// Du lieu gia. Idempotent: chi them dong con thieu, khoa theo Code / (Toa, RoomNumber) / (Phong, BedCode);
 /// khong ghi de dong da co (Admin co the da sua).
 /// Ca dac biet cho Dashboard: 3 giuong Maintenance, phong C203 vo hieu hoa (khong co hop dong).
-/// TODO(Phase 05): ho so Resident (Approved) cho resident@dorm.test; TODO(Phase 07): hop dong mau.
+/// Kem ho so Resident Approved cho resident@dorm.test. TODO(Phase 07): hop dong mau.
 /// </summary>
 public static class HousingSeed
 {
@@ -85,6 +85,26 @@ public static class HousingSeed
                 }
             }
         }
+        await db.SaveChangesAsync(ct);
+        await SeedDemoResidentAsync(db, ct);
+    }
+
+    public const string DemoResidentEmail = "resident@dorm.test";
+    public const string DemoStudentCode = "SV000001";
+
+    private static async Task SeedDemoResidentAsync(AppDbContext db, CancellationToken ct)
+    {
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Email == DemoResidentEmail, ct);
+        if (user is null) return;
+        if (await db.Residents.AnyAsync(r => r.UserId == user.Id || r.Email == DemoResidentEmail
+                || r.StudentCode == DemoStudentCode, ct)) return;
+
+        db.Residents.Add(new Resident
+        {
+            UserId = user.Id, StudentCode = DemoStudentCode, FullName = user.FullName,
+            DateOfBirth = new DateOnly(2005, 1, 15), Phone = "0900000001", Email = DemoResidentEmail,
+            Status = ResidentStatus.Approved,
+        });
         await db.SaveChangesAsync(ct);
     }
 }

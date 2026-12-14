@@ -14,12 +14,12 @@ import { BuildingsPage } from './features/housing/buildings/BuildingsPage';
 import { InvoicesPage } from './features/billing/InvoicesPage';
 import { MyDormPage } from './features/billing/MyDormPage';
 import { ReadingsPage } from './features/billing/ReadingsPage';
+import { ResidentsPage } from './features/housing/residents/ResidentsPage';
 import { AuditLogPage } from './features/service/AuditLogPage';
 import { DashboardPage } from './features/service/DashboardPage';
 import { RepairsPage } from './features/service/RepairsPage';
 import { ForbiddenPage } from './pages/ForbiddenPage';
 import { LoginPage } from './pages/LoginPage';
-import { PlaceholderPage } from './pages/PlaceholderPage';
 
 const HomeRedirect: React.FC = () => {
   const { isAuthenticated, user } = useAuth();
@@ -79,13 +79,8 @@ export const App: React.FC = () => (
       <Route
         path="/residents"
         element={
-          <RoleGuard allowedRoles={[ROLES.DormitoryAdmin, ROLES.Manager, ROLES.FinanceOfficer]}>
-            <PlaceholderPage
-              eyebrow="HOUSING"
-              title="Residents & contracts"
-              subtitle="Duyệt hồ sơ cư dân và quản lý hợp đồng thuê giường."
-              owner="M1 · Housing"
-            />
+          <RoleGuard allowedRoles={[ROLES.DormitoryAdmin, ROLES.Manager, ROLES.FinanceOfficer, ROLES.Resident]}>
+            <ResidentsPage />
           </RoleGuard>
         }
       />

@@ -63,6 +63,8 @@ builder.Services.AddScoped<ITariffService, TariffService>();
 builder.Services.AddScoped<IBuildingService, BuildingService>();
 builder.Services.AddScoped<IRoomService, RoomService>();
 builder.Services.AddScoped<IBedService, BedService>();
+builder.Services.AddScoped<IRegistrationService, RegistrationService>();
+builder.Services.AddScoped<IResidentService, ResidentService>();
 builder.Services.AddScoped<ReadingService>();
 builder.Services.AddScoped<IReadingService>(sp => sp.GetRequiredService<ReadingService>());
 builder.Services.AddScoped<IReadingImportService, ReadingImportService>();
@@ -94,6 +96,7 @@ using (var scope = app.Services.CreateScope())
 {
     await AccessSeed.SeedAsync(scope.ServiceProvider);
     await HousingSeed.SeedAsync(scope.ServiceProvider);
+    await Dorm.Application.Modules.Billing.BillingSeed.SeedAsync(scope.ServiceProvider);
     await ServiceSeed.SeedAsync(scope.ServiceProvider);
 }
 

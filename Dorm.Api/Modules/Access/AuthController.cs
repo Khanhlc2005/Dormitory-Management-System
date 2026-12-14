@@ -1,5 +1,6 @@
 using Dorm.Application.Modules.Access.Dtos;
 using Dorm.Application.Modules.Access.Services;
+using Dorm.Application.Modules.Housing.Dtos;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -9,15 +10,19 @@ namespace Dorm.Api.Modules.Access;
 [ApiController]
 [Route("api/auth")]
 [AllowAnonymous]
-public class AuthController(IAuthService auth, IValidator<LoginRequest> loginValidator) : ControllerBase
+public class AuthController(IAuthService auth, IRegistrationService registration, IValidator<LoginRequest> loginValidator)
+    : ControllerBase
 {
-    /// <summary>Resident tu dang ky: tao user + ho so Resident Pending (BR-07, BR-10). Phase 5.</summary>
+    /// <summary>Resident tu dang ky: tao user + ho so Resident Pending (BR-07, BR-10).</summary>
     [HttpPost("register")]
-    [ProducesResponseType(StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ResidentDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public IActionResult Register([FromBody] RegisterRequest request)
-        => StatusCode(StatusCodes.Status501NotImplemented);
+    public async Task<ActionResult<ResidentDto>> Register([FromBody] RegisterRequest request, CancellationToken ct)
+    {
+        var resident = await registration.RegisterAsync(request, ct);
+        return Created($"/api/residents/{resident.Id}", resident);
+    }
 
     [HttpPost("login")]
     [ProducesResponseType(typeof(LoginResponse), StatusCodes.Status200OK)]

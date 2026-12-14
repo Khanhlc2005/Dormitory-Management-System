@@ -69,7 +69,7 @@ public class TariffService(AppDbContext db, TimeProvider clock) : ITariffService
         // D-31: khong cho tariff moi hieu luc tu qua khu (tranh dong bieu gia cu hoi to).
         var today = Today();
         if (request.EffectiveFrom < today)
-            return BillingResult<TariffDto>.BadRequest($"EffectiveFrom khong duoc truoc hom nay ({today:yyyy-MM-dd}).");
+            return BillingResult<TariffDto>.BadRequest($"EffectiveFrom cannot be before today ({today:yyyy-MM-dd}).");
 
         if (await db.Tariffs.AnyAsync(t => t.Code == code, ct))
             return BillingResult<TariffDto>.Conflict("Ma tariff da ton tai.");
@@ -79,7 +79,7 @@ public class TariffService(AppDbContext db, TimeProvider clock) : ITariffService
         {
             if (request.EffectiveFrom <= current.EffectiveFrom)
                 return BillingResult<TariffDto>.BadRequest(
-                    $"EffectiveFrom phai sau {current.EffectiveFrom:yyyy-MM-dd} (ngay bat dau cua tariff hien hanh {current.Code}).");
+                    $"EffectiveFrom must be after {current.EffectiveFrom:yyyy-MM-dd} (start date of the current tariff {current.Code}).");
             current.EffectiveTo = request.EffectiveFrom.AddDays(-1);
         }
 
@@ -95,7 +95,7 @@ public class TariffService(AppDbContext db, TimeProvider clock) : ITariffService
         catch (DbUpdateException ex) when (IsUniqueViolation(ex))
         {
             // Unique index (Code, tariff hien hanh moi loai) bat truong hop 2 request tao cung luc.
-            return BillingResult<TariffDto>.Conflict("Tariff vua bi nguoi khac thay doi. Hay tai lai danh sach.");
+            return BillingResult<TariffDto>.Conflict("The tariff was just changed by someone else. Please reload the list.");
         }
         return BillingResult<TariffDto>.Ok(ToDto(tariff));
     }
@@ -103,7 +103,7 @@ public class TariffService(AppDbContext db, TimeProvider clock) : ITariffService
     public async Task<BillingResult<TariffDto>> UpdateAsync(int id, UpdateTariffRequest request, CancellationToken ct = default)
     {
         var tariff = await db.Tariffs.FirstOrDefaultAsync(t => t.Id == id, ct);
-        if (tariff is null) return BillingResult<TariffDto>.NotFound("Khong tim thay tariff.");
+        if (tariff is null) return BillingResult<TariffDto>.NotFound("Tariff not found.");
 
         var code = request.Code.Trim();
         if (await db.Tariffs.AnyAsync(t => t.Code == code && t.Id != id, ct))
@@ -111,14 +111,14 @@ public class TariffService(AppDbContext db, TimeProvider clock) : ITariffService
 
         if (request.UnitPrice != tariff.UnitPrice && await IsUsedAsync(id, ct))
             return BillingResult<TariffDto>.Conflict(
-                "Tariff da duoc dung cho chi so, khong duoc sua don gia. Hay tao tariff moi (BR-18).");
+                "The tariff is already used by readings, so its unit price cannot be changed. Create a new tariff instead (BR-18).");
 
         tariff.Code = code;
         tariff.UnitPrice = request.UnitPrice;
         try { await db.SaveChangesAsync(ct); }
         catch (DbUpdateException ex) when (IsUniqueViolation(ex))
         {
-            return BillingResult<TariffDto>.Conflict("Tariff vua bi nguoi khac thay doi. Hay tai lai danh sach.");
+            return BillingResult<TariffDto>.Conflict("The tariff was just changed by someone else. Please reload the list.");
         }
         return BillingResult<TariffDto>.Ok(ToDto(tariff));
     }

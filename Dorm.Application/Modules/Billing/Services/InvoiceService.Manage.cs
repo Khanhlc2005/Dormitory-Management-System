@@ -51,10 +51,10 @@ public partial class InvoiceService
     public async Task<BillingResult<InvoiceDetailDto>> GetAsync(int id, InvoiceViewer viewer, CancellationToken ct = default)
     {
         var exists = await db.Invoices.AsNoTracking().AnyAsync(i => i.Id == id, ct);
-        if (!exists) return BillingResult<InvoiceDetailDto>.NotFound("Khong tim thay hoa don.");
+        if (!exists) return BillingResult<InvoiceDetailDto>.NotFound("Invoice not found.");
         var detail = await DetailAsync((await ScopeAsync(viewer, ct)).Where(i => i.Id == id), ct);
         // Resident xem hoa don cua nguoi khac -> 403
-        return detail is null ? BillingResult<InvoiceDetailDto>.Forbidden("Khong phai hoa don cua ban.") : BillingResult<InvoiceDetailDto>.Ok(detail);
+        return detail is null ? BillingResult<InvoiceDetailDto>.Forbidden("This invoice does not belong to you.") : BillingResult<InvoiceDetailDto>.Ok(detail);
     }
 
     public async Task<BillingResult<InvoiceDetailDto>> CancelAsync(int id, CancelInvoiceRequest request, CancellationToken ct = default)
@@ -63,12 +63,12 @@ public partial class InvoiceService
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"Invoices\" WHERE \"Id\" = {id} FOR UPDATE", ct);
         var invoice = await db.Invoices.FirstOrDefaultAsync(i => i.Id == id, ct);
-        if (invoice is null) return BillingResult<InvoiceDetailDto>.NotFound("Khong tim thay hoa don.");
+        if (invoice is null) return BillingResult<InvoiceDetailDto>.NotFound("Invoice not found.");
         if (invoice.Status == InvoiceStatus.Cancelled)
-            return BillingResult<InvoiceDetailDto>.Conflict("Hoa don da huy truoc do (BR-31).", "BR-31");
+            return BillingResult<InvoiceDetailDto>.Conflict("The invoice has already been cancelled (BR-31).", "BR-31");
         // BR-31: chi huy hoa don chua co thanh toan
         if (invoice.PaidAmount > 0 || await db.Payments.AnyAsync(p => p.InvoiceId == id, ct))
-            return BillingResult<InvoiceDetailDto>.Conflict("Hoa don da co thanh toan, khong huy duoc (BR-31).", "BR-31");
+            return BillingResult<InvoiceDetailDto>.Conflict("The invoice already has payments and cannot be cancelled (BR-31).", "BR-31");
 
         invoice.Status = InvoiceStatus.Cancelled;
         invoice.CancelReason = request.Reason.Trim();

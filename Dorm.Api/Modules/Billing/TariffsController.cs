@@ -25,7 +25,7 @@ public class TariffsController(
     {
         if (!string.IsNullOrWhiteSpace(query.UtilityType) && !UtilityTypeNames.IsValid(query.UtilityType))
         {
-            ModelState.AddModelError(nameof(query.UtilityType), "UtilityType phai la Electricity hoac Water.");
+            ModelState.AddModelError(nameof(query.UtilityType), "UtilityType must be Electricity or Water.");
             return ValidationProblem(ModelState);
         }
         return Ok(await tariffs.ListAsync(query, ct));
@@ -39,7 +39,7 @@ public class TariffsController(
     {
         var dto = await tariffs.GetAsync(id, ct);
         return dto is null
-            ? BillingProblem.Create(this, StatusCodes.Status404NotFound, "Khong tim thay tariff.", null)
+            ? BillingProblem.Create(this, StatusCodes.Status404NotFound, "Tariff not found.", null)
             : Ok(dto);
     }
 

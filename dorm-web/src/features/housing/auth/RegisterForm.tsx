@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Alert, Button, Form, Input } from 'antd';
 import { Controller, useForm } from 'react-hook-form';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { apiClient, parseApiError } from '../../../api/client';
 import type { components } from '../../../api/schema';
 import { registerSchema, vietnamToday, type RegisterFormValues } from './registerSchema';
@@ -20,23 +20,23 @@ const EMPTY_VALUES: RegisterFormValues = {
 };
 
 const FIELDS: { name: keyof RegisterFormValues; label: string; type?: string; autoComplete?: string }[] = [
-  { name: 'studentCode', label: 'Mã sinh viên' },
-  { name: 'fullName', label: 'Họ và tên', autoComplete: 'name' },
-  { name: 'dateOfBirth', label: 'Ngày sinh', type: 'date', autoComplete: 'bday' },
-  { name: 'phone', label: 'Số điện thoại', type: 'tel', autoComplete: 'tel' },
+  { name: 'studentCode', label: 'Student code' },
+  { name: 'fullName', label: 'Full name', autoComplete: 'name' },
+  { name: 'dateOfBirth', label: 'Date of birth', type: 'date', autoComplete: 'bday' },
+  { name: 'phone', label: 'Phone number', type: 'tel', autoComplete: 'tel' },
   { name: 'email', label: 'Email', type: 'email', autoComplete: 'email' },
-  { name: 'password', label: 'Mật khẩu', type: 'password', autoComplete: 'new-password' },
-  { name: 'confirmPassword', label: 'Nhập lại mật khẩu', type: 'password', autoComplete: 'new-password' },
+  { name: 'password', label: 'Password', type: 'password', autoComplete: 'new-password' },
+  { name: 'confirmPassword', label: 'Confirm password', type: 'password', autoComplete: 'new-password' },
 ];
 
 export const RegisterForm: React.FC = () => {
-  const [notice, setNotice] = useState<{ type: 'success' | 'info' | 'error'; message: string } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const navigate = useNavigate();
   const [submitting, setSubmitting] = useState(false);
 
   const {
     control,
     handleSubmit,
-    reset,
     setError,
     formState: { errors },
   } = useForm<RegisterFormValues>({
@@ -50,11 +50,7 @@ export const RegisterForm: React.FC = () => {
     try {
       const body: RegisterRequest = values;
       await apiClient.post('/api/auth/register', body);
-      reset(EMPTY_VALUES);
-      setNotice({
-        type: 'success',
-        message: 'Đăng ký thành công. Hồ sơ đang chờ duyệt, bạn có thể đăng nhập.',
-      });
+      navigate('/login', { replace: true, state: { registered: true } });
     } catch (err) {
       const apiError = parseApiError(err);
       // Server trả tên trường kiểu PascalCase ("Email"), form dùng camelCase.
@@ -62,15 +58,7 @@ export const RegisterForm: React.FC = () => {
         const field = FIELDS.find((f) => f.name.toLowerCase() === key.toLowerCase());
         if (field) setError(field.name, { message: messages[0] });
       }
-      // TODO(M1 Phase 5): bỏ nhánh 501 khi POST /api/auth/register chạy thật.
-      setNotice(
-        apiError.status === 501
-          ? { type: 'info', message: 'Chức năng đăng ký chưa sẵn sàng. Vui lòng quay lại sau.' }
-          : {
-              type: 'error',
-              message: apiError.ruleCode ? `${apiError.ruleCode}: ${apiError.message}` : apiError.message,
-            },
-      );
+      setNotice(apiError.ruleCode && !apiError.message.startsWith(apiError.ruleCode) ? `${apiError.ruleCode}: ${apiError.message}` : apiError.message);
     } finally {
       setSubmitting(false);
     }
@@ -78,9 +66,7 @@ export const RegisterForm: React.FC = () => {
 
   return (
     <Form layout="vertical" onFinish={handleSubmit(onSubmit)}>
-      {notice && (
-        <Alert type={notice.type} showIcon title={notice.message} style={{ marginBottom: 16 }} />
-      )}
+      {notice && <Alert type="error" showIcon title={notice} style={{ marginBottom: 16 }} />}
 
       {FIELDS.map(({ name, label, type, autoComplete }) => (
         <Form.Item
@@ -107,14 +93,8 @@ export const RegisterForm: React.FC = () => {
       ))}
 
       <Button type="primary" htmlType="submit" block loading={submitting} size="large">
-        Đăng ký
+        Register
       </Button>
-
-      {notice?.type === 'success' && (
-        <div style={{ textAlign: 'center', marginTop: 12 }}>
-          <Link to="/login">Đến trang đăng nhập</Link>
-        </div>
-      )}
     </Form>
   );
 };
