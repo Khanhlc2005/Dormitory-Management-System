@@ -105,5 +105,10 @@ Mỗi lần dùng AI một dòng. ID trùng với `03-prompt-log/<member>.md`.
 | AI-084 | M2 | Claude | Code | Review PR #16 (M1): Residents API, đăng ký, tab Residents | Dùng (approve ở re-review) | git diff | — (PR #16) |
 | AI-085 | M2 | Claude | Code | Review PR #19 (M1): giao diện tiếng Anh (issue #18) | Dùng (approve) | git diff | — (PR #19) |
 | AI-086 | M2 | Claude | Code | Issue #18: subtitle Billing + message API Billing sang tiếng Anh | Dùng (D-88) | grep; dotnet test xanh, CI xanh | 76117e8 (PR #20) |
+| AI-087 | M2 | Claude | Code, Test | BillingSeed: tariff, cư dân/hợp đồng demo, chỉ số 06–11/2026, hóa đơn + thanh toán; test kiểm tay A101 | Dùng (D-89) | dotnet test không lỗi | 2d2f48f (PR #21) |
+| AI-089 | M2 | Claude | Code | Sửa theo review PR #21: D-89, kiểm kết quả service, idempotent theo giai đoạn, try/catch, chọn giường trống | Sửa | dotnet test xanh | 89cb1ff (PR #21) |
+| AI-090 | M2 | Claude | Code | Re-review PR #16 (M1): đổi số D-82 → D-87, TerminatedAt khi Inactive, 401 thiếu sub | Dùng (approve) | git diff | — (PR #16) |
 | AI-091 | M2 | Claude | Code | Review PR #20: title BillingProblem theo Shared kit, điền log AI-084 → AI-086 | Sửa | CI xanh | a42091a, 115ffea (PR #20) |
 | AI-092 | M2 | Claude | Code | Gỡ conflict PR #20 sau PR #16 (DECISIONS, tool-register) | Sửa | Chờ build + test | chưa commit (PR #20) |
+| AI-093 | M2 | Claude | Code | Re-review PR #21: gỡ conflict sau PR #16, thanh toán seed theo từng hóa đơn, sinh lại sau hủy, không nuốt hủy tác vụ | Sửa | Chờ build + test | chưa commit (PR #21) |
+| AI-094 | M2 | Claude | Code | Review PR #23 (M1): Contracts API, exclusion constraint, D-90 → D-93 | Chờ quyết định | git diff | — (PR #23) |
