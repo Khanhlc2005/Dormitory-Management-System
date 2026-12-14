@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, Form, Input, InputNumber, Modal, Select, message } from 'antd';
 import { billingApi, errorText, MONTH_PATTERN, previousMonth, type Reading, type UtilityType } from './api';
@@ -20,7 +20,13 @@ interface Values {
 /** UC09: ghi chỉ số mới hoặc sửa CurrentReading/ReadingDate. Server kiểm BR-18 → BR-24. */
 export const ReadingFormModal: React.FC<Props> = ({ reading, onClose }) => {
   const [form] = Form.useForm<Values>();
+  const [typed, setTyped] = useState('');
   const [roomSearch, setRoomSearch] = useState('');
+  // Chờ 300 ms sau lần gõ cuối mới gọi API tìm phòng
+  useEffect(() => {
+    const timer = setTimeout(() => setRoomSearch(typed.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [typed]);
   const queryClient = useQueryClient();
   const rooms = useQuery({ queryKey: ['billing', 'rooms', roomSearch], queryFn: () => billingApi.rooms(roomSearch), enabled: !reading });
 
@@ -61,7 +67,7 @@ export const ReadingFormModal: React.FC<Props> = ({ reading, onClose }) => {
             <Select
               showSearch
               filterOption={false}
-              onSearch={setRoomSearch}
+              onSearch={setTyped}
               loading={rooms.isLoading}
               placeholder="Search room number"
               options={rooms.data?.items.map((r) => ({ value: r.id, label: `${r.buildingCode} · ${r.roomNumber}` }))}

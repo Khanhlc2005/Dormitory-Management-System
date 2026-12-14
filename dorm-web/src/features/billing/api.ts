@@ -129,8 +129,9 @@ export const billingApi = {
   importXml: async (file: File) => {
     const form = new FormData();
     form.append('file', file);
+    // Bỏ Content-Type mặc định (application/json) để trình duyệt tự đặt multipart kèm boundary
     return (await apiClient.post<{ imported: number }>('/api/readings/import', form, {
-      headers: { 'Content-Type': 'multipart/form-data' },
+      headers: { 'Content-Type': undefined },
     })).data;
   },
   exportXml: async (month: string, buildingId?: number) =>

@@ -7,7 +7,11 @@ import { billingApi, type Invoice } from './api';
 import { InvoiceDetailDrawer } from './InvoiceDetailDrawer';
 import { InvoiceStatusTag } from './InvoiceStatusTag';
 
-/** Màn của Resident: hóa đơn của mình (server tự lọc theo tài khoản, D-75), số còn nợ, chi tiết từng hóa đơn. */
+/**
+ * Màn của Resident: hóa đơn của mình (server tự lọc theo tài khoản, D-75), số còn nợ, chi tiết từng hóa đơn.
+ * Phạm vi hiện tại: chỉ phần hóa đơn. Giường/hợp đồng (API M1) và yêu cầu sửa chữa (M3) thêm sau.
+ * Tổng còn nợ tính trên tối đa 100 hóa đơn gần nhất (đủ cho 1 cư dân trong phạm vi đồ án).
+ */
 export const MyDormPage: React.FC = () => {
   const { user } = useAuth();
   const [page, setPage] = useState(1);
@@ -37,7 +41,7 @@ export const MyDormPage: React.FC = () => {
         </Col>
         <Col xs={24} md={8}>
           <Card style={{ borderColor: '#E2E8F0' }}>
-            <Statistic title="My room" value={latest ? `${latest.buildingCode} · ${latest.roomNumber}` : '—'} />
+            <Statistic title="Room (latest invoice)" value={latest ? `${latest.buildingCode} · ${latest.roomNumber}` : '—'} />
           </Card>
         </Col>
       </Row>

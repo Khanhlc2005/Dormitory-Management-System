@@ -13,11 +13,14 @@ export const ExportXmlModal: React.FC<{ onClose: () => void }> = ({ onClose }) =
     mutationFn: async ({ month, buildingId }: { month: string; buildingId?: number }) => {
       const blob = await billingApi.exportXml(month, buildingId);
       const url = URL.createObjectURL(blob);
+      // Gắn vào DOM và thu hồi URL sau khi click: Firefox/Safari cần vậy mới tải được
       const a = document.createElement('a');
       a.href = url;
       a.download = buildingId ? `readings-${month}-building-${buildingId}.xml` : `readings-${month}.xml`;
+      document.body.appendChild(a);
       a.click();
-      URL.revokeObjectURL(url);
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     },
     onSuccess: onClose,
   });

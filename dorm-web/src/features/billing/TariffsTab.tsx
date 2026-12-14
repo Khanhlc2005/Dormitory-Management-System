@@ -11,7 +11,8 @@ export const TariffsTab: React.FC<{ canWrite: boolean }> = ({ canWrite }) => {
   const [pageSize, setPageSize] = useState(10);
   const [type, setType] = useState<UtilityType>();
   const [creating, setCreating] = useState(false);
-  const query = { page, pageSize, utilityType: type, sort: 'effectiveFrom', order: 'desc' as const };
+  // Không gửi sort: mặc định của server là ngày hiệu lực mới nhất trước
+  const query = { page, pageSize, utilityType: type };
   const tariffs = useQuery({ queryKey: ['billing', 'tariffs', query], queryFn: () => billingApi.tariffs(query) });
 
   return (

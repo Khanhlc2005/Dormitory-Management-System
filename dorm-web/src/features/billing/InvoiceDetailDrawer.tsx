@@ -118,6 +118,8 @@ const PaymentModal: React.FC<{ detail: InvoiceDetail; onClose: () => void }> = (
     mutationFn: (v: { amount: number; method: 'Cash' | 'BankTransfer'; referenceNo?: string; paidAt?: string }) =>
       billingApi.pay(detail.invoice.id, {
         ...v,
+        // Đổi sang Cash thì bỏ mã giao dịch đã nhập trước đó
+        referenceNo: v.method === 'BankTransfer' ? v.referenceNo?.trim() : undefined,
         // datetime-local là giờ máy; toISOString() gửi kèm "Z" (D-76)
         paidAt: v.paidAt ? new Date(v.paidAt).toISOString() : undefined,
       }),
