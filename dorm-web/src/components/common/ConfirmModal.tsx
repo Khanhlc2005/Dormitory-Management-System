@@ -85,7 +85,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             status={error ? 'error' : undefined}
           />
           {error && (
-            <div style={{ color: '#DC2626', fontSize: 12, marginTop: 2 }}>{error}</div>
+            <div style={{ color: '#DC2626', fontSize: 12, marginTop: 4 }}>{error}</div>
           )}
         </div>
       )}
