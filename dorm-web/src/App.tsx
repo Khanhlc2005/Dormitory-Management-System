@@ -11,6 +11,9 @@ import {
 import { RoleGuard } from './auth/RoleGuard';
 import { MainLayout } from './layouts/MainLayout';
 import { BuildingsPage } from './features/housing/buildings/BuildingsPage';
+import { InvoicesPage } from './features/billing/InvoicesPage';
+import { MyDormPage } from './features/billing/MyDormPage';
+import { ReadingsPage } from './features/billing/ReadingsPage';
 import { AuditLogPage } from './features/service/AuditLogPage';
 import { DashboardPage } from './features/service/DashboardPage';
 import { RepairsPage } from './features/service/RepairsPage';
@@ -92,12 +95,7 @@ export const App: React.FC = () => (
         path="/readings"
         element={
           <RoleGuard allowedRoles={[ROLES.DormitoryAdmin, ROLES.Manager, ROLES.FinanceOfficer, ROLES.MaintenanceStaff]}>
-            <PlaceholderPage
-              eyebrow="BILLING"
-              title="Readings & tariffs"
-              subtitle="Ghi chỉ số điện nước, bảng giá và Import/Export XML."
-              owner="M2 · Billing"
-            />
+            <ReadingsPage />
           </RoleGuard>
         }
       />
@@ -105,12 +103,7 @@ export const App: React.FC = () => (
         path="/invoices"
         element={
           <RoleGuard allowedRoles={[ROLES.DormitoryAdmin, ROLES.Manager, ROLES.FinanceOfficer]}>
-            <PlaceholderPage
-              eyebrow="BILLING"
-              title="Invoices & payments"
-              subtitle="Sinh hóa đơn hàng tháng và ghi nhận thanh toán."
-              owner="M2 · Billing"
-            />
+            <InvoicesPage />
           </RoleGuard>
         }
       />
@@ -118,12 +111,7 @@ export const App: React.FC = () => (
         path="/my-dorm"
         element={
           <RoleGuard allowedRoles={[ROLES.Resident]}>
-            <PlaceholderPage
-              eyebrow="MY ACCOUNT"
-              title="My dorm"
-              subtitle="Thông tin giường ở, hợp đồng, hóa đơn và yêu cầu của tôi."
-              owner="M2 · Billing"
-            />
+            <MyDormPage />
           </RoleGuard>
         }
       />
