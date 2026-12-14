@@ -22,7 +22,8 @@ namespace Dorm.Application.Modules.Billing;
 /// - Phong tieu thu cao (A103, B101), thap (B102), bang 0 (A201) cho bao cao abnormal usage.
 /// - Hoa don sinh qua InvoiceService (khong chen tay); thanh toan qua PaymentService:
 ///   Paid, PartiallyPaid, Unpaid qua han, Unpaid con han (thang 11) va 1 hoa don da huy roi sinh lai.
-/// Idempotent: da co chi so hoac hoa don thi bo qua phan Billing (D-89).
+/// Idempotent theo tung giai doan (D-89): chi so (1 lan SaveChanges), sinh hoa don (BR-30 tu bo qua), thanh toan, huy.
+/// Loi trong seed chi ghi log, khong lam app dung khoi dong.
 /// </summary>
 public static class BillingSeed
 {
@@ -67,14 +68,25 @@ public static class BillingSeed
         var password = config["Seed:DemoPassword"];
         if (string.IsNullOrWhiteSpace(password)) return;
 
+        var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("BillingSeed");
+        try
+        {
+            await RunAsync(services, password, logger, ct);
+        }
+        catch (Exception ex)
+        {
+            // Seed demo khong duoc lam sap app tren Azure (review PR #21 diem 4)
+            logger.LogError(ex, "BillingSeed loi, bo qua du lieu demo Billing.");
+        }
+    }
+
+    private static async Task RunAsync(IServiceProvider services, string password, ILogger logger, CancellationToken ct)
+    {
         var db = services.GetRequiredService<AppDbContext>();
         var users = services.GetRequiredService<UserManager<AppUser>>();
-        var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("BillingSeed");
 
         var elec = await EnsureTariffAsync(db, ElectricityCode, UtilityType.Electricity, 3000, ct);
         var water = await EnsureTariffAsync(db, WaterCode, UtilityType.Water, 15000, ct);
-        if (await db.UtilityReadings.AnyAsync(ct) || await db.Invoices.AnyAsync(ct)) return;
-
         var reader = await db.Users.FirstOrDefaultAsync(u => u.StaffCode == "ST001", ct);
         var finance = await db.Users.FirstOrDefaultAsync(u => u.Email == "finance@dorm.test", ct);
         var rooms = await db.Rooms.Include(r => r.Building).Include(r => r.Beds)
@@ -85,10 +97,21 @@ public static class BillingSeed
             return;
         }
 
-        await EnsureContractsAsync(db, users, password, rooms, ct);
-        await AddReadingsAsync(db, rooms, elec, water, reader.Id, ct);
-        await AddInvoicesAndPaymentsAsync(db, finance.Id, ct);
-        logger.LogInformation("BillingSeed: da tao chi so 06-11/2026, hoa don va thanh toan demo.");
+        // Phong seed da co chi so khong phai do seed tao (du lieu that) -> khong chen chuoi chi so demo
+        var roomIds = rooms.Values.Select(r => r.Id).ToList();
+        var seeded = await db.UtilityReadings.AnyAsync(r => roomIds.Contains(r.RoomId) && r.Month == FirstMonth, ct);
+        if (!seeded && await db.UtilityReadings.AnyAsync(r => roomIds.Contains(r.RoomId), ct))
+        {
+            logger.LogWarning("BillingSeed bo qua: phong demo da co chi so that.");
+            return;
+        }
+
+        await EnsureContractsAsync(db, users, password, rooms, logger, ct);
+        if (!seeded) await AddReadingsAsync(db, rooms, elec, water, reader.Id, ct);
+        await GenerateInvoicesAsync(db, logger, ct);
+        await AddPaymentsAsync(db, finance.Id, logger, ct);
+        await CancelAndRegenerateAsync(db, logger, ct);
+        logger.LogInformation("BillingSeed: du lieu demo Billing 06-11/2026 da san sang.");
     }
 
     private static async Task<Tariff?> EnsureTariffAsync(AppDbContext db, string code, UtilityType type, decimal price, CancellationToken ct)
@@ -106,16 +129,19 @@ public static class BillingSeed
     }
 
     private static async Task EnsureContractsAsync(AppDbContext db, UserManager<AppUser> users, string password,
-        Dictionary<string, Room> rooms, CancellationToken ct)
+        Dictionary<string, Room> rooms, ILogger logger, CancellationToken ct)
     {
-        var bedIndex = new Dictionary<string, int>();
         foreach (var (email, name, code, roomNumber, start) in Stays)
         {
             var user = await users.FindByEmailAsync(email);
             if (user is null)
             {
                 user = new AppUser { UserName = email, Email = email, EmailConfirmed = true, FullName = name, IsActive = true };
-                if (!(await users.CreateAsync(user, password)).Succeeded) continue;
+                if (!(await users.CreateAsync(user, password)).Succeeded)
+                {
+                    logger.LogWarning("BillingSeed: khong tao duoc tai khoan {Email}.", email);
+                    continue;
+                }
                 await users.AddToRoleAsync(user, Roles.Resident);
             }
 
@@ -125,17 +151,23 @@ public static class BillingSeed
                 resident = new Resident
                 {
                     UserId = user.Id, StudentCode = code, FullName = user.FullName, DateOfBirth = new(2005, 1, 15),
-                    Phone = "0900000001", Email = email, Status = ResidentStatus.Approved,
+                    Phone = PhoneOf(code), Email = email, Status = ResidentStatus.Approved,
                 };
                 db.Residents.Add(resident);
                 await db.SaveChangesAsync(ct);
             }
             if (await db.Contracts.AnyAsync(c => c.ResidentId == resident.Id, ct)) continue;
 
+            // Giuong trong (Available, chua tung co hop dong) dau tien cua phong
             var room = rooms[roomNumber];
-            var i = bedIndex.GetValueOrDefault(roomNumber);
-            bedIndex[roomNumber] = i + 1;
-            var bed = room.Beds.OrderBy(b => b.BedCode).ElementAt(i);
+            var usedBeds = await db.Contracts.Where(c => c.Bed.RoomId == room.Id).Select(c => c.BedId).ToListAsync(ct);
+            var bed = room.Beds.Where(b => b.Status == BedStatus.Available && !usedBeds.Contains(b.Id))
+                .OrderBy(b => b.BedCode).FirstOrDefault();
+            if (bed is null)
+            {
+                logger.LogWarning("BillingSeed: phong {Room} het giuong trong cho {Email}.", roomNumber, email);
+                continue;
+            }
             db.Contracts.Add(new Contract
             {
                 ResidentId = resident.Id, BedId = bed.Id, StartDate = start, EndDate = new(2027, 5, 31),
@@ -170,24 +202,34 @@ public static class BillingSeed
         await db.SaveChangesAsync(ct);
     }
 
-    private static async Task AddInvoicesAndPaymentsAsync(AppDbContext db, int financeId, CancellationToken ct)
+    /// <summary>
+    /// Sinh tung thang vao ngay 2 thang sau (gio VN) de hoa don cu co han da qua (BR-31). Thang 11 dung gio that,
+    /// nen nhom "Unpaid con han" chi dung trong 10 ngay sau khi seed (D-89). Thang da co hoa don thi khong sinh lai.
+    /// Tao InvoiceService/PaymentService bang tay (khong lay tu DI) de thay dong ho theo tung thang.
+    /// </summary>
+    private static async Task GenerateInvoicesAsync(AppDbContext db, ILogger logger, CancellationToken ct)
     {
-        // Sinh tung thang vao ngay 2 thang sau (gio VN) de hoa don cu co han thanh toan da qua (BR-31)
         for (var month = FirstMonth; month <= November; month = month.AddMonths(1))
         {
-            var issue = month.AddMonths(1).AddDays(1);
-            TimeProvider clock = month == November
-                ? TimeProvider.System
-                : new FixedClock(VietnamTime.ToUtcStartOfDay(issue).AddHours(9));
-            var invoices = new InvoiceService(db, clock);
-            await invoices.GenerateAsync(new GenerateInvoicesRequest(MonthText(month)), ct);
+            // Thang da co hoa don thi bo qua: khoi dong lai khong tu sinh hoa don cho phong vua import (demo UC12)
+            var m = month;
+            if (await db.Invoices.AnyAsync(i => i.Month == m, ct)) continue;
+            TimeProvider clock = month == November ? TimeProvider.System : FixedAt(month.AddMonths(1).AddDays(1));
+            var result = await new InvoiceService(db, clock).GenerateAsync(new GenerateInvoicesRequest(MonthText(month)), ct);
+            Check(logger, result.IsSuccess, $"sinh hoa don {MonthText(month)}", result.Title, result.RuleCode);
             db.ChangeTracker.Clear();
         }
+    }
+
+    private static async Task AddPaymentsAsync(AppDbContext db, int financeId, ILogger logger, CancellationToken ct)
+    {
+        var all = await db.Invoices.AsNoTracking().Include(i => i.Room)
+            .Where(i => i.Month < November && i.Status != InvoiceStatus.Cancelled && Usage.Keys.Contains(i.Room.RoomNumber))
+            .OrderBy(i => i.Month).ThenBy(i => i.ContractId).ToListAsync(ct);
+        var ids = all.Select(i => i.Id).ToList();
+        if (ids.Count == 0 || await db.Payments.AnyAsync(p => ids.Contains(p.InvoiceId), ct)) return;
 
         var payments = new PaymentService(db, TimeProvider.System, new InvoiceService(db, TimeProvider.System));
-        var all = await db.Invoices.AsNoTracking().Include(i => i.Room)
-            .Where(i => i.Month < November).OrderBy(i => i.Month).ThenBy(i => i.ContractId).ToListAsync(ct);
-
         foreach (var inv in all)
         {
             var paidAt = VietnamTime.ToUtcStartOfDay(inv.IssueDate.AddDays(3)).AddHours(10);
@@ -195,30 +237,51 @@ public static class BillingSeed
             decimal? amount = inv.Month.Month switch
             {
                 6 or 7 => inv.TotalAmount,                                          // Paid
-                8 when room == "B102" => null,                                     // huy roi sinh lai (ben duoi)
+                8 when room == "B102" => null,                                     // huy roi sinh lai
                 8 => room == "A103" ? Math.Floor(inv.TotalAmount / 2) : inv.TotalAmount,   // A103 PartiallyPaid
                 9 => room is "A101" or "A102" ? inv.TotalAmount : null,            // con lai: Unpaid qua han
                 10 => room == "B101" ? Math.Floor(inv.TotalAmount / 3) : null,     // B101 PartiallyPaid, con lai qua han
                 _ => null,
             };
             if (amount is > 0)
-                await payments.AddAsync(inv.Id, new CreatePaymentRequest(amount.Value, room == "A102" ? "BankTransfer" : "Cash",
+            {
+                var result = await payments.AddAsync(inv.Id, new CreatePaymentRequest(amount.Value, room == "A102" ? "BankTransfer" : "Cash",
                     room == "A102" ? $"VCB-{inv.InvoiceNo}" : null, paidAt), financeId, ct);
-            db.ChangeTracker.Clear();
-        }
-
-        // 1 hoa don da huy (BR-31) va ban sinh lai (so INV-...-2, D-74)
-        var august = new DateOnly(2026, 8, 1);
-        var toCancel = all.FirstOrDefault(i => i.Month == august && i.Room.RoomNumber == "B102");
-        if (toCancel is not null)
-        {
-            var invoices = new InvoiceService(db, new FixedClock(VietnamTime.ToUtcStartOfDay(new DateOnly(2026, 9, 5)).AddHours(9)));
-            await invoices.CancelAsync(toCancel.Id, new CancelInvoiceRequest("Seed demo: wrong water reading, invoice re-issued"), ct);
-            db.ChangeTracker.Clear();
-            await invoices.GenerateAsync(new GenerateInvoicesRequest(MonthText(august)), ct);
+                Check(logger, result.IsSuccess, $"thanh toan {inv.InvoiceNo}", result.Title, result.RuleCode);
+            }
             db.ChangeTracker.Clear();
         }
     }
+
+    /// <summary>1 hoa don da huy (BR-31) va ban sinh lai (so INV-...-2, D-74).</summary>
+    private static async Task CancelAndRegenerateAsync(AppDbContext db, ILogger logger, CancellationToken ct)
+    {
+        var august = new DateOnly(2026, 8, 1);
+        if (await db.Invoices.AnyAsync(i => i.Month == august && i.Room.RoomNumber == "B102" && i.Status == InvoiceStatus.Cancelled, ct)) return;
+        var target = await db.Invoices.AsNoTracking()
+            .FirstOrDefaultAsync(i => i.Month == august && i.Room.RoomNumber == "B102" && i.PaidAmount == 0, ct);
+        if (target is null) return;
+
+        var invoices = new InvoiceService(db, FixedAt(new DateOnly(2026, 9, 5)));
+        var cancel = await invoices.CancelAsync(target.Id, new CancelInvoiceRequest("Seed demo: wrong water reading, invoice re-issued"), ct);
+        Check(logger, cancel.IsSuccess, $"huy {target.InvoiceNo}", cancel.Title, cancel.RuleCode);
+        db.ChangeTracker.Clear();
+        var regenerate = await invoices.GenerateAsync(new GenerateInvoicesRequest(MonthText(august)), ct);
+        Check(logger, regenerate.IsSuccess, "sinh lai thang 2026-08", regenerate.Title, regenerate.RuleCode);
+        db.ChangeTracker.Clear();
+    }
+
+    /// <summary>Ket qua service loi thi ghi log ro buoc va ma rule (review PR #21 diem 2).</summary>
+    private static void Check(ILogger logger, bool ok, string step, string? title, string? rule)
+    {
+        if (!ok) logger.LogWarning("BillingSeed: {Step} that bai: {Rule} {Title}", step, rule, title);
+    }
+
+    private static FixedClock FixedAt(DateOnly vnDate) => new(VietnamTime.ToUtcStartOfDay(vnDate).AddHours(9));
+
+    /// <summary>SDT rieng cho tung cu dan: 09 + 8 chu so cuoi lay tu ma SV.</summary>
+    private static string PhoneOf(string studentCode) =>
+        "09" + new string(studentCode.Where(char.IsDigit).ToArray()).PadLeft(8, '0')[^8..];
 
     private static string MonthText(DateOnly month) => month.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
 
