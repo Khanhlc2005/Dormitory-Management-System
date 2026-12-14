@@ -100,3 +100,4 @@ Mỗi lần dùng AI một dòng. ID trùng với `03-prompt-log/<member>.md`.
 | AI-083 | M2 | Claude | Code, Test | Re-review PR #15: test xuất → nhập lại, báo rõ phòng thiếu StaffCode, README tariff | Sửa | Chờ build + test | chưa commit (PR #15) |
 | AI-087 | M2 | Claude | Code, Test | BillingSeed: tariff, cư dân/hợp đồng demo, chỉ số 06–11/2026, hóa đơn + thanh toán; test kiểm tay A101 | Dùng (D-89) | dotnet test không lỗi | 2d2f48f (PR #21) |
 | AI-089 | M2 | Claude | Code | Sửa theo review PR #21: D-89, kiểm kết quả service, idempotent theo giai đoạn, try/catch, chọn giường trống | Sửa | dotnet test xanh | chưa commit (PR #21) |
+| AI-090 | M2 | Claude | Code | Re-review PR #16 (M1): đổi số D-82 → D-87, TerminatedAt khi Inactive, 401 thiếu sub | Dùng (approve) | git diff | — (PR #16) |
