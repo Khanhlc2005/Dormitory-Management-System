@@ -106,3 +106,4 @@ Mỗi lần dùng AI một dòng. ID trùng với `03-prompt-log/<member>.md`.
 | AI-089 | M2 | Claude | Code | Sửa theo review PR #21: D-89, kiểm kết quả service, idempotent theo giai đoạn, try/catch, chọn giường trống | Sửa | dotnet test xanh | 89cb1ff (PR #21) |
 | AI-090 | M2 | Claude | Code | Re-review PR #16 (M1): đổi số D-82 → D-87, TerminatedAt khi Inactive, 401 thiếu sub | Dùng (approve) | git diff | — (PR #16) |
 | AI-093 | M2 | Claude | Code | Re-review PR #21: gỡ conflict sau PR #16, thanh toán seed theo từng hóa đơn, sinh lại sau hủy, không nuốt hủy tác vụ | Sửa | Chờ build + test | chưa commit (PR #21) |
+| AI-094 | M2 | Claude | Code | Review PR #23 (M1): Contracts API, exclusion constraint, D-90 → D-93 | Chờ quyết định | git diff | — (PR #23) |
