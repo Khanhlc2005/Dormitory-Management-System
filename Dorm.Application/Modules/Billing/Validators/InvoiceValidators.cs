@@ -8,7 +8,7 @@ public class GenerateInvoicesRequestValidator : AbstractValidator<GenerateInvoic
     public GenerateInvoicesRequestValidator()
     {
         RuleFor(x => x.Month).NotEmpty()
-            .Must(m => MonthText.TryParse(m, out _)).WithMessage("Month phai dang yyyy-MM.");
+            .Must(m => MonthText.TryParse(m, out _)).WithMessage("Month must be in yyyy-MM format.");
     }
 }
 
@@ -20,17 +20,17 @@ public class InvoiceListQueryValidator : AbstractValidator<InvoiceListQuery>
     public InvoiceListQueryValidator()
     {
         RuleFor(x => x.Sort).Must(s => s is null || Sorts.Contains(s, StringComparer.OrdinalIgnoreCase))
-            .WithMessage($"Sort chi nhan: {string.Join(", ", Sorts)}.");
+            .WithMessage($"Sort accepts only: {string.Join(", ", Sorts)}.");
         RuleFor(x => x.Order)
             .Must(o => o is null || o.Equals("asc", StringComparison.OrdinalIgnoreCase) || o.Equals("desc", StringComparison.OrdinalIgnoreCase))
-            .WithMessage("Order chi nhan asc hoac desc.");
+            .WithMessage("Order accepts only asc or desc.");
         RuleFor(x => x.Page).GreaterThanOrEqualTo(1);
         RuleFor(x => x.PageSize).InclusiveBetween(1, 100);
         RuleFor(x => x.Search).MaximumLength(100);
         RuleFor(x => x.Month).Must(m => MonthText.TryParse(m, out _))
-            .When(x => !string.IsNullOrWhiteSpace(x.Month)).WithMessage("Month phai dang yyyy-MM.");
+            .When(x => !string.IsNullOrWhiteSpace(x.Month)).WithMessage("Month must be in yyyy-MM format.");
         RuleFor(x => x.Status).Must(s => Enum.GetNames<Dorm.Infrastructure.Modules.Billing.Entities.InvoiceStatus>().Contains(s))
-            .When(x => !string.IsNullOrWhiteSpace(x.Status)).WithMessage("Status chi nhan Unpaid, PartiallyPaid, Paid, Cancelled.");
+            .When(x => !string.IsNullOrWhiteSpace(x.Status)).WithMessage("Status accepts only Unpaid, PartiallyPaid, Paid, Cancelled.");
     }
 }
 
@@ -39,13 +39,13 @@ public class PaymentListQueryValidator : AbstractValidator<PaymentListQuery>
     public PaymentListQueryValidator()
     {
         RuleFor(x => x.Sort).Must(s => s is null || s.Equals("paidAt", StringComparison.OrdinalIgnoreCase))
-            .WithMessage("Sort chi nhan: paidAt.");
+            .WithMessage("Sort accepts only: paidAt.");
         RuleFor(x => x.Order)
             .Must(o => o is null || o.Equals("asc", StringComparison.OrdinalIgnoreCase) || o.Equals("desc", StringComparison.OrdinalIgnoreCase))
-            .WithMessage("Order chi nhan asc hoac desc.");
+            .WithMessage("Order accepts only asc or desc.");
         RuleFor(x => x.Page).GreaterThanOrEqualTo(1);
         RuleFor(x => x.PageSize).InclusiveBetween(1, 100);
-        RuleFor(x => x).Must(x => x.From is null || x.To is null || x.From <= x.To).WithMessage("From phai <= To.");
+        RuleFor(x => x).Must(x => x.From is null || x.To is null || x.From <= x.To).WithMessage("From must be <= To.");
     }
 }
 
@@ -53,7 +53,7 @@ public class CancelInvoiceRequestValidator : AbstractValidator<CancelInvoiceRequ
 {
     public CancelInvoiceRequestValidator()
     {
-        RuleFor(x => x.Reason).NotEmpty().WithMessage("Phai nhap ly do huy (BR-31).").MaximumLength(500);
+        RuleFor(x => x.Reason).NotEmpty().WithMessage("A cancellation reason is required (BR-31).").MaximumLength(500);
     }
 }
 
@@ -62,11 +62,11 @@ public class CreatePaymentRequestValidator : AbstractValidator<CreatePaymentRequ
     public CreatePaymentRequestValidator()
     {
         RuleFor(x => x.Amount).GreaterThan(0).PrecisionScale(18, 0, true)
-            .WithMessage("Amount phai > 0, so nguyen dong (BR-33).");
+            .WithMessage("Amount must be > 0 and a whole number of VND (BR-33).");
         RuleFor(x => x.Method).Must(m => m is "Cash" or "BankTransfer")
-            .WithMessage("Method chi nhan Cash hoac BankTransfer (BR-34).");
+            .WithMessage("Method accepts only Cash or BankTransfer (BR-34).");
         RuleFor(x => x.ReferenceNo).NotEmpty().When(x => x.Method == "BankTransfer")
-            .WithMessage("BankTransfer bat buoc ReferenceNo (BR-34).");
+            .WithMessage("ReferenceNo is required for BankTransfer (BR-34).");
         RuleFor(x => x.ReferenceNo).MaximumLength(50);
     }
 }

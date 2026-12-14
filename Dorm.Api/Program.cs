@@ -97,6 +97,7 @@ using (var scope = app.Services.CreateScope())
 {
     await AccessSeed.SeedAsync(scope.ServiceProvider);
     await HousingSeed.SeedAsync(scope.ServiceProvider);
+    await Dorm.Application.Modules.Billing.BillingSeed.SeedAsync(scope.ServiceProvider);
     await ServiceSeed.SeedAsync(scope.ServiceProvider);
 }
 
