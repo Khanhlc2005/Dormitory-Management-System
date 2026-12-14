@@ -73,7 +73,7 @@ public static class BillingSeed
         {
             await RunAsync(services, password, logger, ct);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             // Seed demo khong duoc lam sap app tren Azure (review PR #21 diem 4)
             logger.LogError(ex, "BillingSeed loi, bo qua du lieu demo Billing.");
@@ -226,11 +226,12 @@ public static class BillingSeed
         var all = await db.Invoices.AsNoTracking().Include(i => i.Room)
             .Where(i => i.Month < November && i.Status != InvoiceStatus.Cancelled && Usage.Keys.Contains(i.Room.RoomNumber))
             .OrderBy(i => i.Month).ThenBy(i => i.ContractId).ToListAsync(ct);
+        // Kiem theo tung hoa don: seed dung giua chung thi lan sau ghi tiep cac hoa don con thieu
         var ids = all.Select(i => i.Id).ToList();
-        if (ids.Count == 0 || await db.Payments.AnyAsync(p => ids.Contains(p.InvoiceId), ct)) return;
+        var paid = (await db.Payments.Where(p => ids.Contains(p.InvoiceId)).Select(p => p.InvoiceId).Distinct().ToListAsync(ct)).ToHashSet();
 
         var payments = new PaymentService(db, TimeProvider.System, new InvoiceService(db, TimeProvider.System));
-        foreach (var inv in all)
+        foreach (var inv in all.Where(i => !paid.Contains(i.Id)))
         {
             var paidAt = VietnamTime.ToUtcStartOfDay(inv.IssueDate.AddDays(3)).AddHours(10);
             var room = inv.Room.RoomNumber;
@@ -257,15 +258,19 @@ public static class BillingSeed
     private static async Task CancelAndRegenerateAsync(AppDbContext db, ILogger logger, CancellationToken ct)
     {
         var august = new DateOnly(2026, 8, 1);
-        if (await db.Invoices.AnyAsync(i => i.Month == august && i.Room.RoomNumber == "B102" && i.Status == InvoiceStatus.Cancelled, ct)) return;
-        var target = await db.Invoices.AsNoTracking()
-            .FirstOrDefaultAsync(i => i.Month == august && i.Room.RoomNumber == "B102" && i.PaidAmount == 0, ct);
-        if (target is null) return;
-
         var invoices = new InvoiceService(db, FixedAt(new DateOnly(2026, 9, 5)));
-        var cancel = await invoices.CancelAsync(target.Id, new CancelInvoiceRequest("Seed demo: wrong water reading, invoice re-issued"), ct);
-        Check(logger, cancel.IsSuccess, $"huy {target.InvoiceNo}", cancel.Title, cancel.RuleCode);
-        db.ChangeTracker.Clear();
+        var hasCancelled = await db.Invoices.AnyAsync(i => i.Month == august && i.Room.RoomNumber == "B102" && i.Status == InvoiceStatus.Cancelled, ct);
+        if (!hasCancelled)
+        {
+            var target = await db.Invoices.AsNoTracking()
+                .FirstOrDefaultAsync(i => i.Month == august && i.Room.RoomNumber == "B102" && i.PaidAmount == 0, ct);
+            if (target is null) return;
+            var cancel = await invoices.CancelAsync(target.Id, new CancelInvoiceRequest("Seed demo: wrong water reading, invoice re-issued"), ct);
+            Check(logger, cancel.IsSuccess, $"huy {target.InvoiceNo}", cancel.Title, cancel.RuleCode);
+            db.ChangeTracker.Clear();
+        }
+        // Da huy nhung chua sinh lai (lan truoc loi giua chung) thi sinh lai; BR-30 bo qua neu da co
+        if (await db.Invoices.AnyAsync(i => i.Month == august && i.Room.RoomNumber == "B102" && i.Status != InvoiceStatus.Cancelled, ct)) return;
         var regenerate = await invoices.GenerateAsync(new GenerateInvoicesRequest(MonthText(august)), ct);
         Check(logger, regenerate.IsSuccess, "sinh lai thang 2026-08", regenerate.Title, regenerate.RuleCode);
         db.ChangeTracker.Clear();
