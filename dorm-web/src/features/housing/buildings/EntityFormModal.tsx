@@ -9,7 +9,7 @@ import { errorText } from './api';
 export interface FieldDef<T> {
   name: Path<T>;
   label: string;
-  kind?: 'text' | 'number' | 'switch' | 'select';
+  kind?: 'text' | 'date' | 'number' | 'switch' | 'select';
   options?: string[];
   hint?: string;
 }
@@ -99,7 +99,7 @@ export function EntityFormModal<T extends FieldValues>({
                       />
                     );
                   default:
-                    return <Input {...field} id={id} />;
+                    return <Input {...field} id={id} type={kind === 'date' ? 'date' : undefined} />;
                 }
               }}
             />

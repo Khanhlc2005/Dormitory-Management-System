@@ -20,12 +20,12 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   open,
   title,
   description,
-  confirmText = 'Xác nhận',
-  cancelText = 'Hủy',
+  confirmText = 'Confirm',
+  cancelText = 'Cancel',
   danger = false,
   requireReason = false,
-  reasonLabel = 'Lý do (bắt buộc)',
-  reasonPlaceholder = 'Nhập lý do chi tiết...',
+  reasonLabel = 'Reason (required)',
+  reasonPlaceholder = 'Enter a detailed reason...',
   loading = false,
   onConfirm,
   onCancel,
@@ -43,7 +43,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   const handleOk = async () => {
     const trimmed = reason.trim();
     if (requireReason && !trimmed) {
-      setError('Vui lòng nhập lý do trước khi tiếp tục.');
+      setError('Please enter a reason before you continue.');
       return;
     }
     setError(null);

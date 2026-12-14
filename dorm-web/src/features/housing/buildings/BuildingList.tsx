@@ -32,7 +32,7 @@ export function BuildingList({ canWrite, onOpen }: { canWrite: boolean; onOpen: 
         header={{
           eyebrow: 'HOUSING',
           title: 'Buildings & rooms',
-          subtitle: 'Chọn một tòa nhà để xem phòng và giường.',
+          subtitle: 'Select a building to view its rooms and beds.',
           actions: canWrite && (
             <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing('new')}>
               New building
@@ -89,14 +89,14 @@ export function BuildingList({ canWrite, onOpen }: { canWrite: boolean; onOpen: 
                     <RowActions
                       name={`building ${b.code}`}
                       onEdit={() => setEditing(b)}
-                      deleteDisabledReason={!b.isActive && b.totalRooms > 0 ? 'Tòa nhà đã ở trạng thái Inactive.' : undefined}
+                      deleteDisabledReason={!b.isActive && b.totalRooms > 0 ? 'The building is already Inactive.' : undefined}
                       onDelete={() =>
                         remove.ask({
                           title: `Delete building ${b.code}?`,
                           description:
                             b.totalRooms === 0
-                              ? 'Tòa nhà chưa có phòng nên sẽ bị xóa hẳn.'
-                              : 'Tòa nhà đã có phòng nên sẽ chuyển sang Inactive. Không thực hiện được khi còn hợp đồng hiệu lực (BR-05).',
+                              ? 'The building has no rooms, so it will be permanently deleted.'
+                              : 'The building has rooms, so it will be set to Inactive. This is not allowed while there are active contracts (BR-05).',
                           run: () => housingApi.deleteBuilding(b.id),
                         })
                       }
