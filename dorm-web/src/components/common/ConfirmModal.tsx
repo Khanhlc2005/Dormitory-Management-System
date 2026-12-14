@@ -75,6 +75,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             rows={3}
             maxLength={1000}
             showCount
+            style={{ marginBottom: 24 }}
             value={reason}
             placeholder={reasonPlaceholder}
             onChange={(e) => {
@@ -84,7 +85,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             status={error ? 'error' : undefined}
           />
           {error && (
-            <div style={{ color: '#DC2626', fontSize: 12, marginTop: 4 }}>{error}</div>
+            <div style={{ color: '#DC2626', fontSize: 12, marginTop: 2 }}>{error}</div>
           )}
         </div>
       )}

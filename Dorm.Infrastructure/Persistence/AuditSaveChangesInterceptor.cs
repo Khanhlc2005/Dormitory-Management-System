@@ -118,7 +118,7 @@ public sealed class AuditSaveChangesInterceptor(
             if (entry.Entity is AuditLog)
             {
                 if (entry.State is EntityState.Modified or EntityState.Deleted)
-                    throw new InvalidOperationException("BR-41: AuditLog chỉ được thêm, không được sửa hoặc xóa.");
+                    throw new InvalidOperationException("BR-41: AuditLog is append-only and cannot be modified or deleted.");
                 continue;
             }
 

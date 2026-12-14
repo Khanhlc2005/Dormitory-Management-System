@@ -138,20 +138,20 @@ export const DashboardPage: React.FC = () => {
   const handleExportCsv = () => {
     if (!byBuilding) return;
     const headers = [
-      'Mã tòa nhà',
-      'Tên tòa nhà',
-      'Số phòng',
-      'Tổng giường',
-      'Giường khả dụng',
-      'Giường đang ở',
-      'Tỷ lệ lấp đầy (%)',
-      'Điện (kWh)',
-      'Nước (m3)',
-      'Tiền lập hóa đơn (VND)',
-      'Doanh thu (VND)',
-      'Còn nợ (VND)',
-      'Sửa chữa đang mở',
-      'Sửa chữa hoàn thành',
+      'Building Code',
+      'Building Name',
+      'Total Rooms',
+      'Total Beds',
+      'Usable Beds',
+      'Occupied Beds',
+      'Occupancy Rate (%)',
+      'Electricity (kWh)',
+      'Water (m3)',
+      'Billed Amount (VND)',
+      'Revenue (VND)',
+      'Outstanding (VND)',
+      'Open Repairs',
+      'Completed Repairs',
     ];
 
     const allRows = [...byBuilding.items, byBuilding.total].map((row) => [
@@ -281,7 +281,7 @@ export const DashboardPage: React.FC = () => {
       <PageHeader
         eyebrow={`OVERVIEW · ${fromMonth} → ${toMonth}`}
         title="Dashboard"
-        subtitle="Tổng quan sức chứa ký túc xá, tiêu thụ điện nước, tài chính và yêu cầu bảo trì."
+        subtitle="Overview of dormitory occupancy, utility usage, billing, and maintenance requests."
         actions={
           <Button
             icon={<DownloadOutlined />}
@@ -499,7 +499,7 @@ export const DashboardPage: React.FC = () => {
               >
                 <div style={{ width: '100%', height: 240 }}>
                   {repairPieData.length === 0 ? (
-                    <EmptyState title="Chưa có đơn sửa chữa" description="Trong khoảng tháng đã chọn." />
+                    <EmptyState title="No repair requests" description="No requests found in the selected date range." />
                   ) : (
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
@@ -595,8 +595,8 @@ export const DashboardPage: React.FC = () => {
               <Card title="Abnormal usage" size="small" style={{ borderColor: '#E2E8F0', height: '100%' }}>
                 {abnormal.length === 0 ? (
                   <EmptyState
-                    title="Không có cảnh báo tiêu thụ bất thường"
-                    description="Dữ liệu sẽ tự cập nhật khi có chỉ số điện nước (module Billing)."
+                    title="No abnormal usage alerts"
+                    description="Alerts will appear here once utility readings are recorded."
                   />
                 ) : (
                   <Table<AbnormalUsageDto>
@@ -622,8 +622,8 @@ export const DashboardPage: React.FC = () => {
                 style={{ borderColor: '#E2E8F0', height: '100%' }}
               >
                 <EmptyState
-                  title="Không có hóa đơn quá hạn"
-                  description="Danh sách hóa đơn quá hạn sẽ hiển thị khi module Billing (M2) được ghép."
+                  title="No overdue invoices"
+                  description="Overdue invoices will appear here once billing records are available."
                 />
               </Card>
             </Col>

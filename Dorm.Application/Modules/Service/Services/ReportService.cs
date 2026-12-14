@@ -273,7 +273,7 @@ public sealed class ReportService(
         var totalRow = new BuildingSummaryRowDto(
             BuildingId: null,
             BuildingCode: "TOTAL",
-            BuildingName: "Tổng cộng",
+            BuildingName: "Total",
             TotalRooms: sumTotalRooms,
             TotalBeds: sumTotalBeds,
             UsableBeds: sumUsableBeds,
@@ -357,7 +357,7 @@ public sealed class ReportService(
         if (!string.IsNullOrWhiteSpace(query.UtilityType))
         {
             if (!Enum.TryParse<UtilityType>(query.UtilityType.Trim(), ignoreCase: true, out var parsed))
-                throw new BadRequestException("UtilityType chỉ chấp nhận 'Electricity' hoặc 'Water'.");
+                throw new BadRequestException("UtilityType only accepts 'Electricity' or 'Water'.");
             filterType = parsed;
         }
 
@@ -467,7 +467,7 @@ public sealed class ReportService(
         var toMonth = string.IsNullOrWhiteSpace(query.To) ? defaultTo : ParseYearMonth(query.To, "to");
 
         if (fromMonth > toMonth)
-            throw new BadRequestException("Tham số 'from' không được lớn hơn 'to'.");
+            throw new BadRequestException("Parameter 'from' cannot be later than 'to'.");
 
         var fromUtc = VietnamTime.ToUtcStartOfDay(fromMonth);
         var toUtcExclusive = VietnamTime.ToUtcStartOfDay(toMonth.AddMonths(1));
@@ -488,7 +488,7 @@ public sealed class ReportService(
     private static DateOnly ParseYearMonth(string value, string paramName)
     {
         if (!DateOnly.TryParseExact(value.Trim() + "-01", "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
-            throw new BadRequestException($"Tham số '{paramName}' phải có định dạng yyyy-MM (ví dụ 2026-11).");
+            throw new BadRequestException($"Parameter '{paramName}' must use the yyyy-MM format (e.g. 2026-11).");
         return date;
     }
 
