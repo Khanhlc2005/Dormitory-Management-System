@@ -13,10 +13,10 @@ internal static class BillingProblem
     {
         var title = status switch
         {
-            StatusCodes.Status403Forbidden => "Forbidden.",
-            StatusCodes.Status404NotFound => "Not found.",
-            StatusCodes.Status409Conflict => "Conflict.",
-            _ => "Bad request.",
+            StatusCodes.Status403Forbidden => "Forbidden",
+            StatusCodes.Status404NotFound => "Not Found",
+            StatusCodes.Status409Conflict => "Conflict",
+            _ => "Bad Request",
         };
         var detail = ruleCode is not null && message is not null && !message.Contains(ruleCode)
             ? $"{ruleCode}: {message}"
