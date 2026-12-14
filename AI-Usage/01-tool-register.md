@@ -98,4 +98,5 @@ Mỗi lần dùng AI một dòng. ID trùng với `03-prompt-log/<member>.md`.
 | AI-081 | M2 | Claude | Code, Test | UC11 export XML + kiểm XSD, 4 file mẫu, nới XSD theo D-52 | Dùng (D-81) | lxml validate mẫu; dotnet test pass (sau sửa CS1503) | a09ec8a (PR #15) |
 | AI-082 | M2 | Claude | Docs | Sửa theo review PR #15: thêm D-81 vào DECISIONS | Sửa | git diff | a9b6ad7 (PR #15) |
 | AI-083 | M2 | Claude | Code, Test | Re-review PR #15: test xuất → nhập lại, báo rõ phòng thiếu StaffCode, README tariff | Sửa | Chờ build + test | chưa commit (PR #15) |
-| AI-087 | M2 | Claude | Code, Test | BillingSeed: tariff, cư dân/hợp đồng demo, chỉ số 06–11/2026, hóa đơn + thanh toán; test kiểm tay A101 | Dùng (D-89) | dotnet test không lỗi | 2d2f48f |
+| AI-087 | M2 | Claude | Code, Test | BillingSeed: tariff, cư dân/hợp đồng demo, chỉ số 06–11/2026, hóa đơn + thanh toán; test kiểm tay A101 | Dùng (D-89) | dotnet test không lỗi | 2d2f48f (PR #21) |
+| AI-089 | M2 | Claude | Code | Sửa theo review PR #21: D-89, kiểm kết quả service, idempotent theo giai đoạn, try/catch, chọn giường trống | Sửa | dotnet test xanh | chưa commit (PR #21) |
