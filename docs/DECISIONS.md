@@ -84,6 +84,12 @@
 | D-79 | Màn Buildings–Rooms–Beds dùng route `/buildings` của khung M3 (không phải `/housing`); cấp đang xem nằm trên URL (`?buildingId=`, `?roomId=`). M1 thay `PlaceholderPage` của route này trong `App.tsx` | Sidebar, `roles.ts` và drill-down của Dashboard đã dùng `/buildings` | 2026-12-13 | Phase 4 | M1 chốt, M3 xác nhận khi review PR |
 | D-80 | Cấp Bed search/filter/sort/phân trang ở client trên danh sách giường lấy từ `GET /api/rooms/{id}`; không thêm tham số API | Một phòng tối đa 20 giường và endpoint giường không phân trang | 2026-12-13 | Phase 4 | M1 chốt |
 | D-81 | XML chỉ số: `BuildingCode` và `RoomNumber` trong XSD theo định dạng Housing D-52 (`[A-Z0-9][A-Z0-9-]{0,19}`). Export (`GET /api/readings/export`) bắt buộc `month`, luôn kiểm lại bằng XSD trước khi trả: không có chỉ số → 404, quá 500 dòng (D-69) hoặc dữ liệu không đạt XSD (vd người ghi chưa có StaffCode) → 409 | Mã tạo từ màn Housing phải import/export được (review PR #12 điểm 2); file xuất ra luôn import lại được (kế hoạch mục 7) | 2026-12-13 | UC10, UC11, PR #15 | M2 chốt, M1 xác nhận D-52 |
+| D-82 | StudentCode lưu IN HOA, email cư dân lưu chữ thường; trùng không phân biệt hoa thường → 409 `ruleCode` BR-10 kèm `errors.{Email|StudentCode}` | Unique index của PostgreSQL phân biệt hoa thường | 2026-12-13 | BR-10 | M1 chốt |
+| D-83 | Email hồ sơ cũng là tên đăng nhập: `PUT /api/residents/{id}` đổi email/họ tên thì đổi luôn tài khoản Identity trong cùng transaction | Tránh hồ sơ và tài khoản lệch nhau | 2026-12-13 | Residents API | M1 chốt |
+| D-84 | Resident chỉ sửa được hồ sơ của mình khi đã Approved; Pending/Rejected/Inactive chỉ xem (403). Admin sửa được mọi hồ sơ | BR-07: chưa duyệt thì chỉ xem | 2026-12-13 | BR-07 | M1 chốt |
+| D-85 | Chuyển Inactive bị chặn bởi hợp đồng của cư dân có `EndDate ≥ hôm nay`; riêng hợp đồng Terminated xét `TerminatedAt` thay cho `EndDate` (thiếu `TerminatedAt` thì dùng `EndDate`); duyệt, từ chối, chuyển Inactive khóa dòng Resident (`FOR UPDATE`) | Ngày chấm dứt chưa qua thì cư dân vẫn đang ở, khớp cách Billing tính (D-73); chặn hai thao tác cùng lúc | 2026-12-13 | BR-08, BR-09, Phase 6 | M1 chốt |
+| D-86 | Tên action audit: `ApproveResident`, `RejectResident`, `DeactivateResident`, đặt qua `ICurrentUserAccessor.BeginAction` của Shared kit | Dùng cơ chế M3 đã có | 2026-12-13 | AuditLog | M1 chốt |
+| D-87 | Route `/residents` mở thêm cho Resident ("My profile"); sidebar thêm mục này cho Resident và Finance (sửa `App.tsx`, `MainLayout.tsx`, `LoginPage.tsx`) | Finance được xem cư dân; Resident cần chỗ xem hồ sơ | 2026-12-13 | FE, M3 xác nhận khi review PR | M1 chốt |
 | D-88 | Chuỗi hiển thị cho người dùng của Billing bằng tiếng Anh: subtitle trang web và mọi message lỗi/validate trả về từ API (Tariff, Readings, XML, Invoices, Payments), mô tả dòng hóa đơn. Giữ nguyên mã BR/D trong message; comment code giữ tiếng Việt. Đánh số D-88 vì PR #16 sẽ dùng D-82 → D-87 | Issue #18: web không lẫn tiếng Việt và tiếng Anh; message API hiện thẳng lên web | 2026-12-13 | Issue #18, BR-18 → BR-35 | M2 chốt |
 
 ## Cả nhóm cần biết (sau Phase 1)
@@ -105,6 +111,4 @@
 | Shared kit: `PagedResult<T>`, `QueryParams`, ProblemDetails, Swagger JWT, CORS | M3 | D1–D3 |
 | Thay các bản tạm đánh dấu `TODO(M3-shared)` và thư mục `_Temp` bằng Shared kit | M1 | Khi M3 merge |
 | Cơ chế `CreatedAt/UpdatedAt` chung: giữ trong `AppDbContext` hay chuyển sang interceptor | M1, M3 | Khi làm AuditLog |
-| Hồ sơ `Resident` (Approved) cho `resident@dorm.test` | M1 | Phase 3 |
-| `POST /api/auth/register` (hiện trả 501) | M1 | Phase 5 |
-| Các route Housing còn lại (hiện trả 501) | M1 | Phase 3, 5, 6 |
+| Các route Housing còn lại (hiện trả 501) | M1 | Phase 6 (Contracts) |

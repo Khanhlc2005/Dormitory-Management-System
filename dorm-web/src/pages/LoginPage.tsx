@@ -11,8 +11,8 @@ import { ROLE_HOME_ROUTE } from '../auth/roles';
 import { RegisterForm } from '../features/housing/auth/RegisterForm';
 
 const loginSchema = z.object({
-  email: z.string().trim().email('Email không đúng định dạng.'),
-  password: z.string().min(1, 'Vui lòng nhập mật khẩu.'),
+  email: z.string().trim().email('Invalid email format.'),
+  password: z.string().min(1, 'Please enter your password.'),
 });
 
 type LoginFormValues = z.infer<typeof loginSchema>;
@@ -28,7 +28,9 @@ const DEMO_ACCOUNTS = [
 export const LoginPage: React.FC = () => {
   const { isAuthenticated, user, login } = useAuth();
   const navigate = useNavigate();
-  const activeTab = useLocation().pathname === '/register' ? 'register' : 'signin';
+  const location = useLocation();
+  const activeTab = location.pathname === '/register' ? 'register' : 'signin';
+  const justRegistered = Boolean((location.state as { registered?: boolean } | null)?.registered);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -198,6 +200,15 @@ export const LoginPage: React.FC = () => {
               <Typography.Paragraph style={{ fontSize: 13, color: '#64748B', marginBottom: 20 }}>
                 Sign in with your dormitory account.
               </Typography.Paragraph>
+
+              {justRegistered && (
+                <Alert
+                  type="success"
+                  showIcon
+                  title="Registration successful. Your profile is awaiting approval. You can now sign in."
+                  style={{ marginBottom: 16 }}
+                />
+              )}
 
               {submitError && (
                 <Alert type="error" showIcon message={submitError} style={{ marginBottom: 16 }} />
