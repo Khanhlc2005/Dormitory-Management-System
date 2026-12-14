@@ -91,7 +91,7 @@ export const App: React.FC = () => (
             <PlaceholderPage
               eyebrow="BILLING"
               title="Readings & tariffs"
-              subtitle="Ghi chỉ số điện nước, bảng giá và Import/Export XML."
+              subtitle="Record utility readings, manage tariffs and import/export XML."
               owner="M2 · Billing"
             />
           </RoleGuard>
@@ -104,7 +104,7 @@ export const App: React.FC = () => (
             <PlaceholderPage
               eyebrow="BILLING"
               title="Invoices & payments"
-              subtitle="Sinh hóa đơn hàng tháng và ghi nhận thanh toán."
+              subtitle="Generate monthly invoices and record payments."
               owner="M2 · Billing"
             />
           </RoleGuard>
@@ -117,7 +117,7 @@ export const App: React.FC = () => (
             <PlaceholderPage
               eyebrow="MY ACCOUNT"
               title="My dorm"
-              subtitle="Thông tin giường ở, hợp đồng, hóa đơn và yêu cầu của tôi."
+              subtitle="My bed, contract, invoices and requests."
               owner="M2 · Billing"
             />
           </RoleGuard>

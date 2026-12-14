@@ -22,9 +22,9 @@ public class CreateTariffRequestValidator : AbstractValidator<CreateTariffReques
     {
         RuleFor(x => x.Code).NotEmpty().MaximumLength(20);
         RuleFor(x => x.UtilityType).Must(UtilityTypeNames.IsValid)
-            .WithMessage("UtilityType phai la Electricity hoac Water.");
+            .WithMessage("UtilityType must be Electricity or Water.");
         RuleFor(x => x.UnitPrice).GreaterThan(0).PrecisionScale(18, 0, true)
-            .WithMessage("UnitPrice phai > 0 va la so nguyen (VND).");
+            .WithMessage("UnitPrice must be > 0 and a whole number (VND).");
         RuleFor(x => x.EffectiveFrom).NotEmpty();
     }
 }
@@ -35,6 +35,6 @@ public class UpdateTariffRequestValidator : AbstractValidator<UpdateTariffReques
     {
         RuleFor(x => x.Code).NotEmpty().MaximumLength(20);
         RuleFor(x => x.UnitPrice).GreaterThan(0).PrecisionScale(18, 0, true)
-            .WithMessage("UnitPrice phai > 0 va la so nguyen (VND).");
+            .WithMessage("UnitPrice must be > 0 and a whole number (VND).");
     }
 }

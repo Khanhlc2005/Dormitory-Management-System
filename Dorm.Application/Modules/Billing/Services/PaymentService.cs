@@ -26,25 +26,25 @@ public class PaymentService(AppDbContext db, TimeProvider clock, IInvoiceService
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"Invoices\" WHERE \"Id\" = {invoiceId} FOR UPDATE", ct);
         var invoice = await db.Invoices.FirstOrDefaultAsync(i => i.Id == invoiceId, ct);
-        if (invoice is null) return BillingResult<InvoiceDetailDto>.NotFound("Khong tim thay hoa don.");
+        if (invoice is null) return BillingResult<InvoiceDetailDto>.NotFound("Invoice not found.");
 
         // BR-34: khong ghi cho hoa don da huy
         if (invoice.Status == InvoiceStatus.Cancelled)
-            return BillingResult<InvoiceDetailDto>.Conflict("Hoa don da huy, khong ghi thanh toan (BR-34).", "BR-34");
+            return BillingResult<InvoiceDetailDto>.Conflict("Payments cannot be recorded for a cancelled invoice (BR-34).", "BR-34");
 
         // Thu tu kiem (D-76): hoa don da huy (409, BR-34) -> PaidAt sai (400, BR-34) -> vuot so no (409, BR-33).
         // BR-34: IssueDate <= PaidAt (ngay gio VN) <= hien tai.
         // Khong co dung sai cho dong ho client (D-76): bo trong PaidAt thi server lay gio hien tai.
         if (paidAt > now)
-            return BillingResult<InvoiceDetailDto>.BadRequest("PaidAt khong duoc sau thoi diem hien tai (BR-34).", "BR-34");
+            return BillingResult<InvoiceDetailDto>.BadRequest("PaidAt cannot be in the future (BR-34).", "BR-34");
         var paidDate = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(paidAt, VietnamTime.Zone));
         if (paidDate < invoice.IssueDate)
-            return BillingResult<InvoiceDetailDto>.BadRequest($"PaidAt khong duoc truoc ngay lap hoa don {invoice.IssueDate:yyyy-MM-dd} (BR-34).", "BR-34");
+            return BillingResult<InvoiceDetailDto>.BadRequest($"PaidAt cannot be before the invoice issue date {invoice.IssueDate:yyyy-MM-dd} (BR-34).", "BR-34");
 
         // BR-33: 0 < Amount <= so con no
         var balance = invoice.TotalAmount - invoice.PaidAmount;
         if (request.Amount > balance)
-            return BillingResult<InvoiceDetailDto>.Conflict($"So tien {request.Amount:0} vuot so con no {balance:0} (BR-33).", "BR-33");
+            return BillingResult<InvoiceDetailDto>.Conflict($"The amount {request.Amount:0} exceeds the outstanding balance {balance:0} (BR-33).", "BR-33");
 
         db.Payments.Add(new Payment
         {

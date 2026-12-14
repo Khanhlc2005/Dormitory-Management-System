@@ -41,7 +41,7 @@ public class ReadingsController(
     {
         var dto = await readings.GetAsync(id, ct);
         return dto is null
-            ? BillingProblem.Create(this, StatusCodes.Status404NotFound, "Khong tim thay chi so.", null)
+            ? BillingProblem.Create(this, StatusCodes.Status404NotFound, "Reading not found.", null)
             : Ok(dto);
     }
 
@@ -94,11 +94,11 @@ public class ReadingsController(
     public async Task<IActionResult> Import(IFormFile? file, CancellationToken ct)
     {
         if (file is null || file.Length == 0)
-            return ImportProblem([new("File", null, null, null, "Chua chon file XML.")]);
+            return ImportProblem([new("File", null, null, null, "No XML file was selected.")]);
         if (!string.Equals(Path.GetExtension(file.FileName), ".xml", StringComparison.OrdinalIgnoreCase))
-            return ImportProblem([new("File", null, null, null, "Chi nhan file .xml.")]);
+            return ImportProblem([new("File", null, null, null, "Only .xml files are accepted.")]);
         if (file.Length > ReadingImportService.MaxBytes)
-            return ImportProblem([new("File", null, null, null, $"File vuot qua {ReadingImportService.MaxBytes / 1024} KB.")]);
+            return ImportProblem([new("File", null, null, null, $"The file exceeds {ReadingImportService.MaxBytes / 1024} KB.")]);
 
         await using var stream = file.OpenReadStream();
         var result = await importer.ImportAsync(stream, ct);
@@ -129,7 +129,7 @@ public class ReadingsController(
     private ObjectResult ImportProblem(IReadOnlyList<ReadingImportError> errors)
     {
         var problem = ProblemDetailsFactory.CreateProblemDetails(HttpContext, StatusCodes.Status400BadRequest,
-            "File XML khong hop le.", detail: $"{errors.Count} loi; khong dong nao duoc ghi.");
+            "The XML file is invalid.", detail: $"{errors.Count} error(s); no rows were saved.");
         problem.Extensions["errors"] = errors;
         return new ObjectResult(problem) { StatusCode = StatusCodes.Status400BadRequest, ContentTypes = { "application/problem+json" } };
     }
