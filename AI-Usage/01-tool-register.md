@@ -112,3 +112,4 @@ Mỗi lần dùng AI một dòng. ID trùng với `03-prompt-log/<member>.md`.
 | AI-092 | M2 | Claude | Code | Gỡ conflict PR #20 sau PR #16 (DECISIONS, tool-register) | Sửa | Chờ build + test | chưa commit (PR #20) |
 | AI-093 | M2 | Claude | Code | Re-review PR #21: gỡ conflict sau PR #16, thanh toán seed theo từng hóa đơn, sinh lại sau hủy, không nuốt hủy tác vụ | Sửa | Chờ build + test | chưa commit (PR #21) |
 | AI-094 | M2 | Claude | Code | Review PR #23 (M1): Contracts API, exclusion constraint, D-90 → D-93 | Chờ quyết định | git diff | — (PR #23) |
+| AI-M3-009 | Khánh Vũ (M3) | Antigravity (Gemini) | Code / Bugfix | Sửa lỗi đè bộ đếm chữ `ConfirmModal` (#17), dịch chuỗi hiển thị M3/Shared Kit/ServiceSeed & Postman sang tiếng Anh (#18), cập nhật D-88 theo review PR #22 | Dùng (kiểm soát phạm vi không đụng Housing/Billing) | Quét 0 chuỗi tiếng Việt; `dotnet test` pass (0 fail); `npm run build` xanh; CI xanh | `eced160`, `fcfbb7f` (PR #22) |
