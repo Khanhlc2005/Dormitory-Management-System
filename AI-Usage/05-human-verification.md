@@ -10,10 +10,31 @@ Người đã kiểm chứng đầu ra AI như thế nào (build, test, đối c
 | AI-035 | Mở file migration `20261208151739_M2_Tariff.cs` | Có bảng Tariffs, check constraint, unique index; có thêm AuditLogs (phần M3) | File migration |
 | AI-036 | `dotnet test Dorm.sln` (Testcontainers PostgreSQL) | 19/19 pass, migration áp lên PostgreSQL thật | Log terminal 08/12 22:21 |
 | AI-040 | Đối chiếu code UC08 với kế hoạch triển khai | 4 chỗ lệch kế hoạch | — |
+| AI-064 | `dotnet test` (UC09) | 57/57 pass, 0 skipped | Log terminal 10/12 |
+| AI-069 | `dotnet test` sau review PR #6 | 136/136 pass | Log terminal 12/12 |
+| AI-070 | `dotnet test` UC10 | Lần 1: 195/196 (fail test trùng khóa → phát hiện mất `xs:unique`); sửa → 196/196 | Log terminal 12/12 |
+| AI-071 | `dotnet test` sau review PR #8 | Lần 1: 202/203 (test thiếu file); sửa → 203/203 | Log terminal 12/12 |
+| AI-073 | `dotnet test` UC12, test `Manual_check_room_A101_november_2026` | Xanh; A101 khớp kiểm tay | CI PR #11 |
+| AI-081 | `dotnet test` UC11; lxml validate 4 file mẫu | Lần 1 lỗi build CS1503; sửa → pass; mẫu khớp mong đợi | Log terminal 13/12, CI PR #15 |
+| AI-087 | `BillingSeedTests`: seed → import `valid.xml` → sinh tháng 11 | A101: X 1.680.000, Y 840.000 | CI PR #21 |
+| AI-088 | `tsc -b`, `vite build`, `oxlint` | Không lỗi | CI PR #24 (job frontend) |
+| AI-062, 065, 072, 076, 080, 084, 085, 090, 094, 095 | Review chéo PR của M1 bằng `git diff` | Phát hiện trùng số D-xx (PR #9, #12, #16), lệch XSD/D-52, thiếu `btree_gist` trên Azure | Comment trên PR #5, #7, #9, #12, #16, #19, #23 |
 
 ### Kiểm tay 1 hóa đơn (bắt buộc theo đề)
 
-Phòng A101, tháng 11/2026 – chưa thực hiện (làm sau UC12). Kết quả mong đợi theo kế hoạch mục 6.5: cư dân X 1.680.000 đ, cư dân Y 840.000 đ.
+Phòng A101, tháng 11/2026 (30 ngày), giá giường 1.200.000 đ. Cư dân X ở cả tháng (30 ngày), Y vào ngày 16/11 (15 ngày). Tổng resident-days = 45.
+
+| Khoản | Cách tính | X | Y |
+|---|---|---|---|
+| Tiền phòng (BR-26) | 1.200.000 × ngày ở / 30 | 1.200.000 | 600.000 |
+| Điện (BR-27) | 1.250 → 1.400 = 150 kWh × 3.000 = 450.000; chia 30/45 và 15/45 | 300.000 | 150.000 |
+| Nước (BR-27) | 300 → 318 = 18 m³ × 15.000 = 270.000; chia 30/45 và 15/45 | 180.000 | 90.000 |
+| **Tổng** | | **1.680.000** | **840.000** |
+
+Không có phần lẻ nên BR-28 không phát sinh. Đối chiếu với hệ thống:
+- Test `InvoiceGenerationTests.Manual_check_room_A101_november_2026` (dữ liệu dựng tay) – đạt.
+- Test `BillingSeedTests.Seed_then_import_valid_xml_and_generate_november_matches_manual_check`: seed → import `docs/xml-samples/valid.xml` → `POST /api/invoices/generate` tháng 2026-11 → hóa đơn A101 của `resident@dorm.test` = 1.680.000, `billing.y@dorm.test` = 840.000 – đạt.
+- Phần lẻ BR-28 kiểm riêng ở `BR28_remainder_goes_to_smallest_contract_id` (3.000 đ chia 30/46 và 16/46 → 1.957 + 1.043).
 
 ## M1 – Khánh Bùi
 
