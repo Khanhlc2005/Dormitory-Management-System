@@ -90,6 +90,7 @@
 | D-85 | Chuyển Inactive bị chặn bởi hợp đồng của cư dân có `EndDate ≥ hôm nay`; riêng hợp đồng Terminated xét `TerminatedAt` thay cho `EndDate` (thiếu `TerminatedAt` thì dùng `EndDate`); duyệt, từ chối, chuyển Inactive khóa dòng Resident (`FOR UPDATE`) | Ngày chấm dứt chưa qua thì cư dân vẫn đang ở, khớp cách Billing tính (D-73); chặn hai thao tác cùng lúc | 2026-12-13 | BR-08, BR-09, Phase 6 | M1 chốt |
 | D-86 | Tên action audit: `ApproveResident`, `RejectResident`, `DeactivateResident`, đặt qua `ICurrentUserAccessor.BeginAction` của Shared kit | Dùng cơ chế M3 đã có | 2026-12-13 | AuditLog | M1 chốt |
 | D-87 | Route `/residents` mở thêm cho Resident ("My profile"); sidebar thêm mục này cho Resident và Finance (sửa `App.tsx`, `MainLayout.tsx`, `LoginPage.tsx`) | Finance được xem cư dân; Resident cần chỗ xem hồ sơ | 2026-12-13 | FE, M3 xác nhận khi review PR | M1 chốt |
+| D-88 | Chuỗi hiển thị cho người dùng của Billing bằng tiếng Anh: subtitle trang web và mọi message lỗi/validate trả về từ API (Tariff, Readings, XML, Invoices, Payments), mô tả dòng hóa đơn. Giữ nguyên mã BR/D trong message; comment code giữ tiếng Việt. Đánh số D-88 vì PR #16 sẽ dùng D-82 → D-87 | Issue #18: web không lẫn tiếng Việt và tiếng Anh; message API hiện thẳng lên web | 2026-12-13 | Issue #18, BR-18 → BR-35 | M2 chốt |
 
 ## Cả nhóm cần biết (sau Phase 1)
 

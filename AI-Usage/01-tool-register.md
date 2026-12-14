@@ -102,3 +102,8 @@ Mỗi lần dùng AI một dòng. ID trùng với `03-prompt-log/<member>.md`.
 | AI-082 | M2 | Claude | Docs | Sửa theo review PR #15: thêm D-81 vào DECISIONS | Sửa | git diff | a9b6ad7 (PR #15) |
 | AI-083 | M2 | Claude | Code, Test | Re-review PR #15: test xuất → nhập lại, báo rõ phòng thiếu StaffCode, README tariff | Sửa | Chờ build + test | chưa commit (PR #15) |
 | AI-022 | M1 | Claude Code | Code / Tests | Sửa theo review PR #16: đổi mã quyết định, hợp đồng Terminated, 401 khi thiếu `sub` | [CẦN BỔ SUNG] | `dotnet test` 299/299; `npm run build`, `npm run lint` | chưa commit (PR #16) |
+| AI-084 | M2 | Claude | Code | Review PR #16 (M1): Residents API, đăng ký, tab Residents | Dùng (approve ở re-review) | git diff | — (PR #16) |
+| AI-085 | M2 | Claude | Code | Review PR #19 (M1): giao diện tiếng Anh (issue #18) | Dùng (approve) | git diff | — (PR #19) |
+| AI-086 | M2 | Claude | Code | Issue #18: subtitle Billing + message API Billing sang tiếng Anh | Dùng (D-88) | grep; dotnet test xanh, CI xanh | 76117e8 (PR #20) |
+| AI-091 | M2 | Claude | Code | Review PR #20: title BillingProblem theo Shared kit, điền log AI-084 → AI-086 | Sửa | CI xanh | a42091a, 115ffea (PR #20) |
+| AI-092 | M2 | Claude | Code | Gỡ conflict PR #20 sau PR #16 (DECISIONS, tool-register) | Sửa | Chờ build + test | chưa commit (PR #20) |
