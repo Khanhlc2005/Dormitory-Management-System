@@ -559,7 +559,7 @@ namespace Dorm.Infrastructure.Persistence.Migrations
 
                     b.ToTable("Contracts", null, t =>
                         {
-                            t.HasCheckConstraint("ck_contract_dates", "\"EndDate\" > \"StartDate\"");
+                            t.HasCheckConstraint("ck_contract_dates", "\"EndDate\" > \"StartDate\" OR (\"Status\" = 'Terminated' AND \"EndDate\" = \"StartDate\")");
                         });
                 });
 

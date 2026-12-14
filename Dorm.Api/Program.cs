@@ -65,6 +65,7 @@ builder.Services.AddScoped<IRoomService, RoomService>();
 builder.Services.AddScoped<IBedService, BedService>();
 builder.Services.AddScoped<IRegistrationService, RegistrationService>();
 builder.Services.AddScoped<IResidentService, ResidentService>();
+builder.Services.AddScoped<IContractService, ContractService>();
 builder.Services.AddScoped<ReadingService>();
 builder.Services.AddScoped<IReadingService>(sp => sp.GetRequiredService<ReadingService>());
 builder.Services.AddScoped<IReadingImportService, ReadingImportService>();

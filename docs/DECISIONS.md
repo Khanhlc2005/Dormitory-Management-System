@@ -90,6 +90,10 @@
 | D-85 | Chuyển Inactive bị chặn bởi hợp đồng của cư dân có `EndDate ≥ hôm nay`; riêng hợp đồng Terminated xét `TerminatedAt` thay cho `EndDate` (thiếu `TerminatedAt` thì dùng `EndDate`); duyệt, từ chối, chuyển Inactive khóa dòng Resident (`FOR UPDATE`) | Ngày chấm dứt chưa qua thì cư dân vẫn đang ở, khớp cách Billing tính (D-73); chặn hai thao tác cùng lúc | 2026-12-13 | BR-08, BR-09, Phase 6 | M1 chốt |
 | D-86 | Tên action audit: `ApproveResident`, `RejectResident`, `DeactivateResident`, đặt qua `ICurrentUserAccessor.BeginAction` của Shared kit | Dùng cơ chế M3 đã có | 2026-12-13 | AuditLog | M1 chốt |
 | D-87 | Route `/residents` mở thêm cho Resident ("My profile"); sidebar thêm mục này cho Resident và Finance (sửa `App.tsx`, `MainLayout.tsx`, `LoginPage.tsx`) | Finance được xem cư dân; Resident cần chỗ xem hồ sơ | 2026-12-13 | FE, M3 xác nhận khi review PR | M1 chốt |
+| D-90 | Mọi hợp đồng, kể cả `Terminated`, giữ giường và cư dân từ `StartDate` đến `EndDate` (đã cắt = `TerminatedAt`): áp dụng cho kiểm trùng BR-11/BR-12, `isOccupied`, `isAvailable`, BR-04, BR-05 | BR-15 nói giường chỉ trống từ ngày sau `TerminatedAt`; nếu chỉ xét `Active` thì terminate với ngày tương lai làm giường trống ngay, gán trùng được (cùng cách tính D-73, D-85) | 2026-12-14 | BR-06, BR-11, BR-15 | M1 chốt |
+| D-91 | BR-14: một transaction, `SELECT … FOR UPDATE` dòng Bed rồi Resident, `FOR SHARE` dòng Room và Building (BR-05); thêm exclusion constraint `ex_contracts_bed_period`, `ex_contracts_resident_period` (extension `btree_gist`, trên Azure phải có trong `azure.extensions` trước khi deploy) | Khóa dòng đơn giản, không cần retry; constraint chặn trùng kể cả khi code sai | 2026-12-14 | BR-11, BR-12, BR-14, deploy | M1 chốt |
+| D-92 | Terminate: `terminatedAt` ngoài [`StartDate`, `EndDate`] hoặc hợp đồng đã Terminated → 409 BR-15; thiếu lý do → 400. CHECK `ck_contract_dates` cho phép `EndDate = StartDate` khi Terminated | BR-15 cho phép chấm dứt đúng ngày bắt đầu | 2026-12-14 | BR-15 | M1 chốt |
+| D-93 | `GET /api/contracts`: `status=Active` là chưa Terminated và `EndDate ≥ hôm nay`, `Expired` là chưa Terminated và `EndDate < hôm nay`; sort `startDate` (mặc định, giảm dần), `endDate`, `residentName`, `createdAt` | BR-16: Expired tính ra, không lưu | 2026-12-14 | BR-16 | M1 chốt |
 
 ## Cả nhóm cần biết (sau Phase 1)
 
@@ -110,4 +114,4 @@
 | Shared kit: `PagedResult<T>`, `QueryParams`, ProblemDetails, Swagger JWT, CORS | M3 | D1–D3 |
 | Thay các bản tạm đánh dấu `TODO(M3-shared)` và thư mục `_Temp` bằng Shared kit | M1 | Khi M3 merge |
 | Cơ chế `CreatedAt/UpdatedAt` chung: giữ trong `AppDbContext` hay chuyển sang interceptor | M1, M3 | Khi làm AuditLog |
-| Các route Housing còn lại (hiện trả 501) | M1 | Phase 6 (Contracts) |
+| `RepairService` chỉ tính hợp đồng `Active` là đang ở: cư dân đã bị terminate với ngày tương lai chưa tạo được yêu cầu sửa (xem D-90) | M3 | Khi review PR Phase 6 |

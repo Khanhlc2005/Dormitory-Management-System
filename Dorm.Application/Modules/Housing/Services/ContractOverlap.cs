@@ -13,14 +13,16 @@ public static class ContractOverlap
     public static bool Overlaps(DateOnly start1, DateOnly end1, DateOnly start2, DateOnly end2) =>
         start1 <= end2 && start2 <= end1;
 
-    /// <summary>Contract Active trung khoang [from, to] (dich ra SQL).</summary>
-    public static Expression<Func<Contract, bool>> ActiveOverlapping(DateOnly from, DateOnly to) =>
-        c => c.Status == ContractStatus.Active && c.StartDate <= to && from <= c.EndDate;
+    // D-90: moi hop dong (ca Terminated) giu giuong tu StartDate den EndDate. Terminate cat EndDate = TerminatedAt
+    // (BR-15) nen giuong chi trong tu ngay hom sau, ke ca khi TerminatedAt con o tuong lai.
 
-    /// <summary>BR-06: Contract Active phu ngay D (StartDate &lt;= D &lt;= EndDate).</summary>
-    public static Expression<Func<Contract, bool>> ActiveOn(DateOnly day) => ActiveOverlapping(day, day);
+    /// <summary>Contract trung khoang [from, to] (dich ra SQL).</summary>
+    public static Expression<Func<Contract, bool>> Overlapping(DateOnly from, DateOnly to) =>
+        c => c.StartDate <= to && from <= c.EndDate;
 
-    /// <summary>BR-05: Contract Active con hieu luc tu hom nay tro di (EndDate &gt;= hom nay).</summary>
-    public static Expression<Func<Contract, bool>> ActiveNotEnded(DateOnly today) =>
-        c => c.Status == ContractStatus.Active && c.EndDate >= today;
+    /// <summary>BR-06: Contract phu ngay D (StartDate &lt;= D &lt;= EndDate).</summary>
+    public static Expression<Func<Contract, bool>> CoveringDay(DateOnly day) => Overlapping(day, day);
+
+    /// <summary>BR-04/BR-05: Contract chua ket thuc (EndDate &gt;= hom nay).</summary>
+    public static Expression<Func<Contract, bool>> NotEnded(DateOnly today) => c => c.EndDate >= today;
 }

@@ -73,6 +73,10 @@ public class BuildingService(
     public async Task<BuildingDto> UpdateAsync(int id, UpdateBuildingRequest request, CancellationToken ct = default)
     {
         await updateValidator.ValidateAndThrowAsync(request, ct);
+
+        // Khoa dong Building: tranh vua vo hieu hoa vua tao hop dong (BR-05).
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await db.LockBuildingAsync(id, ct);
         var building = await db.Buildings.FirstOrDefaultAsync(b => b.Id == id, ct) ?? throw NotFound(id);
 
         var code = request.Code.Trim();
@@ -87,6 +91,7 @@ public class BuildingService(
         building.Address = request.Address?.Trim();
         building.IsActive = request.IsActive;
         await db.SaveOrConflictAsync($"Ma toa '{code}' da ton tai.", ct);
+        await tx.CommitAsync(ct);
         return await GetAsync(id, ct);
     }
 
@@ -101,15 +106,18 @@ public class BuildingService(
             return;
         }
         if (!building.IsActive) return;
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await db.LockBuildingAsync(id, ct);
         await EnsureNoActiveContractsAsync(id, ct);
         building.IsActive = false;
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
     }
 
     private async Task EnsureNoActiveContractsAsync(int buildingId, CancellationToken ct)
     {
         var today = HousingTime.Today(clock);
-        if (await db.Contracts.Where(ContractOverlap.ActiveNotEnded(today)).AnyAsync(c => c.Bed.Room.BuildingId == buildingId, ct))
+        if (await db.Contracts.Where(ContractOverlap.NotEnded(today)).AnyAsync(c => c.Bed.Room.BuildingId == buildingId, ct))
             throw HousingException.Rule("BR-05", "Khong the vo hieu hoa toa khi con hop dong Active co EndDate >= hom nay.");
     }
 
