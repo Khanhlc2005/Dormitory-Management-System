@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
+    "test": "node --test \"tests/*.test.ts\"",
     "preview": "vite preview",
     "gen:api": "npx -y -p openapi-typescript@7 -p typescript@5 openapi-typescript https://dorm-api-ssi05-cmh9hgc4cagsczb3.japaneast-01.azurewebsites.net/swagger/v1/swagger.json -o src/api/schema.d.ts",
     "gen:api:local": "npx -y -p openapi-typescript@7 -p typescript@5 openapi-typescript http://localhost:5074/swagger/v1/swagger.json -o src/api/schema.d.ts"

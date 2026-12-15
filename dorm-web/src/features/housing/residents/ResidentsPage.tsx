@@ -2,8 +2,7 @@ import { Segmented } from 'antd';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../auth/AuthContext';
 import { ROLES } from '../../../auth/roles';
-import { EmptyState } from '../../../components/common';
-import { PageHeader } from '../../../layouts/PageHeader';
+import { ContractList } from '../contracts/ContractList';
 import { MyProfile } from './MyProfile';
 import { ResidentList } from './ResidentList';
 
@@ -27,14 +26,7 @@ export function ResidentsPage() {
   );
 
   if (tab === 'contracts') {
-    return (
-      <div>
-        <PageHeader eyebrow="HOUSING" title="Residents & contracts" subtitle="Manage bed rental contracts." />
-        <div style={{ marginBottom: 16 }}>{tabs}</div>
-        {/* TODO(M1 Phase 07): tab Contracts. */}
-        <EmptyState title="Contracts are not available yet" description="Contracts will be added in a later phase." />
-      </div>
-    );
+    return <ContractList canWrite={user?.role === ROLES.DormitoryAdmin} tabs={tabs} />;
   }
 
   return (
