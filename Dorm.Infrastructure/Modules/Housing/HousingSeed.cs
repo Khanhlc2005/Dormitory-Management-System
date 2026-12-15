@@ -11,9 +11,10 @@ namespace Dorm.Infrastructure.Modules.Housing;
 /// Du lieu gia. Idempotent: chi them dong con thieu, khoa theo Code / (Toa, RoomNumber) / (Phong, BedCode);
 /// khong ghi de dong da co (Admin co the da sua).
 /// Ca dac biet cho Dashboard: 3 giuong Maintenance, phong C203 vo hieu hoa (khong co hop dong).
-/// Kem ho so Resident Approved cho resident@dorm.test. TODO(Phase 07): hop dong mau.
+/// Kem ho so Resident Approved cho resident@dorm.test.
+/// Cu dan va hop dong demo (HousingSeed.Demo.cs) bat rieng bang Seed:HousingDemo (D-94).
 /// </summary>
-public static class HousingSeed
+public static partial class HousingSeed
 {
     public const int Capacity = 4;
 
@@ -87,6 +88,7 @@ public static class HousingSeed
         }
         await db.SaveChangesAsync(ct);
         await SeedDemoResidentAsync(db, ct);
+        await SeedDemoStaysAsync(services, config, db, ct);
     }
 
     public const string DemoResidentEmail = "resident@dorm.test";
