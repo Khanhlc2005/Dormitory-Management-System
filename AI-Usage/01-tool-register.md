@@ -141,4 +141,4 @@ Mỗi lần dùng AI một dòng. ID trùng với `03-prompt-log/<member>.md`.
 | AI-105 | M2 | Claude | Code | Sửa theo review PR #29: gỡ conflict log sau PR #27/#28, điền AI-103/104, bỏ comment thừa | Sửa | tsc, oxlint không lỗi | chưa commit (PR #29) |
 | AI-100 | M1 | Claude Code | Code / Tests | Phase 07: tab Contracts, HousingSeed đầy đủ | Dùng | `dotnet test` 335/335, `npm test`, Edge headless (local) | `9e2c9eb`, `bb90012` (PR #26) |
 | AI-106 | M1 | Claude Code | Tests / Docs | Phase 09: test theo BR, Postman, Swagger | Dùng | `dotnet test` 492/492, Newman 119/119 trên Azure | `4355d2b`, `4121a1c`, `203e297`, `f1bf498`, `decf98a`, `51c66db`, `99852bc` (PR #31) |
-| AI-107 | M1 | Claude Code | Docs | Phase 10: sơ đồ kiến trúc ASCII, gói AI-Usage M1 | Sửa: bỏ chương báo cáo, `DEFENSE-NOTES.md` và Mermaid | Đối chiếu code, log và git | pending |
+| AI-107 | M1 | Claude Code | Docs | Phase 10: sơ đồ kiến trúc ASCII, gói AI-Usage M1 | Sửa: bỏ chương báo cáo, `DEFENSE-NOTES.md` và Mermaid | Đối chiếu code, log và git | `25d729b` |
