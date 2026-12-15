@@ -11,12 +11,16 @@ namespace Dorm.Api.Modules.Housing;
 /// <summary>Controller mong. Resident bi loc theo UserId trong token (claim "sub", D-16).</summary>
 [ApiController]
 [Route("api/residents")]
+[ProducesResponseType(typeof(void), StatusCodes.Status401Unauthorized)]
+[ProducesResponseType(typeof(void), StatusCodes.Status403Forbidden)]
 public class ResidentsController(IResidentService residents, ICurrentUserAccessor currentUser) : ControllerBase
 {
     /// <summary>null khi token khong co "sub" hop le: action tra 401.</summary>
     private ResidentCaller? Caller() =>
         currentUser.UserId is { } id ? new ResidentCaller(id, User.IsInRole(Roles.Resident)) : null;
 
+    [EndpointSummary("List resident profiles")]
+    [EndpointDescription("Roles: DormitoryAdmin, FinanceOfficer, Manager; a Resident sees only their own data. Search by name, student code or email; filter by status.")]
     [HttpGet]
     [Authorize(Roles = Roles.ReadPeopleData)]
     [ProducesResponseType(typeof(PagedResult<ResidentDto>), StatusCodes.Status200OK)]
@@ -27,6 +31,8 @@ public class ResidentsController(IResidentService residents, ICurrentUserAccesso
         return Ok(await residents.ListAsync(query, caller, ct));
     }
 
+    [EndpointSummary("Get a resident profile")]
+    [EndpointDescription("Roles: DormitoryAdmin, FinanceOfficer, Manager; a Resident sees only their own data. A Resident asking for another profile gets 403.")]
     [HttpGet("{id:int}")]
     [Authorize(Roles = Roles.ReadPeopleData)]
     [ProducesResponseType(typeof(ResidentDto), StatusCodes.Status200OK)]
@@ -38,6 +44,8 @@ public class ResidentsController(IResidentService residents, ICurrentUserAccesso
         return Ok(await residents.GetAsync(id, caller, ct));
     }
 
+    [EndpointSummary("Update a resident profile")]
+    [EndpointDescription("Roles: DormitoryAdmin, Resident (own profile only, status and student code unchanged). BR-10 validation. Status can only move Approved to Inactive, and not while a contract has not ended (BR-09).")]
     [HttpPut("{id:int}")]
     [Authorize(Roles = Roles.DormitoryAdmin + "," + Roles.Resident)]
     [ProducesResponseType(typeof(ResidentDto), StatusCodes.Status200OK)]
@@ -51,6 +59,8 @@ public class ResidentsController(IResidentService residents, ICurrentUserAccesso
         return Ok(await residents.UpdateAsync(id, request, caller, ct));
     }
 
+    [EndpointSummary("Approve a pending resident")]
+    [EndpointDescription("Admin only (DormitoryAdmin). Only from Pending (BR-08); written to the audit log.")]
     [HttpPost("{id:int}/approve")]
     [Authorize(Roles = Roles.DormitoryAdmin)]
     [ProducesResponseType(typeof(ResidentDto), StatusCodes.Status200OK)]
@@ -63,6 +73,8 @@ public class ResidentsController(IResidentService residents, ICurrentUserAccesso
         return Ok(await residents.ApproveAsync(id, request ?? new ApproveResidentRequest(null), caller, ct));
     }
 
+    [EndpointSummary("Reject a pending resident")]
+    [EndpointDescription("Admin only (DormitoryAdmin). Only from Pending, reviewNote is required, Rejected is final (BR-08). Example: {\"reviewNote\":\"Student code does not match\"} returns 200 with status Rejected.")]
     [HttpPost("{id:int}/reject")]
     [Authorize(Roles = Roles.DormitoryAdmin)]
     [ProducesResponseType(typeof(ResidentDto), StatusCodes.Status200OK)]
