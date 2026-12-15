@@ -4,7 +4,7 @@ import {
   DownloadOutlined,
   WarningOutlined,
 } from '@ant-design/icons';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Button, Card, Col, Input, Row, Select, Space, Table } from 'antd';
 import type { TableProps } from 'antd';
 import { useNavigate } from 'react-router-dom';
@@ -23,6 +23,8 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { useAuth } from '../../auth/AuthContext';
+import { REPAIR_ROLES, ROLES } from '../../auth/roles';
 import {
   EmptyState,
   ErrorState,
@@ -31,6 +33,7 @@ import {
   StatusTag,
 } from '../../components/common';
 import { PageHeader } from '../../layouts/PageHeader';
+import { billingApi, previousMonth, type Invoice } from '../billing/api';
 import {
   serviceApi,
   type AbnormalUsageDto,
@@ -47,20 +50,25 @@ const REPAIR_PIE_COLORS: Record<string, string> = {
   Cancelled: '#94A3B8',
 };
 
+// Same roles as the /invoices route in App.tsx
+const INVOICE_ROLES: string[] = [ROLES.DormitoryAdmin, ROLES.Manager, ROLES.FinanceOfficer];
+
 function defaultMonthRange(): { from: string; to: string } {
-  const now = new Date();
-  const toY = now.getFullYear();
-  const toM = now.getMonth() + 1;
-  const fromDate = new Date(toY, toM - 6, 1);
+  const to = previousMonth();
+  const [toY, toM] = to.split('-').map(Number);
+  const fromDate = new Date(Date.UTC(toY, toM - 6, 1));
   const pad = (n: number) => String(n).padStart(2, '0');
   return {
-    from: `${fromDate.getFullYear()}-${pad(fromDate.getMonth() + 1)}`,
-    to: `${toY}-${pad(toM)}`,
+    from: `${fromDate.getUTCFullYear()}-${pad(fromDate.getUTCMonth() + 1)}`,
+    to,
   };
 }
 
 export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const canOpenInvoices = !!user && INVOICE_ROLES.includes(user.role);
+  const canOpenRepairs = !!user && REPAIR_ROLES.includes(user.role);
   const defaults = useMemo(() => defaultMonthRange(), []);
 
   const [fromMonth, setFromMonth] = useState(defaults.from);
@@ -73,9 +81,8 @@ export const DashboardPage: React.FC = () => {
       from: fromMonth || undefined,
       to: toMonth || undefined,
       buildingId,
-      utilityType,
     }),
-    [fromMonth, toMonth, buildingId, utilityType],
+    [fromMonth, toMonth, buildingId],
   );
 
   const summaryQuery = useQuery({
@@ -88,14 +95,26 @@ export const DashboardPage: React.FC = () => {
     queryFn: () => serviceApi.getDashboardByBuilding(queryParams),
   });
 
+  const buildingOptionsQuery = useQuery({
+    queryKey: ['dashboard-by-building', { from: queryParams.from, to: queryParams.to }],
+    queryFn: () => serviceApi.getDashboardByBuilding({ from: queryParams.from, to: queryParams.to }),
+  });
+
   const monthlyQuery = useQuery({
     queryKey: ['dashboard-monthly', queryParams],
     queryFn: () => serviceApi.getDashboardMonthly(queryParams),
   });
 
   const abnormalQuery = useQuery({
-    queryKey: ['dashboard-abnormal-usage', queryParams],
-    queryFn: () => serviceApi.getDashboardAbnormalUsage(queryParams),
+    queryKey: ['dashboard-abnormal-usage', queryParams, utilityType],
+    queryFn: () => serviceApi.getDashboardAbnormalUsage({ ...queryParams, utilityType }),
+    placeholderData: keepPreviousData,
+  });
+
+  const overdueInvoicesQuery = useQuery({
+    queryKey: ['dashboard-overdue-invoices', { buildingId }],
+    queryFn: () => billingApi.invoices({ overdue: true, buildingId, pageSize: 5 }),
+    enabled: canOpenInvoices,
   });
 
   const isLoading =
@@ -197,6 +216,12 @@ export const DashboardPage: React.FC = () => {
       render: (v: number) => <span className="tabular-nums">{v}</span>,
     },
     {
+      title: 'USABLE',
+      dataIndex: 'usableBeds',
+      align: 'right',
+      render: (v: number) => <span className="tabular-nums">{v}</span>,
+    },
+    {
       title: 'OCCUPIED',
       dataIndex: 'occupiedBeds',
       align: 'right',
@@ -276,6 +301,35 @@ export const DashboardPage: React.FC = () => {
     },
   ];
 
+  const overdueColumns: TableProps<Invoice>['columns'] = [
+    {
+      title: 'ROOM',
+      key: 'room',
+      render: (_, r) => (
+        <span className="tabular-nums" style={{ fontWeight: 600 }}>
+          {r.roomNumber} ({r.buildingCode})
+        </span>
+      ),
+    },
+    {
+      title: 'MONTH',
+      dataIndex: 'month',
+      render: (v: string) => <span className="tabular-nums">{v}</span>,
+    },
+    {
+      title: 'BALANCE',
+      dataIndex: 'balance',
+      align: 'right',
+      render: (v: number) => <MoneyText amount={v} compact />,
+    },
+    {
+      title: 'DUE DATE',
+      dataIndex: 'dueDate',
+      align: 'right',
+      render: (v: string) => <span className="tabular-nums">{v}</span>,
+    },
+  ];
+
   return (
     <div>
       <PageHeader
@@ -298,14 +352,22 @@ export const DashboardPage: React.FC = () => {
         <Input
           type="month"
           value={fromMonth}
-          onChange={(e) => setFromMonth(e.target.value)}
+          onChange={(e) => {
+            const value = e.target.value;
+            setFromMonth(value);
+            if (value && toMonth && value > toMonth) setToMonth(value);
+          }}
           style={{ width: 155 }}
           aria-label="From month"
         />
         <Input
           type="month"
           value={toMonth}
-          onChange={(e) => setToMonth(e.target.value)}
+          onChange={(e) => {
+            const value = e.target.value;
+            setToMonth(value);
+            if (value && fromMonth && value < fromMonth) setFromMonth(value);
+          }}
           style={{ width: 155 }}
           aria-label="To month"
         />
@@ -315,23 +377,12 @@ export const DashboardPage: React.FC = () => {
           value={buildingId}
           onChange={(v) => setBuildingId(v)}
           style={{ width: 180 }}
-          options={(byBuilding?.items ?? [])
+          options={(buildingOptionsQuery.data?.items ?? [])
             .filter((b) => b.buildingId !== null)
             .map((b) => ({
               value: b.buildingId!,
               label: `${b.buildingCode} · ${b.buildingName}`,
             }))}
-        />
-        <Select
-          allowClear
-          placeholder="All utilities"
-          value={utilityType}
-          onChange={(v) => setUtilityType(v)}
-          style={{ width: 160 }}
-          options={[
-            { value: 'Electricity', label: 'Electricity (kWh)' },
-            { value: 'Water', label: 'Water (m³)' },
-          ]}
         />
       </Space>
 
@@ -353,7 +404,7 @@ export const DashboardPage: React.FC = () => {
                 </div>
                 <div style={{ fontSize: 12, color: '#64748B' }}>
                   {summary.beds.occupiedBeds} of {summary.beds.usableBeds} usable beds ·{' '}
-                  {summary.beds.maintenanceBeds} maintenance
+                  {summary.beds.maintenanceBeds} maintenance · as of {summary.referenceDate}
                 </div>
               </Card>
             </Col>
@@ -367,7 +418,8 @@ export const DashboardPage: React.FC = () => {
                   <MoneyText amount={summary.revenue} compact />
                 </div>
                 <div style={{ fontSize: 12, color: '#64748B' }}>
-                  Outstanding: <MoneyText amount={summary.outstandingCharges} compact />
+                  Collected in period · Outstanding on its invoices:{' '}
+                  <MoneyText amount={summary.outstandingCharges} compact />
                 </div>
               </Card>
             </Col>
@@ -375,8 +427,8 @@ export const DashboardPage: React.FC = () => {
             <Col xs={24} sm={12} lg={5} style={{ flex: '1 1 180px' }}>
               <Card
                 size="small"
-                hoverable
-                onClick={() => navigate('/invoices?overdue=true')}
+                hoverable={canOpenInvoices}
+                onClick={canOpenInvoices ? () => navigate('/invoices?overdue=true') : undefined}
                 style={{ borderColor: '#E2E8F0', height: '100%' }}
               >
                 <div style={{ fontSize: 11, fontWeight: 600, color: '#B45309', letterSpacing: '0.05em' }}>
@@ -387,7 +439,13 @@ export const DashboardPage: React.FC = () => {
                   <MoneyText amount={summary.overdueAmount} compact />
                 </div>
                 <div style={{ fontSize: 12, color: '#64748B' }}>
-                  {summary.overdueInvoiceCount} invoices past due
+                  {summary.overdueInvoiceCount} invoices past due today, all months
+                  {canOpenInvoices && (
+                    <span style={{ color: '#2563EB', fontWeight: 600 }}>
+                      {' '}
+                      · Invoices <ArrowRightOutlined />
+                    </span>
+                  )}
                 </div>
               </Card>
             </Col>
@@ -401,7 +459,7 @@ export const DashboardPage: React.FC = () => {
                   {summary.electricityKwh} kWh
                 </div>
                 <div className="tabular-nums" style={{ fontSize: 12, color: '#64748B' }}>
-                  Water: {summary.waterM3} m³
+                  Water: {summary.waterM3} m³ · in period
                 </div>
               </Card>
             </Col>
@@ -409,12 +467,12 @@ export const DashboardPage: React.FC = () => {
             <Col xs={24} sm={12} lg={5} style={{ flex: '1 1 180px' }}>
               <Card
                 size="small"
-                hoverable
-                onClick={() => navigate('/repairs')}
+                hoverable={canOpenRepairs}
+                onClick={canOpenRepairs ? () => navigate('/repairs') : undefined}
                 style={{ borderColor: '#E2E8F0', height: '100%' }}
               >
                 <div style={{ fontSize: 11, fontWeight: 600, color: '#64748B', letterSpacing: '0.05em' }}>
-                  OPEN REPAIRS
+                  OPEN REPAIRS (OPENED IN PERIOD)
                 </div>
                 <div className="tabular-nums" style={{ fontSize: 26, fontWeight: 700, color: '#2563EB', margin: '4px 0' }}>
                   {summary.repairs.openRepairs}
@@ -423,9 +481,11 @@ export const DashboardPage: React.FC = () => {
                   <span>
                     {summary.repairs.submitted} sub · {summary.repairs.assigned} asg · {summary.repairs.inProgress} wip
                   </span>
-                  <span style={{ color: '#2563EB', fontWeight: 600 }}>
-                    Board <ArrowRightOutlined />
-                  </span>
+                  {canOpenRepairs && (
+                    <span style={{ color: '#2563EB', fontWeight: 600 }}>
+                      Board <ArrowRightOutlined />
+                    </span>
+                  )}
                 </div>
               </Card>
             </Col>
@@ -560,27 +620,30 @@ export const DashboardPage: React.FC = () => {
                       <span className="tabular-nums">{byBuilding.total.totalBeds}</span>
                     </Table.Summary.Cell>
                     <Table.Summary.Cell index={3} align="right">
-                      <span className="tabular-nums">{byBuilding.total.occupiedBeds}</span>
+                      <span className="tabular-nums">{byBuilding.total.usableBeds}</span>
                     </Table.Summary.Cell>
                     <Table.Summary.Cell index={4} align="right">
+                      <span className="tabular-nums">{byBuilding.total.occupiedBeds}</span>
+                    </Table.Summary.Cell>
+                    <Table.Summary.Cell index={5} align="right">
                       <span className="tabular-nums">
                         {byBuilding.total.occupancyRate === null
                           ? 'N/A'
                           : `${byBuilding.total.occupancyRate.toFixed(1)}%`}
                       </span>
                     </Table.Summary.Cell>
-                    <Table.Summary.Cell index={5} align="right">
+                    <Table.Summary.Cell index={6} align="right">
                       <span className="tabular-nums">
                         {byBuilding.total.electricityKwh} / {byBuilding.total.waterM3}
                       </span>
                     </Table.Summary.Cell>
-                    <Table.Summary.Cell index={6} align="right">
+                    <Table.Summary.Cell index={7} align="right">
                       <MoneyText amount={byBuilding.total.revenue} compact />
                     </Table.Summary.Cell>
-                    <Table.Summary.Cell index={7} align="right">
+                    <Table.Summary.Cell index={8} align="right">
                       <MoneyText amount={byBuilding.total.outstandingAmount} compact />
                     </Table.Summary.Cell>
-                    <Table.Summary.Cell index={8} align="right">
+                    <Table.Summary.Cell index={9} align="right">
                       <span className="tabular-nums">{byBuilding.total.openRepairs}</span>
                     </Table.Summary.Cell>
                   </Table.Summary.Row>
@@ -592,11 +655,33 @@ export const DashboardPage: React.FC = () => {
           {/* Table 2 & 3: Abnormal usage + Overdue invoices */}
           <Row gutter={[16, 16]}>
             <Col xs={24} lg={12}>
-              <Card title="Abnormal usage" size="small" style={{ borderColor: '#E2E8F0', height: '100%' }}>
+              <Card
+                title="Abnormal usage"
+                size="small"
+                extra={
+                  <Space size={8}>
+                    <span style={{ fontSize: 12, color: '#64748B' }}>Month {toMonth}</span>
+                    <Select
+                      allowClear
+                      size="small"
+                      placeholder="All utilities"
+                      aria-label="Utility for abnormal usage"
+                      value={utilityType}
+                      onChange={(v) => setUtilityType(v)}
+                      style={{ width: 160 }}
+                      options={[
+                        { value: 'Electricity', label: 'Electricity (kWh)' },
+                        { value: 'Water', label: 'Water (m³)' },
+                      ]}
+                    />
+                  </Space>
+                }
+                style={{ borderColor: '#E2E8F0', height: '100%' }}
+              >
                 {abnormal.length === 0 ? (
                   <EmptyState
                     title="No abnormal usage alerts"
-                    description="Alerts will appear here once utility readings are recorded."
+                    description={`No rooms exceeded the abnormal usage threshold for ${toMonth}.`}
                   />
                 ) : (
                   <Table<AbnormalUsageDto>
@@ -615,16 +700,42 @@ export const DashboardPage: React.FC = () => {
                 title="Overdue invoices"
                 size="small"
                 extra={
-                  <Button type="link" size="small" onClick={() => navigate('/invoices?overdue=true')}>
-                    View all {summary.overdueInvoiceCount}
-                  </Button>
+                  canOpenInvoices && (
+                    <Button type="link" size="small" onClick={() => navigate('/invoices?overdue=true')}>
+                      View all {summary.overdueInvoiceCount}
+                    </Button>
+                  )
                 }
                 style={{ borderColor: '#E2E8F0', height: '100%' }}
               >
-                <EmptyState
-                  title="No overdue invoices"
-                  description="Overdue invoices will appear here once billing records are available."
-                />
+                {summary.overdueInvoiceCount === 0 ? (
+                  <EmptyState title="No overdue invoices" description="Nothing is past its due date today." />
+                ) : !canOpenInvoices ? (
+                  <div>
+                    <div className="tabular-nums" style={{ fontSize: 22, fontWeight: 700, color: '#0F172A' }}>
+                      <MoneyText amount={summary.overdueAmount} />
+                    </div>
+                    <div style={{ fontSize: 13, color: '#64748B', marginTop: 4 }}>
+                      {summary.overdueInvoiceCount} invoices are past due as of today, across all months.
+                    </div>
+                  </div>
+                ) : overdueInvoicesQuery.isLoading ? (
+                  <LoadingState rows={3} />
+                ) : overdueInvoicesQuery.isError ? (
+                  <ErrorState error={overdueInvoicesQuery.error} onRetry={overdueInvoicesQuery.refetch} />
+                ) : (
+                  <Table<Invoice>
+                    rowKey="id"
+                    columns={overdueColumns}
+                    dataSource={overdueInvoicesQuery.data?.items ?? []}
+                    pagination={false}
+                    size="small"
+                    onRow={() => ({
+                      onClick: () => navigate('/invoices?overdue=true'),
+                      style: { cursor: 'pointer' },
+                    })}
+                  />
+                )}
               </Card>
             </Col>
           </Row>

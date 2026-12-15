@@ -27,6 +27,12 @@
 
 | ID | Đầu ra AI | Đánh giá | Xử lý |
 |---|---|---|---|
+| AI-003 | Xóa `.git` rồi `git init` lại ở SHA-1 để sửa lỗi `mismatched algorithms` | Sai: chính remote GitHub là SHA-256, AI đã rút lại | Tạo lại repo GitHub ở SHA-1 (D-00) |
+| AI-004 | Đăng nhập JWT, phân quyền theo role | Claim phát dạng URI dài trong khi `MapInboundClaims = false`, mọi kiểm role trả 403 (Khánh Bùi phát hiện) | Đổi sang claim ngắn (D-16), thêm test `Role_in_token_is_enforced_by_authorize_attributes` |
+| AI-008 | Push hai PR chồng nhau (đề xuất ở AI-007) | Thừa vì nhánh fix nằm ngay trên nhánh Phase 02 và chưa push | Từ chối; gộp fast-forward rồi mở một PR (#5) |
+| AI-011 | Buildings/Rooms/Beds API (BR-01 → BR-06) | Review PR #7 chỉ ra: quyết định ghi sai bảng, BR-04 chưa xét hợp đồng tương lai, tìm kiếm chưa escape | Sửa ở AI-013, AI-014 |
+| AI-023 | Transaction khóa Bed rồi Resident + exclusion constraint chống trùng | Gỡ cả hai lớp thì 4 test đồng thời đỏ; giữ khóa, gỡ constraint thì xanh | Giữ cả hai lớp |
+| AI-106 | Test theo BR do agent viết | Hai test sai ở lượt đầu (loại exception ở BR-03; kỳ vọng trái BR-07) | Phát hiện khi chạy và đã sửa |
 
 ## M3 – Khánh Vũ
 
