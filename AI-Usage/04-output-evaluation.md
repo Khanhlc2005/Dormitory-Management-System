@@ -31,9 +31,7 @@
 | AI-004 | Đăng nhập JWT, phân quyền theo role | Claim phát dạng URI dài trong khi `MapInboundClaims = false`, mọi kiểm role trả 403 (Khánh Bùi phát hiện) | Đổi sang claim ngắn (D-16), thêm test `Role_in_token_is_enforced_by_authorize_attributes` |
 | AI-008 | Push hai PR chồng nhau (đề xuất ở AI-007) | Thừa vì nhánh fix nằm ngay trên nhánh Phase 02 và chưa push | Từ chối; gộp fast-forward rồi mở một PR (#5) |
 | AI-011 | Buildings/Rooms/Beds API (BR-01 → BR-06) | Review PR #7 chỉ ra: quyết định ghi sai bảng, BR-04 chưa xét hợp đồng tương lai, tìm kiếm chưa escape | Sửa ở AI-013, AI-014 |
-| AI-016 | Góp ý review và prompt yêu cầu giữ số D-69/D-70 | PR #8 đã merge trước và dùng hai số đó | Không giữ số cũ; đổi thành D-71/D-72 |
 | AI-023 | Transaction khóa Bed rồi Resident + exclusion constraint chống trùng | Gỡ cả hai lớp thì 4 test đồng thời đỏ; giữ khóa, gỡ constraint thì xanh | Giữ cả hai lớp |
-| AI-024 | `RepairService` chỉ tính hợp đồng `Active` (code M3, do M2 phát hiện khi review PR #23) | Trái D-90 | Bỏ điều kiện `Status`, thêm test (`fd893ae`) |
 | AI-106 | Test theo BR do agent viết | Hai test sai ở lượt đầu (loại exception ở BR-03; kỳ vọng trái BR-07) | Phát hiện khi chạy và đã sửa |
 
 ## M3 – Khánh Vũ
