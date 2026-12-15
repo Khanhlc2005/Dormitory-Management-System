@@ -120,3 +120,4 @@ Mỗi lần dùng AI một dòng. ID trùng với `03-prompt-log/<member>.md`.
 | AI-098 | M2 | Claude | Code | Re-review PR #23 lần 3: M1 đã gỡ conflict, đề xuất approve kèm xác nhận BTREE_GIST | Dùng (PR #23 merge) | git log, CI | — (PR #23) |
 | AI-099 | M2 | Claude | Docs | Sửa theo review PR #25: giao diện chưa kiểm tay lại, nguồn BTREE_GIST/đóng băng, cột phát hiện bởi | Sửa | Đối chiếu log + GitHub | chưa commit (PR #25) |
 | AI-103 | M2 | Claude | Code | Sửa trắng trang khi import XML lỗi: đọc errors[] từ fieldErrors, errorText luôn trả chuỗi | Sửa | tsc, oxlint; chờ thử lại | chưa commit |
+| AI-104 | M2 | Claude | Code | Review PR #28 (M1): ma trận phân quyền, E2E local; gỡ conflict tool-register | Chờ quyết định | git diff | — (PR #28) |
