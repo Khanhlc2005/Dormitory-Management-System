@@ -13,4 +13,6 @@ public class Room : BaseEntity
 
     public Building Building { get; set; } = null!;
     public List<Bed> Beds { get; set; } = [];
+    public List<RoomFurniture> Furniture { get; set; } = [];
+    public List<Contract> Contracts { get; set; } = [];
 }

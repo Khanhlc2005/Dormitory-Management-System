@@ -133,7 +133,7 @@ public static partial class HousingSeed
         var beds = await db.Beds.AsNoTracking()
             .Select(b => new
             {
-                b.Id, b.BedCode, b.Status, b.Room.MonthlyRentPerBed, b.Room.Building.Code,
+                b.Id, b.RoomId, b.BedCode, b.Status, b.Room.MonthlyRentPerBed, b.Room.Building.Code,
                 Active = b.Room.IsActive && b.Room.Building.IsActive,
             })
             .ToListAsync(ct);
@@ -195,7 +195,7 @@ public static partial class HousingSeed
 
                 db.Contracts.Add(new Contract
                 {
-                    ResidentId = resident.Id, BedId = bed.Id, StartDate = stay.Start, EndDate = stay.End,
+                    ResidentId = resident.Id, BedId = bed.Id, RoomId = bed.RoomId, StartDate = stay.Start, EndDate = stay.End,
                     MonthlyRent = bed.MonthlyRentPerBed,
                     Status = stay.TerminatedAt is null ? ContractStatus.Active : ContractStatus.Terminated,
                     TerminatedAt = stay.TerminatedAt,

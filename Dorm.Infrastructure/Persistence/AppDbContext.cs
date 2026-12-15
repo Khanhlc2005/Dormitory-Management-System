@@ -14,6 +14,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Building> Buildings => Set<Building>();
     public DbSet<Room> Rooms => Set<Room>();
     public DbSet<Bed> Beds => Set<Bed>();
+    public DbSet<RoomFurniture> RoomFurniture => Set<RoomFurniture>();
     public DbSet<Resident> Residents => Set<Resident>();
     public DbSet<Contract> Contracts => Set<Contract>();
 

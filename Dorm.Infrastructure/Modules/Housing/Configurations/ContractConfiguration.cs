@@ -19,7 +19,10 @@ public class ContractConfiguration : IEntityTypeConfiguration<Contract>
         b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
         b.Property(x => x.TerminationReason).HasMaxLength(1000);
         b.HasIndex(x => new { x.BedId, x.StartDate, x.EndDate });
+        b.HasIndex(x => new { x.RoomId, x.StartDate, x.EndDate });
         b.HasIndex(x => new { x.ResidentId, x.StartDate, x.EndDate });
+        b.HasOne(x => x.Room).WithMany(x => x.Contracts)
+            .HasForeignKey(x => x.RoomId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne(x => x.Resident).WithMany(x => x.Contracts)
             .HasForeignKey(x => x.ResidentId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne(x => x.Bed).WithMany(x => x.Contracts)

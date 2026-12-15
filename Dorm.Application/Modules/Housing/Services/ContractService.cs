@@ -134,6 +134,7 @@ public class ContractService(
             {
                 ResidentId = request.ResidentId,
                 BedId = request.BedId,
+                RoomId = roomId,
                 StartDate = request.StartDate,
                 EndDate = request.EndDate,
                 MonthlyRent = bed.MonthlyRentPerBed, // BR-13: sao chep gia tai thoi diem tao

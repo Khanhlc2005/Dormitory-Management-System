@@ -170,7 +170,7 @@ public static class BillingSeed
             }
             db.Contracts.Add(new Contract
             {
-                ResidentId = resident.Id, BedId = bed.Id, StartDate = start, EndDate = new(2027, 5, 31),
+                ResidentId = resident.Id, BedId = bed.Id, RoomId = room.Id, StartDate = start, EndDate = new(2027, 5, 31),
                 MonthlyRent = room.MonthlyRentPerBed, Status = ContractStatus.Active,
             });
             await db.SaveChangesAsync(ct);
