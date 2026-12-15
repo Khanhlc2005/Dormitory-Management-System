@@ -1,6 +1,8 @@
+import { Space } from 'antd';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../auth/AuthContext';
 import { ROLES } from '../../../auth/roles';
+import { RoomContracts } from '../contracts/RoomContracts';
 import { BedList } from './BedList';
 import { BuildingList } from './BuildingList';
 import { RoomList } from './RoomList';
@@ -18,7 +20,17 @@ export function BuildingsPage() {
   const buildingId = toId(params.get('buildingId'));
   const roomId = toId(params.get('roomId'));
 
-  if (roomId) return <BedList key={roomId} roomId={roomId} canWrite={canWrite} />;
+  if (roomId) {
+    // Staff không được đọc hợp đồng (ma trận phân quyền M1).
+    const canReadContracts = user?.role !== ROLES.MaintenanceStaff;
+    return (
+      <Space key={roomId} orientation="vertical" size="large" style={{ width: '100%' }}>
+        <BedList roomId={roomId} canWrite={canWrite} />
+        {canReadContracts && <RoomContracts roomId={roomId} />}
+        {/* TODO(M2): chỉ số điện nước và hóa đơn của phòng (roomId) gắn vào đây. */}
+      </Space>
+    );
+  }
   if (buildingId) {
     return (
       <RoomList
