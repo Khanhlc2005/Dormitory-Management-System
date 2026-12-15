@@ -1,13 +1,13 @@
-# Kiến trúc hệ thống — Dormitory and Maintenance Request Management (SSI-05)
+# System architecture: Dormitory and Maintenance Request Management (SSI-05)
 
-Tài liệu mô tả code trên `main` tại thời điểm viết. Quyết định thiết kế nằm ở [DECISIONS.md](DECISIONS.md), mẫu CRUD ở [CRUD-PATTERN.md](CRUD-PATTERN.md).
+This document describes the code on `main` at the time of writing. Design decisions are in [DECISIONS.md](DECISIONS.md) and the CRUD pattern is in [CRUD-PATTERN.md](CRUD-PATTERN.md), both in Vietnamese.
 
-## 1. Toàn cảnh
+## 1. Overview
 
 ```text
 +---------------------------+
-|  Trình duyệt              |
-|  React SPA (HashRouter)   |<---- tải file tĩnh ---- GitHub Pages
+|  Browser                  |
+|  React SPA (HashRouter)   |<---- static files ---- GitHub Pages
 |  TanStack Query + Axios   |
 +-------------+-------------+
               |
@@ -28,9 +28,9 @@ Tài liệu mô tả code trên `main` tại thời điểm viết. Quyết đ�
 +---------------------------------------------+
 ```
 
-Chạy local: API ở cổng 5074, Vite ở cổng 5173 (proxy `/api`), PostgreSQL 16 trong Docker Compose.
+Local development: the API runs on port 5074, Vite on port 5173 (proxying `/api`), and PostgreSQL 16 in Docker Compose.
 
-## 2. Các project của backend
+## 2. Backend projects
 
 ```text
 +----------------+     +-------------------+     +----------------------+
@@ -43,11 +43,11 @@ Chạy local: API ở cổng 5074, Vite ở cổng 5173 (proxy `/api`), PostgreS
          ^
          |
 +----------------+
-|  Dorm.Tests    |  xUnit, WebApplicationFactory, Testcontainers (PostgreSQL thật)
+|  Dorm.Tests    |  xUnit, WebApplicationFactory, Testcontainers (real PostgreSQL)
 +----------------+
 ```
 
-## 3. Module và chủ sở hữu
+## 3. Modules and owners
 
 ```text
                  Access + Housing (M1)   Billing (M2)          Service (M3)
@@ -55,36 +55,36 @@ Chạy local: API ở cổng 5074, Vite ở cổng 5173 (proxy `/api`), PostgreS
 Controllers      Auth, Buildings,        Tariffs, Readings,    Repairs, Dashboard,
                  Rooms, Beds,            Invoices, Payments    AuditLogs
                  Residents, Contracts
-Màn hình web     features/housing        features/billing      features/service
+Web screens      features/housing        features/billing      features/service
                           |                       |                      |
                           +-----------------------+----------------------+
                                                   |
-                                          AppDbContext (chung)
+                                          AppDbContext (shared)
                                                   |
                                              PostgreSQL
 ```
 
-Module không gọi service của nhau. Cần dữ liệu của module khác thì đọc bảng qua `DbContext`. Shared kit (M3) cung cấp phân trang, xử lý lỗi, CORS, Swagger và ghi audit.
+Modules do not call each other's services. A module that needs another module's data reads the tables through `DbContext`. The shared kit (M3) provides paging, error handling, CORS, Swagger and audit logging.
 
-## 4. Đường đi của một request
+## 4. Request pipeline
 
 ```text
 request
    |
    v
-Exception handler  (mọi exception -> ProblemDetails; 409 kèm "ruleCode")
+Exception handler  (every exception -> ProblemDetails; 409 carries "ruleCode")
    |
 Swagger  (/swagger)
    |
 HTTPS redirection
    |
-CORS  (origin lấy từ cấu hình Cors:Origins)
+CORS  (origins come from the Cors:Origins setting)
    |
-Authentication  (JWT: issuer, audience, chữ ký, thời hạn)
+Authentication  (JWT: issuer, audience, signature, lifetime)
    |
 Authorization  ([Authorize(Roles = ...)])
    |
-Controller -> Service (FluentValidation + business rule) -> AppDbContext
+Controller -> Service (FluentValidation + business rules) -> AppDbContext
                                                                |
                                               AuditSaveChangesInterceptor
                                                                |
@@ -92,13 +92,13 @@ Controller -> Service (FluentValidation + business rule) -> AppDbContext
                                                            PostgreSQL
 ```
 
-`GET /health` trả 200 khi kết nối được DB, ngược lại 503.
+`GET /health` returns 200 when the database is reachable and 503 otherwise.
 
-Lúc khởi động: nạp XSD (lỗi thì app dừng), chạy migration nếu `Database:MigrateOnStartup` bật, rồi gọi lần lượt seed Access, Housing, Billing, Service.
+At startup the app loads the XSD (and stops if that fails), applies migrations if `Database:MigrateOnStartup` is on, then runs the Access, Housing, Billing and Service seeds in that order.
 
-## 5. Quan hệ dữ liệu chính
+## 5. Main data relationships
 
-`1 ---< N` là quan hệ một-nhiều. Khóa ngoại giữa các bảng nghiệp vụ dùng `Restrict`.
+`1 ---< N` means one-to-many. Foreign keys between business tables use `Restrict`.
 
 ```text
 Building 1---< Room 1---< Bed 1---< Contract >---1 Resident 1---1 AspNetUsers
@@ -116,42 +116,42 @@ MaintenanceRequest 1---< RequestStatusHistory
 AspNetUsers        1---< AuditLog
 ```
 
-- Một cư dân có đúng một tài khoản (`Resident.UserId` là duy nhất).
-- Trạng thái "giường đang có người" và "hợp đồng Expired" không lưu trong DB, được tính từ ngày của hợp đồng theo giờ `Asia/Ho_Chi_Minh`.
+- Each resident has exactly one account (`Resident.UserId` is unique).
+- "Bed occupied" and "contract expired" are not stored. They are computed from contract dates in the `Asia/Ho_Chi_Minh` time zone.
 
-## 6. Tạo hợp đồng (`POST /api/contracts`)
+## 6. Creating a contract (`POST /api/contracts`)
 
 ```text
 Admin (web)                 API (ContractService)                     PostgreSQL
     |                              |                                       |
     |--- POST /api/contracts ----->|                                       |
-    |                              |-- validate request (sai -> 400)       |
+    |                              |-- validate request (invalid -> 400)   |
     |                              |-- BEGIN ----------------------------->|
     |                              |-- 1. Bed      FOR UPDATE ------------>|
     |                              |-- 2. Resident FOR UPDATE ------------>|
     |                              |-- 3. Room + Building FOR SHARE ------>|
-    |                              |      không thấy Bed/Resident -> 404   |
-    |                              |-- kiểm cư dân được phép ký            |
-    |                              |-- BR-04 giường Maintenance            |
-    |                              |-- BR-05 phòng/tòa nhà bị vô hiệu      |
-    |                              |-- BR-11 giường trùng khoảng ngày ---->|
-    |                              |-- BR-12 cư dân trùng khoảng ngày ---->|
-    |                              |-- INSERT (chép giá thuê, BR-13) ----->|
+    |                              |      Bed/Resident not found -> 404    |
+    |                              |-- check the resident may sign         |
+    |                              |-- BR-04 bed under maintenance         |
+    |                              |-- BR-05 room/building deactivated     |
+    |                              |-- BR-11 bed period overlaps --------->|
+    |                              |-- BR-12 resident period overlaps ---->|
+    |                              |-- INSERT (copy the rent, BR-13) ----->|
     |                              |-- COMMIT ---------------------------->|
     |<-- 201 + Location -----------|                                       |
-    |<-- 409 + ruleCode -----------|  (khi vi phạm rule)                   |
+    |<-- 409 + ruleCode -----------|  (when a rule is broken)              |
 ```
 
-Hai khoảng ngày trùng nhau khi `S1 <= E2` và `S2 <= E1` (tính cả ngày đầu và ngày cuối). Hợp đồng đã Terminated vẫn giữ giường đến `EndDate` mới (D-90).
+Two date ranges overlap when `S1 <= E2` and `S2 <= E1` (both the first and last day count). A terminated contract still holds the bed until its new `EndDate` (D-90).
 
-Chống tạo trùng khi có request đồng thời (BR-14) có hai lớp:
+Concurrent requests are stopped from creating overlaps (BR-14) by two layers:
 
 ```text
-Lớp 1: khóa dòng theo thứ tự cố định Bed -> Resident (tránh deadlock)
-Lớp 2: exclusion constraint trong DB
-         ex_contracts_bed_period       -> 409 BR-11
-         ex_contracts_resident_period  -> 409 BR-12
-       deadlock / serialization failure -> 409 BR-14
+Layer 1: row locks in a fixed order, Bed -> Resident (avoids deadlocks)
+Layer 2: exclusion constraints in the database
+           ex_contracts_bed_period       -> 409 BR-11
+           ex_contracts_resident_period  -> 409 BR-12
+         deadlock / serialization failure -> 409 BR-14
 ```
 
 ## 7. CI/CD
@@ -166,9 +166,9 @@ Pull request ----> CI: backend (build + test), frontend (npm ci + build)
       v
 main --+--> CI: backend, frontend --> deploy (publish -> App Service -> /health)
        |
-       +--> Deploy frontend (khi dorm-web/ đổi): test + build -> GitHub Pages
+       +--> Deploy frontend (when dorm-web/ changes): test + build -> GitHub Pages
 ```
 
-- Job `deploy` chỉ chạy khi push vào `main`, nên PR không chạm tới secret deploy.
-- `ci.yml` bỏ qua thay đổi chỉ nằm trong `docs/**` hoặc file `.md`.
-- Secret nằm ở GitHub Secrets và App Service Application settings, không nằm trong repo.
+- The `deploy` job runs only on a push to `main`, so pull requests never touch deploy secrets.
+- `ci.yml` ignores changes that only touch `docs/**` or `.md` files.
+- Secrets live in GitHub Secrets and App Service Application settings, not in the repository.

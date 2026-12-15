@@ -147,7 +147,7 @@ Set these under App Service → Application settings. Never commit their values.
 
 | Doc | What's covered |
 |---|---|
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Components, request pipeline, data relations, contract creation, CI/CD (Vietnamese) |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Components, request pipeline, data relations, contract creation, CI/CD |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Design decisions and their reasons (Vietnamese) |
 | [docs/CRUD-PATTERN.md](docs/CRUD-PATTERN.md) | The CRUD pattern used by the API (Vietnamese) |
 | [docs/xml-samples/README.md](docs/xml-samples/README.md) | Sample XML files for reading import and export |
