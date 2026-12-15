@@ -156,12 +156,19 @@ export const billingApi = {
 
 /** Câu báo lỗi của server, kèm mã business rule (không lặp nếu server đã ghi sẵn mã). */
 export function errorText(error: unknown): string {
-  const { message, ruleCode } = parseApiError(error);
-  return ruleCode && !message.includes(ruleCode) ? `${ruleCode}: ${message}` : message;
+  const { message, title, ruleCode } = parseApiError(error);
+  // Import XML trả errors[] là mảng object, parseApiError có thể lấy nhầm object làm message -> luôn ép về chuỗi
+  const text = typeof message === 'string' ? message : title;
+  return ruleCode && !text.includes(ruleCode) ? `${ruleCode}: ${text}` : text;
 }
 
-/** Lỗi import XML: server trả ProblemDetails với extension errors[] (D-67). */
+/**
+ * Lỗi import XML: server trả ProblemDetails với extension errors[] (D-67). Interceptor của apiClient đã đổi lỗi
+ * axios thành ApiError, nên mảng nằm ở fieldErrors (không còn response.data).
+ */
 export function importErrors(error: unknown): ImportError[] {
+  const fromApi = parseApiError(error).fieldErrors as unknown;
+  if (Array.isArray(fromApi)) return fromApi as ImportError[];
   const data = (error as { response?: { data?: { errors?: unknown } } })?.response?.data;
   return Array.isArray(data?.errors) ? (data.errors as ImportError[]) : [];
 }

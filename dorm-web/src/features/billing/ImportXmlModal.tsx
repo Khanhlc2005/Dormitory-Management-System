@@ -42,6 +42,7 @@ export const ImportXmlModal: React.FC<{ onClose: () => void }> = ({ onClose }) =
       {upload.isError && errors.length === 0 && (
         <Alert type="error" showIcon style={{ marginTop: 16 }} title={errorText(upload.error)} />
       )}
+      {/* errors.length > 0: bảng lỗi theo dòng bên dưới */}
       {errors.length > 0 && (
         <>
           <Alert type="error" showIcon style={{ marginTop: 16, marginBottom: 12 }}
