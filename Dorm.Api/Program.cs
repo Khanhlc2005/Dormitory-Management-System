@@ -63,6 +63,7 @@ builder.Services.AddScoped<ITariffService, TariffService>();
 builder.Services.AddScoped<IBuildingService, BuildingService>();
 builder.Services.AddScoped<IRoomService, RoomService>();
 builder.Services.AddScoped<IBedService, BedService>();
+builder.Services.AddScoped<IFurnitureService, FurnitureService>();
 builder.Services.AddScoped<IRegistrationService, RegistrationService>();
 builder.Services.AddScoped<IResidentService, ResidentService>();
 builder.Services.AddScoped<IContractService, ContractService>();

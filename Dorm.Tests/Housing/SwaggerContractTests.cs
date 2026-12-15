@@ -29,6 +29,10 @@ public class SwaggerContractTests
         ("POST /api/rooms/{roomId}/beds", [201, 400, 404, 409]),
         ("PUT /api/beds/{id}", [200, 400, 404, 409]),
         ("DELETE /api/beds/{id}", [204, 404, 409]),
+        ("GET /api/rooms/{roomId}/furniture", [200, 404]),
+        ("POST /api/rooms/{roomId}/furniture", [201, 400, 404, 409]),
+        ("POST /api/furniture/{id}/status", [200, 400, 404, 409]),
+        ("DELETE /api/furniture/{id}", [204, 404]),
         ("GET /api/residents", [200]),
         ("GET /api/residents/{id}", [200, 403, 404]),
         ("PUT /api/residents/{id}", [200, 400, 403, 404, 409]),
@@ -52,7 +56,7 @@ public class SwaggerContractTests
         var json = await factory.CreateClient().GetStringAsync("/swagger/v1/swagger.json");
         using var doc = JsonDocument.Parse(json);
 
-        HousingOperations.Should().HaveCount(25);
+        HousingOperations.Should().HaveCount(29);
         foreach (var (name, statuses) in HousingOperations)
         {
             var (method, path) = (name.Split(' ')[0].ToLowerInvariant(), name.Split(' ')[1]);
@@ -91,6 +95,7 @@ public class SwaggerContractTests
             "GET /api/buildings", "GET /api/buildings/{id}", "POST /api/buildings", "PUT /api/buildings/{id}", "DELETE /api/buildings/{id}",
             "GET /api/rooms", "GET /api/rooms/{id}", "POST /api/rooms", "PUT /api/rooms/{id}", "DELETE /api/rooms/{id}",
             "GET /api/rooms/{roomId}/beds", "POST /api/rooms/{roomId}/beds", "PUT /api/beds/{id}", "DELETE /api/beds/{id}",
+            "GET /api/rooms/{roomId}/furniture", "POST /api/rooms/{roomId}/furniture", "POST /api/furniture/{id}/status", "DELETE /api/furniture/{id}",
             "GET /api/residents", "GET /api/residents/{id}", "PUT /api/residents/{id}",
             "POST /api/residents/{id}/approve", "POST /api/residents/{id}/reject",
             "GET /api/contracts", "GET /api/contracts/{id}", "POST /api/contracts", "POST /api/contracts/{id}/terminate",

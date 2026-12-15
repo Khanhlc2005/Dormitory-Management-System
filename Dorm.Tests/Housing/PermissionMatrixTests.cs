@@ -90,6 +90,10 @@ public class PermissionMatrixTests(MatrixHost host) : IClassFixture<MatrixHost>
         ("POST", "/api/rooms/{roomId}/beds", Admin),
         ("PUT", "/api/beds/{id}", Admin),
         ("DELETE", "/api/beds/{id}", Admin),
+        ("GET", "/api/rooms/{roomId}/furniture", MasterData),
+        ("POST", "/api/rooms/{roomId}/furniture", Admin),
+        ("POST", "/api/furniture/{id}/status", Admin),
+        ("DELETE", "/api/furniture/{id}", Admin),
         ("GET", "/api/residents", PeopleData),
         ("GET", "/api/residents/{id}", PeopleData),
         ("PUT", "/api/residents/{id}", AdminOrOwner),
@@ -129,13 +133,13 @@ public class PermissionMatrixTests(MatrixHost host) : IClassFixture<MatrixHost>
     public async Task Matrix_lists_every_M1_endpoint_published_in_swagger()
     {
         using var doc = JsonDocument.Parse(await host.Client(null).GetStringAsync("/swagger/v1/swagger.json"));
-        string[] m1 = ["/api/auth", "/api/buildings", "/api/rooms", "/api/beds", "/api/residents", "/api/contracts"];
+        string[] m1 = ["/api/auth", "/api/buildings", "/api/rooms", "/api/beds", "/api/furniture", "/api/residents", "/api/contracts"];
 
         var published = doc.RootElement.GetProperty("paths").EnumerateObject()
             .Where(p => m1.Any(prefix => p.Name == prefix || p.Name.StartsWith(prefix + "/")))
             .SelectMany(p => p.Value.EnumerateObject().Select(o => $"{o.Name.ToUpperInvariant()} {p.Name}"));
 
-        published.Should().BeEquivalentTo(Endpoints.Select(e => $"{e.Method} {e.Path}")).And.HaveCount(25);
+        published.Should().BeEquivalentTo(Endpoints.Select(e => $"{e.Method} {e.Path}")).And.HaveCount(29);
     }
 
     [DockerFact]
