@@ -140,7 +140,6 @@ public sealed class RepairService(
             var today = GetTodayVietnam();
             var hasActiveContractInRoom = await db.Contracts.AnyAsync(c =>
                 c.ResidentId == resident.Id &&
-                c.Status == ContractStatus.Active &&
                 c.StartDate <= today &&
                 today <= c.EndDate &&
                 c.Bed.RoomId == request.RoomId, ct);
@@ -373,7 +372,6 @@ public sealed class RepairService(
                 .AsNoTracking()
                 .Where(c =>
                     c.Resident.UserId == userId &&
-                    c.Status == ContractStatus.Active &&
                     c.StartDate <= today &&
                     today <= c.EndDate &&
                     c.Bed.Room.IsActive &&

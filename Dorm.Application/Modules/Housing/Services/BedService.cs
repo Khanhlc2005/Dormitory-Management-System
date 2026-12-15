@@ -25,7 +25,7 @@ public class BedService(
 {
     /// <summary>
     /// isOccupied tai hom nay (BR-06). Neu co from/to: isAvailable = phong va toa dang hoat dong, giuong khong
-    /// Maintenance va khong co hop dong Active trung [from, to] (BR-11, D-07).
+    /// Maintenance va khong co hop dong trung [from, to] (BR-11, D-07, D-90).
     /// </summary>
     public async Task<IReadOnlyList<BedDto>> ListAsync(int roomId, BedListQuery query, CancellationToken ct = default)
     {
@@ -38,11 +38,11 @@ public class BedService(
         var roomContracts = db.Contracts.Where(c => c.Bed.RoomId == roomId);
 
         var today = HousingTime.Today(clock);
-        var occupied = await roomContracts.Where(ContractOverlap.ActiveOn(today)).Select(c => c.BedId).Distinct().ToListAsync(ct);
+        var occupied = await roomContracts.Where(ContractOverlap.CoveringDay(today)).Select(c => c.BedId).Distinct().ToListAsync(ct);
 
         HashSet<int>? busyInRange = null;
         if (query.From is { } from && query.To is { } to)
-            busyInRange = (await roomContracts.Where(ContractOverlap.ActiveOverlapping(from, to))
+            busyInRange = (await roomContracts.Where(ContractOverlap.Overlapping(from, to))
                 .Select(c => c.BedId).Distinct().ToListAsync(ct)).ToHashSet();
 
         return beds.Select(b => new BedDto(b.Id, b.RoomId, b.BedCode, b.Status.ToString(),
@@ -89,7 +89,7 @@ public class BedService(
         var today = HousingTime.Today(clock);
         var status = BedStatusNames.Parse(request.Status);
         if (status == BedStatus.Maintenance && bed.Status != BedStatus.Maintenance
-            && await db.Contracts.Where(ContractOverlap.ActiveNotEnded(today)).AnyAsync(c => c.BedId == id, ct))
+            && await db.Contracts.Where(ContractOverlap.NotEnded(today)).AnyAsync(c => c.BedId == id, ct))
             throw HousingException.Rule("BR-04", "Cannot set a bed to Maintenance while it has a current or upcoming Active contract.");
 
         bed.BedCode = code;
@@ -97,7 +97,7 @@ public class BedService(
         await db.SaveOrConflictAsync(DuplicateMessage(code), ct);
         await tx.CommitAsync(ct);
 
-        var occupied = await db.Contracts.Where(ContractOverlap.ActiveOn(today)).AnyAsync(c => c.BedId == id, ct);
+        var occupied = await db.Contracts.Where(ContractOverlap.CoveringDay(today)).AnyAsync(c => c.BedId == id, ct);
         return new BedDto(bed.Id, bed.RoomId, bed.BedCode, bed.Status.ToString(), occupied, null);
     }
 

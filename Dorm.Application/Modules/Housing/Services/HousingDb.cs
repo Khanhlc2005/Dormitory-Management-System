@@ -47,6 +47,17 @@ internal static class HousingDb
     public static Task LockBedAsync(this AppDbContext db, int bedId, CancellationToken ct) =>
         db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"Beds\" WHERE \"Id\" = {bedId} FOR UPDATE", ct);
 
+    /// <summary>
+    /// Tao hop dong khoa FOR SHARE dong Room va Building: PUT/DELETE vo hieu hoa (FOR UPDATE) phai cho nhau
+    /// (BR-05), con hai hop dong khac giuong trong cung phong van chay song song.
+    /// </summary>
+    public static Task ShareLockRoomAndBuildingAsync(this AppDbContext db, int roomId, CancellationToken ct) =>
+        db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT 1 FROM \"Rooms\" r JOIN \"Buildings\" b ON b.\"Id\" = r.\"BuildingId\" WHERE r.\"Id\" = {roomId} FOR SHARE", ct);
+
+    public static Task LockBuildingAsync(this AppDbContext db, int buildingId, CancellationToken ct) =>
+        db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"Buildings\" WHERE \"Id\" = {buildingId} FOR UPDATE", ct);
+
     public static bool IsUniqueViolation(DbUpdateException ex) =>
         ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
 

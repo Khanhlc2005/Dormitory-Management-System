@@ -59,7 +59,7 @@ public class RoomService(
             .FirstOrDefaultAsync(r => r.Id == id, ct) ?? throw NotFound(id);
 
         var today = HousingTime.Today(clock);
-        var occupied = await db.Contracts.Where(ContractOverlap.ActiveOn(today))
+        var occupied = await db.Contracts.Where(ContractOverlap.CoveringDay(today))
             .Where(c => c.Bed.RoomId == id).Select(c => c.BedId).Distinct().ToListAsync(ct);
 
         var beds = room.Beds.OrderBy(b => b.BedCode)
@@ -131,15 +131,18 @@ public class RoomService(
             return;
         }
         if (!room.IsActive) return;
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await db.LockRoomAsync(id, ct);
         await EnsureNoActiveContractsAsync(id, ct);
         room.IsActive = false;
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
     }
 
     private async Task EnsureNoActiveContractsAsync(int roomId, CancellationToken ct)
     {
         var today = HousingTime.Today(clock);
-        if (await db.Contracts.Where(ContractOverlap.ActiveNotEnded(today)).AnyAsync(c => c.Bed.RoomId == roomId, ct))
+        if (await db.Contracts.Where(ContractOverlap.NotEnded(today)).AnyAsync(c => c.Bed.RoomId == roomId, ct))
             throw HousingException.Rule("BR-05", "Khong the vo hieu hoa phong khi con hop dong Active co EndDate >= hom nay.");
     }
 

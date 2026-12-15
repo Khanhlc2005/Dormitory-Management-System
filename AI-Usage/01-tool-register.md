@@ -113,5 +113,6 @@ Mỗi lần dùng AI một dòng. ID trùng với `03-prompt-log/<member>.md`.
 | AI-092 | M2 | Claude | Code | Gỡ conflict PR #20 sau PR #16 (DECISIONS, tool-register) | Sửa | Chờ build + test | chưa commit (PR #20) |
 | AI-093 | M2 | Claude | Code | Re-review PR #21: gỡ conflict sau PR #16, thanh toán seed theo từng hóa đơn, sinh lại sau hủy, không nuốt hủy tác vụ | Sửa | Chờ build + test | chưa commit (PR #21) |
 | AI-094 | M2 | Claude | Code | Review PR #23 (M1): Contracts API, exclusion constraint, D-90 → D-93 | Chờ quyết định | git diff | — (PR #23) |
+| AI-024 | M1 | Claude Code | Code / Tests | Review PR #23: `RepairService` tính hợp đồng Terminated còn giữ giường (D-90) | [CẦN BỔ SUNG] | `dotnet test` (Docker bật) | chưa commit (PR #23) |
 | AI-095 | M2 | Claude | Code | Re-review PR #23 (M1): RepairService theo D-90, chờ xác nhận BTREE_GIST trên Azure | Chờ quyết định | git log, git show | — (PR #23) |
 | AI-096 | M2 | Claude | Code | Sửa theo review PR #24: tải XML trên Firefox/Safari, Cash bỏ mã giao dịch, debounce, phạm vi My dorm | Sửa | tsc, oxlint; chờ thử trình duyệt | chưa commit (PR #24) |

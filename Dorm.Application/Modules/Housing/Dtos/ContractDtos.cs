@@ -6,6 +6,8 @@ public class ContractListQuery : QueryParams
 {
     public int? ResidentId { get; set; }
     public int? BedId { get; set; }
+    /// <summary>Hop dong cua moi giuong trong phong (D-45).</summary>
+    public int? RoomId { get; set; }
     /// <summary>Active | Terminated | Expired (Expired tinh tu EndDate).</summary>
     public string? Status { get; set; }
 }
