@@ -18,7 +18,8 @@ Người đã kiểm chứng đầu ra AI như thế nào (build, test, đối c
 | AI-081 | `dotnet test` UC11; lxml validate 4 file mẫu | Lần 1 lỗi build CS1503; sửa → pass; mẫu khớp mong đợi | Log terminal 13/12, CI PR #15 |
 | AI-087 | `BillingSeedTests`: seed → import `valid.xml` → sinh tháng 11 | A101: X 1.680.000, Y 840.000 | CI PR #21 |
 | AI-088 | `tsc -b`, `vite build`, `oxlint` | Không lỗi | CI PR #24 (job frontend) |
-| AI-062, 065, 072, 076, 080, 084, 085, 090, 094, 095 | Review chéo PR của M1 bằng `git diff` | Phát hiện trùng số D-xx (PR #9, #12, #16), lệch XSD/D-52, thiếu `btree_gist` trên Azure | Comment trên PR #5, #7, #9, #12, #16, #19, #23 |
+| AI-088, AI-096 | Kiểm tay luồng giao diện Billing (import/export XML, sinh hóa đơn, thanh toán, hủy, `/my-dorm`) | Bản AI-088: build/lint đạt, chưa chạy được trên trình duyệt (backend local thiếu user-secrets). Bản sửa AI-096 (PR #24): **chưa kiểm tay lại**. Dự kiến chạy lại ngày 15/12 sau khi cấu hình user-secrets, kết quả ghi bổ sung vào bảng này | `tsc`, `vite build`, `oxlint`; CI PR #24 |
+| AI-062, 065, 072, 076, 080, 084, 085, 090, 094, 095 | Review chéo PR của M1 bằng `git diff` | Phát hiện trùng số D-xx (PR #9, #12, #16), lệch XSD/D-52, thiếu `BTREE_GIST` trong `azure.extensions` trên Azure (comment review PR #23, AI-094, AI-095) | Comment trên PR #5, #7, #9, #12, #16, #19, #23 |
 
 ### Kiểm tay 1 hóa đơn (bắt buộc theo đề)
 

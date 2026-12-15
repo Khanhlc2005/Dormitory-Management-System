@@ -13,8 +13,9 @@ Mỗi ngày một mục cho từng thành viên: đã làm gì, AI hỗ trợ �
 | 10/12 (tối) | Sửa PR #3 theo review (D-37, XSD staffCode); review PR #5 (M1); UC09 Readings API nhập tay (BR-18 → BR-24) | AI-059 → AI-064 | PR #3 merge; 57/57 test pass |
 | 11/12 | Review PR #7 (M1); đổi cấu trúc log M2 theo M1.md | AI-065, AI-066 | Comment review đã gửi |
 | 12/12 | Sửa PR #6 theo review và re-review (D-60, D-61), gỡ conflict sau PR #7; UC10 Import XML (D-65 → D-68), sửa theo review PR #8 (D-69, D-70); review PR #9 (M1) | AI-067 → AI-072 | PR #6, #8 merge; 203/203 test pass. Lỗi: mất `xs:unique` (test bắt được) |
-| 13/12 | UC12 sinh hóa đơn (D-73, D-74, D-78), UC13 hủy, UC14 thanh toán (D-75 → D-77), sửa nhiều vòng review PR #11, #13; review PR #12, #16, #19; UC11 Export XML + file mẫu (D-81); issue #18 tiếng Anh (D-88); BillingSeed (D-89); giao diện Billing | AI-073 → AI-088 | PR #11, #13, #15 merge. Kiểm tay A101 đạt qua test. Đóng băng tính năng |
-| 14/12 | Sửa review PR #21 (seed), #20, #24; gỡ conflict #20, #21, #24; review PR #16, #23 | AI-089 → AI-096 | PR #20, #21 merge; PR #24 approve |
+| 13/12 | UC12 sinh hóa đơn (D-73, D-74, D-78), UC13 hủy, UC14 thanh toán (D-75 → D-77), sửa nhiều vòng review PR #11, #13; review PR #12, #16, #19; UC11 Export XML + file mẫu (D-81); issue #18 tiếng Anh (D-88); BillingSeed (D-89); giao diện Billing | AI-073 → AI-088 | PR #11, #13, #15 merge. Kiểm tay A101 đạt qua test. Hết ngày đóng băng tính năng theo kế hoạch nhóm (13/12) |
+| 14/12 | Sửa review PR #21 (seed), #20, #24; gỡ conflict #20, #21, #24; review PR #16, #23 | AI-089 → AI-096 | PR #20, #21, #24 merge |
+| 15/12 | Gói AI-Usage phần M2 (02, 04, 05, 06) và sửa theo review PR #25; re-review PR #23 lần 3 | AI-097 → AI-099 | PR #23 merge (07:22) |
 
 ## M1 – Khánh Bùi
 
