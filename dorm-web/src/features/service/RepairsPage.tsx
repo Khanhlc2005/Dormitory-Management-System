@@ -59,7 +59,7 @@ export const RepairsPage: React.FC = () => {
   const quickStartMutation = useMutation({
     mutationFn: (id: number) => serviceApi.changeRepairStatus(id, { action: 'Start' }),
     onSuccess: () => {
-      message.success('Đã bắt đầu xử lý yêu cầu.');
+      message.success('Started work on the repair request.');
       queryClient.invalidateQueries({ queryKey: ['repairs'] });
       queryClient.invalidateQueries({ queryKey: ['sidebar-open-repairs'] });
     },
@@ -185,7 +185,7 @@ export const RepairsPage: React.FC = () => {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {items.length === 0 ? (
             <div style={{ textAlign: 'center', color: '#94A3B8', fontSize: 12, padding: '24px 0' }}>
-              Không có yêu cầu
+              No requests
             </div>
           ) : (
             items.map((item) => (
@@ -270,7 +270,7 @@ export const RepairsPage: React.FC = () => {
     ? {
         eyebrow: 'MY ACCOUNT',
         title: 'My repair requests',
-        subtitle: 'Gửi yêu cầu sửa chữa cho phòng đang ở và theo dõi tiến độ xử lý.',
+        subtitle: 'Submit repair requests for your room and track progress.',
         actions: (
           <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateOpen(true)}>
             Report a problem
@@ -281,12 +281,12 @@ export const RepairsPage: React.FC = () => {
       ? {
           eyebrow: 'MY WORK',
           title: 'My repair jobs',
-          subtitle: 'Các công việc bảo trì đang được phân công cho bạn.',
+          subtitle: 'Maintenance jobs currently assigned to you.',
         }
       : {
           eyebrow: 'OPERATIONS',
           title: 'Repair requests',
-          subtitle: 'Tiếp nhận, phân công nhân viên bảo trì và theo dõi lịch sử trạng thái.',
+          subtitle: 'Review requests, assign maintenance staff, and track status history.',
           actions: isAdmin ? (
             <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateOpen(true)}>
               New request
@@ -327,8 +327,8 @@ export const RepairsPage: React.FC = () => {
       ) : isResident ? (
         allItems.length === 0 ? (
           <EmptyState
-            title="Chưa có yêu cầu sửa chữa nào"
-            description="Bấm nút 'Report a problem' để gửi yêu cầu sửa chữa cho phòng của bạn."
+            title="No repair requests yet"
+            description="Click 'Report a problem' to submit a repair request for your room."
           />
         ) : (
           <Card styles={{ body: { padding: 0 } }} style={{ borderColor: '#E2E8F0' }}>
@@ -397,8 +397,8 @@ export const RepairsPage: React.FC = () => {
               children:
                 closedItems.length === 0 ? (
                   <EmptyState
-                    title="Chưa có yêu cầu đã đóng"
-                    description="Các đơn Completed, Rejected hoặc Cancelled sẽ hiển thị tại đây."
+                    title="No closed requests yet"
+                    description="Completed, rejected, or cancelled requests will appear here."
                   />
                 ) : (
                   <Card styles={{ body: { padding: 0 } }} style={{ borderColor: '#E2E8F0' }}>

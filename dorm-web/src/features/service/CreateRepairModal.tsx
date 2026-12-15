@@ -8,16 +8,16 @@ import { parseApiError } from '../../api/client';
 import { serviceApi } from './serviceApi';
 
 const createRepairSchema = z.object({
-  roomId: z.number().int().positive('Vui lòng chọn phòng.'),
+  roomId: z.number().int().positive('Please select a room.'),
   title: z
     .string()
     .trim()
-    .min(1, 'Tiêu đề là bắt buộc.')
-    .max(100, 'Tiêu đề tối đa 100 ký tự (BR-36).'),
+    .min(1, 'Title is required.')
+    .max(100, 'Title must be at most 100 characters (BR-36).'),
   description: z
     .string()
     .trim()
-    .max(1000, 'Mô tả tối đa 1.000 ký tự (BR-36).'),
+    .max(1000, 'Description must be at most 1,000 characters (BR-36).'),
 });
 
 type CreateRepairFormValues = z.infer<typeof createRepairSchema>;
@@ -75,7 +75,7 @@ export const CreateRepairModal: React.FC<CreateRepairModalProps> = ({
   const createMutation = useMutation({
     mutationFn: serviceApi.createRepair,
     onSuccess: (created) => {
-      message.success(`Đã tạo yêu cầu ${created.requestNo}`);
+      message.success(`Created repair request ${created.requestNo}.`);
       queryClient.invalidateQueries({ queryKey: ['repairs'] });
       queryClient.invalidateQueries({ queryKey: ['sidebar-open-repairs'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
@@ -107,8 +107,8 @@ export const CreateRepairModal: React.FC<CreateRepairModalProps> = ({
           showIcon
           message={
             isResident
-              ? 'Bạn chưa có hợp đồng thuê giường đang hiệu lực hôm nay (BR-36).'
-              : 'Chưa có phòng đang hoạt động trong hệ thống.'
+              ? 'You do not have an active room contract today (BR-36).'
+              : 'There are no active rooms in the system.'
           }
           style={{ marginBottom: 16 }}
         />
@@ -127,7 +127,7 @@ export const CreateRepairModal: React.FC<CreateRepairModalProps> = ({
             render={({ field }) => (
               <Select
                 loading={loadingRooms}
-                placeholder="Chọn phòng..."
+                placeholder="Select a room..."
                 value={field.value > 0 ? field.value : undefined}
                 onChange={(v) => field.onChange(v)}
                 options={rooms.map((r) => ({
@@ -159,7 +159,7 @@ export const CreateRepairModal: React.FC<CreateRepairModalProps> = ({
               <Input
                 {...field}
                 maxLength={100}
-                placeholder="Ví dụ: Quạt trần kêu to, rò rỉ nước lavabo..."
+                placeholder="e.g. Noisy ceiling fan, leaking sink faucet..."
               />
             )}
           />
@@ -185,7 +185,7 @@ export const CreateRepairModal: React.FC<CreateRepairModalProps> = ({
                 {...field}
                 rows={4}
                 maxLength={1000}
-                placeholder="Mô tả chi tiết vị trí và tình trạng sự cố..."
+                placeholder="Describe the issue location and details..."
               />
             )}
           />

@@ -33,6 +33,7 @@ import {
   StatusTag,
 } from '../../components/common';
 import { PageHeader } from '../../layouts/PageHeader';
+import { billingApi, previousMonth, type Invoice } from '../billing/api';
 import {
   serviceApi,
   type AbnormalUsageDto,
@@ -53,14 +54,13 @@ const REPAIR_PIE_COLORS: Record<string, string> = {
 const INVOICE_ROLES: string[] = [ROLES.DormitoryAdmin, ROLES.Manager, ROLES.FinanceOfficer];
 
 function defaultMonthRange(): { from: string; to: string } {
-  const now = new Date();
-  const toY = now.getFullYear();
-  const toM = now.getMonth() + 1;
-  const fromDate = new Date(toY, toM - 6, 1);
+  const to = previousMonth();
+  const [toY, toM] = to.split('-').map(Number);
+  const fromDate = new Date(Date.UTC(toY, toM - 6, 1));
   const pad = (n: number) => String(n).padStart(2, '0');
   return {
-    from: `${fromDate.getFullYear()}-${pad(fromDate.getMonth() + 1)}`,
-    to: `${toY}-${pad(toM)}`,
+    from: `${fromDate.getUTCFullYear()}-${pad(fromDate.getUTCMonth() + 1)}`,
+    to,
   };
 }
 
@@ -111,6 +111,12 @@ export const DashboardPage: React.FC = () => {
     placeholderData: keepPreviousData,
   });
 
+  const overdueInvoicesQuery = useQuery({
+    queryKey: ['dashboard-overdue-invoices', { buildingId }],
+    queryFn: () => billingApi.invoices({ overdue: true, buildingId, pageSize: 5 }),
+    enabled: canOpenInvoices,
+  });
+
   const isLoading =
     summaryQuery.isLoading ||
     byBuildingQuery.isLoading ||
@@ -151,20 +157,20 @@ export const DashboardPage: React.FC = () => {
   const handleExportCsv = () => {
     if (!byBuilding) return;
     const headers = [
-      'Mã tòa nhà',
-      'Tên tòa nhà',
-      'Số phòng',
-      'Tổng giường',
-      'Giường khả dụng',
-      'Giường đang ở',
-      'Tỷ lệ lấp đầy (%)',
-      'Điện (kWh)',
-      'Nước (m3)',
-      'Tiền lập hóa đơn (VND)',
-      'Doanh thu (VND)',
-      'Còn nợ (VND)',
-      'Sửa chữa đang mở',
-      'Sửa chữa hoàn thành',
+      'Building Code',
+      'Building Name',
+      'Total Rooms',
+      'Total Beds',
+      'Usable Beds',
+      'Occupied Beds',
+      'Occupancy Rate (%)',
+      'Electricity (kWh)',
+      'Water (m3)',
+      'Billed Amount (VND)',
+      'Revenue (VND)',
+      'Outstanding (VND)',
+      'Open Repairs',
+      'Completed Repairs',
     ];
 
     const allRows = [...byBuilding.items, byBuilding.total].map((row) => [
@@ -295,12 +301,41 @@ export const DashboardPage: React.FC = () => {
     },
   ];
 
+  const overdueColumns: TableProps<Invoice>['columns'] = [
+    {
+      title: 'ROOM',
+      key: 'room',
+      render: (_, r) => (
+        <span className="tabular-nums" style={{ fontWeight: 600 }}>
+          {r.roomNumber} ({r.buildingCode})
+        </span>
+      ),
+    },
+    {
+      title: 'MONTH',
+      dataIndex: 'month',
+      render: (v: string) => <span className="tabular-nums">{v}</span>,
+    },
+    {
+      title: 'BALANCE',
+      dataIndex: 'balance',
+      align: 'right',
+      render: (v: number) => <MoneyText amount={v} compact />,
+    },
+    {
+      title: 'DUE DATE',
+      dataIndex: 'dueDate',
+      align: 'right',
+      render: (v: string) => <span className="tabular-nums">{v}</span>,
+    },
+  ];
+
   return (
     <div>
       <PageHeader
         eyebrow={`OVERVIEW · ${fromMonth} → ${toMonth}`}
         title="Dashboard"
-        subtitle="Tổng quan sức chứa ký túc xá, tiêu thụ điện nước, tài chính và yêu cầu bảo trì."
+        subtitle="Overview of dormitory occupancy, utility usage, billing, and maintenance requests."
         actions={
           <Button
             icon={<DownloadOutlined />}
@@ -524,7 +559,7 @@ export const DashboardPage: React.FC = () => {
               >
                 <div style={{ width: '100%', height: 240 }}>
                   {repairPieData.length === 0 ? (
-                    <EmptyState title="Chưa có đơn sửa chữa" description="Trong khoảng tháng đã chọn." />
+                    <EmptyState title="No repair requests" description="No requests found in the selected date range." />
                   ) : (
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
@@ -645,8 +680,8 @@ export const DashboardPage: React.FC = () => {
               >
                 {abnormal.length === 0 ? (
                   <EmptyState
-                    title="Không có cảnh báo tiêu thụ bất thường"
-                    description="Dữ liệu sẽ tự cập nhật khi có chỉ số điện nước (module Billing)."
+                    title="No abnormal usage alerts"
+                    description={`No rooms exceeded the abnormal usage threshold for ${toMonth}.`}
                   />
                 ) : (
                   <Table<AbnormalUsageDto>
@@ -667,7 +702,7 @@ export const DashboardPage: React.FC = () => {
                 extra={
                   canOpenInvoices && (
                     <Button type="link" size="small" onClick={() => navigate('/invoices?overdue=true')}>
-                      Open invoices
+                      View all {summary.overdueInvoiceCount}
                     </Button>
                   )
                 }
@@ -675,7 +710,7 @@ export const DashboardPage: React.FC = () => {
               >
                 {summary.overdueInvoiceCount === 0 ? (
                   <EmptyState title="No overdue invoices" description="Nothing is past its due date today." />
-                ) : (
+                ) : !canOpenInvoices ? (
                   <div>
                     <div className="tabular-nums" style={{ fontSize: 22, fontWeight: 700, color: '#0F172A' }}>
                       <MoneyText amount={summary.overdueAmount} />
@@ -684,6 +719,22 @@ export const DashboardPage: React.FC = () => {
                       {summary.overdueInvoiceCount} invoices are past due as of today, across all months.
                     </div>
                   </div>
+                ) : overdueInvoicesQuery.isLoading ? (
+                  <LoadingState rows={3} />
+                ) : overdueInvoicesQuery.isError ? (
+                  <ErrorState error={overdueInvoicesQuery.error} onRetry={overdueInvoicesQuery.refetch} />
+                ) : (
+                  <Table<Invoice>
+                    rowKey="id"
+                    columns={overdueColumns}
+                    dataSource={overdueInvoicesQuery.data?.items ?? []}
+                    pagination={false}
+                    size="small"
+                    onRow={() => ({
+                      onClick: () => navigate('/invoices?overdue=true'),
+                      style: { cursor: 'pointer' },
+                    })}
+                  />
                 )}
               </Card>
             </Col>

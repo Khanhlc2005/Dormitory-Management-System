@@ -79,7 +79,7 @@ export const RepairDetailDrawer: React.FC<RepairDetailDrawerProps> = ({ repairId
     mutationFn: (payload: { staffId: number; note?: string }) =>
       serviceApi.assignRepair(repairId!, payload),
     onSuccess: () => {
-      message.success('Đã phân công nhân viên bảo trì.');
+      message.success('Maintenance staff assigned.');
       setAssignNote('');
       invalidateAll();
     },
@@ -93,7 +93,7 @@ export const RepairDetailDrawer: React.FC<RepairDetailDrawerProps> = ({ repairId
       resolutionNote?: string;
     }) => serviceApi.changeRepairStatus(repairId!, payload),
     onSuccess: (updated) => {
-      message.success(`Đã chuyển trạng thái sang ${updated.status}.`);
+      message.success(`Status changed to ${updated.status}.`);
       setModalAction(null);
       invalidateAll();
     },
@@ -159,7 +159,7 @@ export const RepairDetailDrawer: React.FC<RepairDetailDrawerProps> = ({ repairId
                   whiteSpace: 'pre-wrap',
                 }}
               >
-                {detail.description || 'Không có mô tả thêm.'}
+                {detail.description || 'No additional description.'}
               </div>
             </div>
 
@@ -345,12 +345,12 @@ export const RepairDetailDrawer: React.FC<RepairDetailDrawerProps> = ({ repairId
       <ConfirmModal
         open={modalAction === 'Reject'}
         title="Reject repair request"
-        description="Yêu cầu bị từ chối sẽ chuyển sang trạng thái cuối (Rejected)."
+        description="A rejected request moves to a final state (Rejected)."
         confirmText="Reject"
         danger
         requireReason
-        reasonLabel="Lý do từ chối (bắt buộc)"
-        reasonPlaceholder="Nhập lý do từ chối yêu cầu..."
+        reasonLabel="Rejection reason (required)"
+        reasonPlaceholder="Enter the reason for rejecting this request..."
         loading={statusMutation.isPending}
         onCancel={() => setModalAction(null)}
         onConfirm={(reason) => statusMutation.mutate({ action: 'Reject', note: reason })}
@@ -359,11 +359,11 @@ export const RepairDetailDrawer: React.FC<RepairDetailDrawerProps> = ({ repairId
       <ConfirmModal
         open={modalAction === 'Complete'}
         title="Complete repair request"
-        description="Ghi chú kết quả sửa chữa trước khi hoàn thành công việc (BR-37)."
+        description="Record the repair outcome before completing this job (BR-37)."
         confirmText="Complete"
         requireReason
         reasonLabel="Resolution note (required)"
-        reasonPlaceholder="Mô tả hạng mục đã xử lý / linh kiện đã thay..."
+        reasonPlaceholder="Describe the completed work or replaced parts..."
         loading={statusMutation.isPending}
         onCancel={() => setModalAction(null)}
         onConfirm={(reason) =>
@@ -374,12 +374,12 @@ export const RepairDetailDrawer: React.FC<RepairDetailDrawerProps> = ({ repairId
       <ConfirmModal
         open={modalAction === 'Cancel'}
         title="Cancel repair request"
-        description="Bạn có chắc chắn muốn hủy yêu cầu sửa chữa này không?"
+        description="Are you sure you want to cancel this repair request?"
         confirmText="Cancel request"
         danger
         loading={statusMutation.isPending}
         onCancel={() => setModalAction(null)}
-        onConfirm={() => statusMutation.mutate({ action: 'Cancel', note: 'Cư dân tự hủy yêu cầu.' })}
+        onConfirm={() => statusMutation.mutate({ action: 'Cancel', note: 'Cancelled by resident.' })}
       />
     </>
   );

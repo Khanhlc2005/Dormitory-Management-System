@@ -75,8 +75,8 @@ public static class ServiceSeed
             RequestNo = "REQ-20261201-0001",
             ResidentId = resident.Id,
             RoomId = room.Id,
-            Title = "Bóng đèn hành lang bị nhấp nháy",
-            Description = "Đèn gần cửa phòng nhấp nháy liên tục từ tối qua.",
+            Title = "Flickering hallway light bulb",
+            Description = "The light near the room entrance has been flickering continuously since last night.",
             Status = RepairStatus.Submitted,
             CreatedBy = residentUser.Id,
         };
@@ -86,8 +86,8 @@ public static class ServiceSeed
             RequestNo = "REQ-20261201-0002",
             ResidentId = resident.Id,
             RoomId = room.Id,
-            Title = "Quạt trần kêu to khi bật số 3",
-            Description = "Quạt trần rung và phát tiếng ồn lớn ở mức gió cao.",
+            Title = "Ceiling fan noisy on speed 3",
+            Description = "The ceiling fan vibrates and makes loud noise at high speed.",
             Status = RepairStatus.Assigned,
             CreatedBy = residentUser.Id,
         };
@@ -97,8 +97,8 @@ public static class ServiceSeed
             RequestNo = "REQ-20261201-0003",
             ResidentId = resident.Id,
             RoomId = room.Id,
-            Title = "Vòi nước lavabo bị rò rỉ",
-            Description = "Nước nhỏ giọt liên tục ngay cả khi đã khóa van.",
+            Title = "Leaking bathroom sink faucet",
+            Description = "Water keeps dripping even when the valve is fully closed.",
             Status = RepairStatus.InProgress,
             CreatedBy = residentUser.Id,
         };
@@ -108,12 +108,12 @@ public static class ServiceSeed
             RequestNo = "REQ-20261201-0004",
             ResidentId = resident.Id,
             RoomId = room.Id,
-            Title = "Ổ cắm điện góc giường bị lỏng",
-            Description = "Ổ cắm gần giường 1 không giữ được phích cắm.",
+            Title = "Loose power outlet near bed",
+            Description = "The power socket next to bed 1 does not hold plugs securely.",
             Status = RepairStatus.Completed,
             CreatedBy = residentUser.Id,
             CompletedAt = baseTime.AddDays(2),
-            ResolutionNote = "Đã thay mới ổ cắm âm tường 3 chấu và kiểm tra an toàn điện.",
+            ResolutionNote = "Replaced the 3-prong wall outlet and verified electrical safety.",
         };
 
         var reqRejected = new MaintenanceRequest
@@ -121,8 +121,8 @@ public static class ServiceSeed
             RequestNo = "REQ-20261201-0005",
             ResidentId = resident.Id,
             RoomId = room.Id,
-            Title = "Đề nghị lắp thêm điều hòa mới",
-            Description = "Muốn nâng cấp máy lạnh công suất lớn hơn.",
+            Title = "Request to install an additional air conditioner",
+            Description = "Would like to upgrade to a higher-capacity air conditioner unit.",
             Status = RepairStatus.Rejected,
             CreatedBy = residentUser.Id,
         };
@@ -132,8 +132,8 @@ public static class ServiceSeed
             RequestNo = "REQ-20261201-0006",
             ResidentId = resident.Id,
             RoomId = room.Id,
-            Title = "Khóa cửa phòng bị kẹt nhẹ",
-            Description = "Khóa hơi rít khi vặn chìa (đã tự tra dầu và hoạt động bình thường).",
+            Title = "Room door lock slightly stiff",
+            Description = "Lock was stiff when turning the key (lubricated and working normally now).",
             Status = RepairStatus.Cancelled,
             CreatedBy = residentUser.Id,
         };
@@ -149,7 +149,7 @@ public static class ServiceSeed
                 AssignedBy = admin.Id,
                 AssignedAt = baseTime.AddHours(3),
                 IsCurrent = true,
-                Note = "Kiểm tra trục quạt trong chiều nay.",
+                Note = "Inspect the fan shaft this afternoon.",
             },
             new Assignment
             {
@@ -158,7 +158,7 @@ public static class ServiceSeed
                 AssignedBy = admin.Id,
                 AssignedAt = baseTime.AddHours(4),
                 IsCurrent = true,
-                Note = "Mang theo gioăng cao su thay thế.",
+                Note = "Bring replacement rubber gaskets.",
             },
             new Assignment
             {
@@ -167,24 +167,24 @@ public static class ServiceSeed
                 AssignedBy = admin.Id,
                 AssignedAt = baseTime.AddHours(2),
                 IsCurrent = true,
-                Note = "Ưu tiên xử lý an toàn điện.",
+                Note = "Prioritize electrical safety check.",
             });
 
         db.RequestStatusHistories.AddRange(
-            new RequestStatusHistory { RequestId = reqSubmitted.Id, FromStatus = null, ToStatus = RepairStatus.Submitted, ChangedBy = residentUser.Id, ChangedAt = baseTime, Note = "Tạo yêu cầu sửa chữa." },
-            new RequestStatusHistory { RequestId = reqAssigned.Id, FromStatus = null, ToStatus = RepairStatus.Submitted, ChangedBy = residentUser.Id, ChangedAt = baseTime, Note = "Tạo yêu cầu sửa chữa." },
-            new RequestStatusHistory { RequestId = reqAssigned.Id, FromStatus = RepairStatus.Submitted, ToStatus = RepairStatus.Assigned, ChangedBy = admin.Id, ChangedAt = baseTime.AddHours(3), Note = "Giao cho Demo Staff." },
-            new RequestStatusHistory { RequestId = reqInProgress.Id, FromStatus = null, ToStatus = RepairStatus.Submitted, ChangedBy = residentUser.Id, ChangedAt = baseTime, Note = "Tạo yêu cầu sửa chữa." },
-            new RequestStatusHistory { RequestId = reqInProgress.Id, FromStatus = RepairStatus.Submitted, ToStatus = RepairStatus.Assigned, ChangedBy = admin.Id, ChangedAt = baseTime.AddHours(4), Note = "Giao cho Demo Staff." },
-            new RequestStatusHistory { RequestId = reqInProgress.Id, FromStatus = RepairStatus.Assigned, ToStatus = RepairStatus.InProgress, ChangedBy = staff.Id, ChangedAt = baseTime.AddHours(6), Note = "Đang tháo van nước để thay gioăng." },
-            new RequestStatusHistory { RequestId = reqCompleted.Id, FromStatus = null, ToStatus = RepairStatus.Submitted, ChangedBy = residentUser.Id, ChangedAt = baseTime, Note = "Tạo yêu cầu sửa chữa." },
-            new RequestStatusHistory { RequestId = reqCompleted.Id, FromStatus = RepairStatus.Submitted, ToStatus = RepairStatus.Assigned, ChangedBy = admin.Id, ChangedAt = baseTime.AddHours(2), Note = "Giao cho Demo Staff." },
-            new RequestStatusHistory { RequestId = reqCompleted.Id, FromStatus = RepairStatus.Assigned, ToStatus = RepairStatus.InProgress, ChangedBy = staff.Id, ChangedAt = baseTime.AddDays(1), Note = "Bắt đầu thay ổ cắm." },
+            new RequestStatusHistory { RequestId = reqSubmitted.Id, FromStatus = null, ToStatus = RepairStatus.Submitted, ChangedBy = residentUser.Id, ChangedAt = baseTime, Note = "Repair request created." },
+            new RequestStatusHistory { RequestId = reqAssigned.Id, FromStatus = null, ToStatus = RepairStatus.Submitted, ChangedBy = residentUser.Id, ChangedAt = baseTime, Note = "Repair request created." },
+            new RequestStatusHistory { RequestId = reqAssigned.Id, FromStatus = RepairStatus.Submitted, ToStatus = RepairStatus.Assigned, ChangedBy = admin.Id, ChangedAt = baseTime.AddHours(3), Note = "Assigned to Demo Staff." },
+            new RequestStatusHistory { RequestId = reqInProgress.Id, FromStatus = null, ToStatus = RepairStatus.Submitted, ChangedBy = residentUser.Id, ChangedAt = baseTime, Note = "Repair request created." },
+            new RequestStatusHistory { RequestId = reqInProgress.Id, FromStatus = RepairStatus.Submitted, ToStatus = RepairStatus.Assigned, ChangedBy = admin.Id, ChangedAt = baseTime.AddHours(4), Note = "Assigned to Demo Staff." },
+            new RequestStatusHistory { RequestId = reqInProgress.Id, FromStatus = RepairStatus.Assigned, ToStatus = RepairStatus.InProgress, ChangedBy = staff.Id, ChangedAt = baseTime.AddHours(6), Note = "Disassembling faucet valve to replace gasket." },
+            new RequestStatusHistory { RequestId = reqCompleted.Id, FromStatus = null, ToStatus = RepairStatus.Submitted, ChangedBy = residentUser.Id, ChangedAt = baseTime, Note = "Repair request created." },
+            new RequestStatusHistory { RequestId = reqCompleted.Id, FromStatus = RepairStatus.Submitted, ToStatus = RepairStatus.Assigned, ChangedBy = admin.Id, ChangedAt = baseTime.AddHours(2), Note = "Assigned to Demo Staff." },
+            new RequestStatusHistory { RequestId = reqCompleted.Id, FromStatus = RepairStatus.Assigned, ToStatus = RepairStatus.InProgress, ChangedBy = staff.Id, ChangedAt = baseTime.AddDays(1), Note = "Started replacing the power outlet." },
             new RequestStatusHistory { RequestId = reqCompleted.Id, FromStatus = RepairStatus.InProgress, ToStatus = RepairStatus.Completed, ChangedBy = staff.Id, ChangedAt = baseTime.AddDays(2), Note = reqCompleted.ResolutionNote },
-            new RequestStatusHistory { RequestId = reqRejected.Id, FromStatus = null, ToStatus = RepairStatus.Submitted, ChangedBy = residentUser.Id, ChangedAt = baseTime, Note = "Tạo yêu cầu sửa chữa." },
-            new RequestStatusHistory { RequestId = reqRejected.Id, FromStatus = RepairStatus.Submitted, ToStatus = RepairStatus.Rejected, ChangedBy = admin.Id, ChangedAt = baseTime.AddHours(5), Note = "Không thuộc hạng mục bảo trì sửa chữa định kỳ." },
-            new RequestStatusHistory { RequestId = reqCancelled.Id, FromStatus = null, ToStatus = RepairStatus.Submitted, ChangedBy = residentUser.Id, ChangedAt = baseTime, Note = "Tạo yêu cầu sửa chữa." },
-            new RequestStatusHistory { RequestId = reqCancelled.Id, FromStatus = RepairStatus.Submitted, ToStatus = RepairStatus.Cancelled, ChangedBy = residentUser.Id, ChangedAt = baseTime.AddHours(1), Note = "Cư dân tự hủy vì đã xử lý được." });
+            new RequestStatusHistory { RequestId = reqRejected.Id, FromStatus = null, ToStatus = RepairStatus.Submitted, ChangedBy = residentUser.Id, ChangedAt = baseTime, Note = "Repair request created." },
+            new RequestStatusHistory { RequestId = reqRejected.Id, FromStatus = RepairStatus.Submitted, ToStatus = RepairStatus.Rejected, ChangedBy = admin.Id, ChangedAt = baseTime.AddHours(5), Note = "Not covered under routine maintenance." },
+            new RequestStatusHistory { RequestId = reqCancelled.Id, FromStatus = null, ToStatus = RepairStatus.Submitted, ChangedBy = residentUser.Id, ChangedAt = baseTime, Note = "Repair request created." },
+            new RequestStatusHistory { RequestId = reqCancelled.Id, FromStatus = RepairStatus.Submitted, ToStatus = RepairStatus.Cancelled, ChangedBy = residentUser.Id, ChangedAt = baseTime.AddHours(1), Note = "Cancelled by resident after resolving the issue." });
 
         db.AuditLogs.AddRange(
             new AuditLog

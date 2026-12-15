@@ -46,7 +46,7 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
             {
                 Status = StatusCodes.Status400BadRequest,
                 Title = "Validation Failed",
-                Detail = "Dữ liệu đầu vào không hợp lệ.",
+                Detail = "One or more validation errors occurred.",
                 Instance = instance,
             };
             return (StatusCodes.Status400BadRequest, vpd);
@@ -84,7 +84,7 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
             {
                 Status = StatusCodes.Status409Conflict,
                 Title = "Conflict",
-                Detail = "Dữ liệu bị trùng lặp (vi phạm ràng buộc duy nhất).",
+                Detail = "A duplicate record already exists (unique constraint violated).",
                 Instance = instance,
             });
         }
@@ -95,7 +95,7 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
             {
                 Status = StatusCodes.Status403Forbidden,
                 Title = "Forbidden",
-                Detail = "Bạn không có quyền thực hiện thao tác này.",
+                Detail = "You do not have permission to perform this action.",
                 Instance = instance,
             });
         }
@@ -106,7 +106,7 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
             {
                 Status = StatusCodes.Status404NotFound,
                 Title = "Not Found",
-                Detail = "Không tìm thấy bản ghi yêu cầu.",
+                Detail = "The requested record was not found.",
                 Instance = instance,
             });
         }
@@ -115,7 +115,7 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
         {
             Status = StatusCodes.Status500InternalServerError,
             Title = "Internal Server Error",
-            Detail = "Lỗi máy chủ không mong đợi.",
+            Detail = "An unexpected server error occurred.",
             Instance = instance,
         });
     }

@@ -62,7 +62,7 @@ public sealed class RepairService(
         if (!string.IsNullOrWhiteSpace(query.Status))
         {
             if (!Enum.TryParse<RepairStatus>(query.Status.Trim(), ignoreCase: true, out var statusEnum))
-                throw new BadRequestException($"Trạng thái '{query.Status}' không hợp lệ.");
+                throw new BadRequestException($"Invalid status '{query.Status}'.");
 
             q = q.Where(r => r.Status == statusEnum);
         }
@@ -128,14 +128,14 @@ public sealed class RepairService(
             ?? throw new NotFoundException("Room", request.RoomId);
 
         if (!room.IsActive || !room.Building.IsActive)
-            throw new BusinessRuleException("BR-36", "Không thể tạo yêu cầu sửa chữa cho phòng hoặc tòa nhà đã vô hiệu hóa.");
+            throw new BusinessRuleException("BR-36", "Cannot create a repair request for an inactive room or building.");
 
         int? residentId = null;
         if (role == Roles.Resident)
         {
             var resident = await db.Residents
                 .FirstOrDefaultAsync(r => r.UserId == userId, ct)
-                ?? throw new ForbiddenException("BR-36: Không tìm thấy hồ sơ cư dân của tài khoản này.");
+                ?? throw new ForbiddenException("BR-36: No resident profile found for this account.");
 
             var today = GetTodayVietnam();
             var hasActiveContractInRoom = await db.Contracts.AnyAsync(c =>
@@ -145,7 +145,7 @@ public sealed class RepairService(
                 c.Bed.RoomId == request.RoomId, ct);
 
             if (!hasActiveContractInRoom)
-                throw new ForbiddenException("BR-36: Cư dân chỉ được tạo yêu cầu sửa chữa cho phòng mình đang có hợp đồng hiệu lực hôm nay.");
+                throw new ForbiddenException("BR-36: Residents can only create repair requests for a room with an active contract today.");
 
             residentId = resident.Id;
         }
@@ -176,7 +176,7 @@ public sealed class RepairService(
             ToStatus = RepairStatus.Submitted,
             ChangedBy = userId,
             ChangedAt = now,
-            Note = "Tạo yêu cầu sửa chữa.",
+            Note = "Repair request created.",
         });
         await db.SaveChangesAsync(ct);
 
@@ -198,11 +198,11 @@ public sealed class RepairService(
             ?? throw new NotFoundException("MaintenanceRequest", id);
 
         if (entity.Status is not (RepairStatus.Submitted or RepairStatus.Assigned or RepairStatus.InProgress))
-            throw new BusinessRuleException("BR-37", $"Không thể phân công yêu cầu ở trạng thái '{entity.Status}'.");
+            throw new BusinessRuleException("BR-37", $"Cannot assign a request in status '{entity.Status}'.");
 
         var staff = await userManager.FindByIdAsync(request.StaffId.ToString());
         if (staff is null || !staff.IsActive || !await userManager.IsInRoleAsync(staff, Roles.MaintenanceStaff))
-            throw new BusinessRuleException("BR-38", "Chỉ được giao việc cho nhân viên đang hoạt động và có role MaintenanceStaff.");
+            throw new BusinessRuleException("BR-38", "Assignments must target an active user with the MaintenanceStaff role.");
 
         var now = VietnamTime.UtcNow(timeProvider);
         var prevStatus = entity.Status;
@@ -239,7 +239,7 @@ public sealed class RepairService(
             ChangedBy = adminUserId,
             ChangedAt = now,
             Note = string.IsNullOrWhiteSpace(request.Note)
-                ? $"Giao cho {staff.FullName} ({staff.StaffCode ?? staff.Email})."
+                ? $"Assigned to {staff.FullName} ({staff.StaffCode ?? staff.Email})."
                 : request.Note.Trim(),
         });
 
@@ -274,20 +274,20 @@ public sealed class RepairService(
             case "start":
                 EnsureAssignedStaffOrAdmin(entity, userId, role);
                 if (entity.Status != RepairStatus.Assigned)
-                    throw new BusinessRuleException("BR-37", $"Chỉ có thể bắt đầu xử lý khi yêu cầu ở trạng thái Assigned (hiện tại: {entity.Status}).");
+                    throw new BusinessRuleException("BR-37", $"Can only start work when the request is Assigned (current: {entity.Status}).");
                 nextStatus = RepairStatus.InProgress;
                 break;
 
             case "complete":
                 EnsureAssignedStaffOrAdmin(entity, userId, role);
                 if (entity.Status != RepairStatus.InProgress)
-                    throw new BusinessRuleException("BR-37", $"Chỉ có thể hoàn thành khi yêu cầu ở trạng thái InProgress (hiện tại: {entity.Status}).");
+                    throw new BusinessRuleException("BR-37", $"Can only complete a request when it is InProgress (current: {entity.Status}).");
 
                 var resolution = string.IsNullOrWhiteSpace(request.ResolutionNote)
                     ? request.Note
                     : request.ResolutionNote;
                 if (string.IsNullOrWhiteSpace(resolution))
-                    throw new BadRequestException("BR-37: Bắt buộc nhập ResolutionNote khi hoàn thành yêu cầu.");
+                    throw new BadRequestException("BR-37: ResolutionNote is required to complete a request.");
 
                 nextStatus = RepairStatus.Completed;
                 entity.CompletedAt = now;
@@ -297,24 +297,24 @@ public sealed class RepairService(
 
             case "reject":
                 if (role != Roles.DormitoryAdmin)
-                    throw new ForbiddenException("Chỉ DormitoryAdmin mới được từ chối yêu cầu sửa chữa.");
+                    throw new ForbiddenException("Only DormitoryAdmin can reject a repair request.");
                 if (entity.Status != RepairStatus.Submitted)
-                    throw new BusinessRuleException("BR-37", $"Chỉ có thể từ chối khi yêu cầu ở trạng thái Submitted (hiện tại: {entity.Status}).");
+                    throw new BusinessRuleException("BR-37", $"Can only reject a request when it is Submitted (current: {entity.Status}).");
                 if (string.IsNullOrWhiteSpace(historyNote))
-                    throw new BadRequestException("BR-37: Bắt buộc nhập lý do (Note) khi từ chối yêu cầu.");
+                    throw new BadRequestException("BR-37: A reason (Note) is required to reject a request.");
                 nextStatus = RepairStatus.Rejected;
                 break;
 
             case "cancel":
                 if (role != Roles.Resident || entity.Resident is null || entity.Resident.UserId != userId)
-                    throw new ForbiddenException("Chỉ Resident chủ đơn mới được hủy yêu cầu này.");
+                    throw new ForbiddenException("Only the resident who owns this request can cancel it.");
                 if (entity.Status != RepairStatus.Submitted)
-                    throw new BusinessRuleException("BR-37", $"Chỉ có thể hủy khi yêu cầu ở trạng thái Submitted (hiện tại: {entity.Status}).");
+                    throw new BusinessRuleException("BR-37", $"Can only cancel a request when it is Submitted (current: {entity.Status}).");
                 nextStatus = RepairStatus.Cancelled;
                 break;
 
             default:
-                throw new BadRequestException($"Hành động '{request.Action}' không được hỗ trợ.");
+                throw new BadRequestException($"Unsupported action '{request.Action}'.");
         }
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
@@ -412,7 +412,7 @@ public sealed class RepairService(
         if (role == Roles.Resident)
         {
             if (req.Resident is null || req.Resident.UserId != userId)
-                throw new ForbiddenException("Bạn không có quyền xem yêu cầu sửa chữa của người khác.");
+                throw new ForbiddenException("You do not have permission to view another resident's repair request.");
             return;
         }
 
@@ -420,7 +420,7 @@ public sealed class RepairService(
         {
             var isAssigned = req.Assignments.Any(a => a.IsCurrent && a.StaffId == userId);
             if (!isAssigned)
-                throw new ForbiddenException("BR-38: Nhân viên bảo trì chỉ được xem yêu cầu đang được giao cho mình.");
+                throw new ForbiddenException("BR-38: Maintenance staff can only view requests currently assigned to them.");
             return;
         }
 
@@ -435,7 +435,7 @@ public sealed class RepairService(
         {
             var isAssigned = req.Assignments.Any(a => a.IsCurrent && a.StaffId == userId);
             if (!isAssigned)
-                throw new ForbiddenException("BR-38: Nhân viên bảo trì chỉ được cập nhật yêu cầu đang được giao cho mình.");
+                throw new ForbiddenException("BR-38: Maintenance staff can only update requests currently assigned to them.");
             return;
         }
 

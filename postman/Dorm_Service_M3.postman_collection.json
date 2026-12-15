@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "SSI-05 Dormitory — Module Service & Insight (M3)",
-    "description": "Bộ kiểm thử Postman cho toàn bộ API của M3 (Repairs, AuditLogs, Dashboard). Chạy theo thứ tự từ thư mục 00 -> 03. Đặt biến môi trường demoPassword tương ứng Seed:DemoPassword trước khi chạy.",
+    "description": "Postman test collection for all M3 APIs (Repairs, AuditLogs, Dashboard). Run sequentially from folder 00 -> 03. Set the demoPassword environment variable matching Seed:DemoPassword before running.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -56,7 +56,7 @@
   ],
   "item": [
     {
-      "name": "00. Auth — Lấy JWT Token 5 Role",
+      "name": "00. Auth — Acquire JWT Tokens (5 Roles)",
       "item": [
         {
           "name": "Login — Admin",
@@ -79,7 +79,7 @@
                 "login"
               ]
             },
-            "description": "Đăng nhập tài khoản Admin và lưu JWT vào {{adminToken}}.",
+            "description": "Log in as DormitoryAdmin and save JWT to {{adminToken}}.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"admin@dorm.test\",\n  \"password\": \"{{demoPassword}}\"\n}",
@@ -128,7 +128,7 @@
                 "login"
               ]
             },
-            "description": "Đăng nhập tài khoản Manager và lưu JWT vào {{managerToken}}.",
+            "description": "Log in as Manager and save JWT to {{managerToken}}.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"manager@dorm.test\",\n  \"password\": \"{{demoPassword}}\"\n}",
@@ -176,7 +176,7 @@
                 "login"
               ]
             },
-            "description": "Đăng nhập tài khoản Maintenance Staff và lưu JWT vào {{staffToken}}.",
+            "description": "Log in as MaintenanceStaff and save JWT to {{staffToken}}.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"staff@dorm.test\",\n  \"password\": \"{{demoPassword}}\"\n}",
@@ -225,7 +225,7 @@
                 "login"
               ]
             },
-            "description": "Đăng nhập tài khoản Resident và lưu JWT vào {{residentToken}}.",
+            "description": "Log in as Resident and save JWT to {{residentToken}}.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"resident@dorm.test\",\n  \"password\": \"{{demoPassword}}\"\n}",
@@ -273,7 +273,7 @@
                 "login"
               ]
             },
-            "description": "Đăng nhập tài khoản Finance Officer và lưu JWT vào {{financeToken}}.",
+            "description": "Log in as FinanceOfficer and save JWT to {{financeToken}}.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"finance@dorm.test\",\n  \"password\": \"{{demoPassword}}\"\n}",
@@ -307,7 +307,7 @@
       "name": "01. Repairs API (BR-36 → BR-40)",
       "item": [
         {
-          "name": "[OK] GET /api/repairs/available-rooms — Resident lấy phòng hợp đồng Active",
+          "name": "[OK] GET /api/repairs/available-rooms — Resident gets active-contract rooms",
           "request": {
             "method": "GET",
             "header": [
@@ -346,7 +346,7 @@
           ]
         },
         {
-          "name": "[ERR 403] GET /api/repairs/available-rooms — Finance không có quyền",
+          "name": "[ERR 403] GET /api/repairs/available-rooms — Finance forbidden",
           "request": {
             "method": "GET",
             "header": [
@@ -382,7 +382,7 @@
           ]
         },
         {
-          "name": "[OK] GET /api/repairs/assignable-staff — Admin lấy danh sách Staff",
+          "name": "[OK] GET /api/repairs/assignable-staff — Admin lists assignable staff",
           "request": {
             "method": "GET",
             "header": [
@@ -420,7 +420,7 @@
           ]
         },
         {
-          "name": "[ERR 403] GET /api/repairs/assignable-staff — Resident bị chặn",
+          "name": "[ERR 403] GET /api/repairs/assignable-staff — Resident forbidden",
           "request": {
             "method": "GET",
             "header": [
@@ -456,7 +456,7 @@
           ]
         },
         {
-          "name": "[OK] GET /api/repairs — Admin xem danh sách phân trang",
+          "name": "[OK] GET /api/repairs — Admin lists paginated repairs",
           "request": {
             "method": "GET",
             "header": [
@@ -503,7 +503,7 @@
           ]
         },
         {
-          "name": "[ERR 401] GET /api/repairs — Chưa đăng nhập",
+          "name": "[ERR 401] GET /api/repairs — Unauthenticated",
           "request": {
             "method": "GET",
             "header": [],
@@ -533,7 +533,7 @@
           ]
         },
         {
-          "name": "[ERR 403] GET /api/repairs — Finance bị chặn theo phân quyền mục 4",
+          "name": "[ERR 403] GET /api/repairs — Finance forbidden by RBAC",
           "request": {
             "method": "GET",
             "header": [
@@ -568,7 +568,7 @@
           ]
         },
         {
-          "name": "[OK] POST /api/repairs — Resident tạo đơn cho phòng đang thuê (BR-36)",
+          "name": "[OK] POST /api/repairs — Resident creates request for active room (BR-36)",
           "request": {
             "method": "POST",
             "header": [
@@ -594,7 +594,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"roomId\": {{residentRoomId}},\n  \"title\": \"Postman Test — Đèn bàn bị chập chờn\",\n  \"description\": \"Đèn bàn học góc giường 1 bị nhấp nháy khi bật.\"\n}",
+              "raw": "{\n  \"roomId\": {{residentRoomId}},\n  \"title\": \"Postman Test — Flickering desk lamp\",\n  \"description\": \"Study desk lamp near bed 1 flickers when switched on.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -619,7 +619,7 @@
           ]
         },
         {
-          "name": "[ERR 400] POST /api/repairs — Validation lỗi Title rỗng (BR-36)",
+          "name": "[ERR 400] POST /api/repairs — Validation error for empty Title (BR-36)",
           "request": {
             "method": "POST",
             "header": [
@@ -645,7 +645,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"roomId\": 1,\n  \"title\": \"\",\n  \"description\": \"Thiếu tiêu đề\"\n}",
+              "raw": "{\n  \"roomId\": 1,\n  \"title\": \"\",\n  \"description\": \"Missing title\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -669,7 +669,7 @@
           ]
         },
         {
-          "name": "[ERR 404] POST /api/repairs — RoomId không tồn tại",
+          "name": "[ERR 404] POST /api/repairs — RoomId not found",
           "request": {
             "method": "POST",
             "header": [
@@ -695,7 +695,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"roomId\": 999999,\n  \"title\": \"Phòng không tồn tại\",\n  \"description\": \"Test 404\"\n}",
+              "raw": "{\n  \"roomId\": 999999,\n  \"title\": \"Non-existent room\",\n  \"description\": \"Test 404\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -719,7 +719,7 @@
           ]
         },
         {
-          "name": "[OK] GET /api/repairs/{id} — Admin xem chi tiết kèm StatusHistory",
+          "name": "[OK] GET /api/repairs/{id} — Admin views detail with StatusHistory",
           "request": {
             "method": "GET",
             "header": [
@@ -757,7 +757,7 @@
           ]
         },
         {
-          "name": "[ERR 404] GET /api/repairs/{id} — Không tìm thấy đơn",
+          "name": "[ERR 404] GET /api/repairs/{id} — Request not found",
           "request": {
             "method": "GET",
             "header": [
@@ -847,7 +847,7 @@
           ]
         },
         {
-          "name": "[ERR 403] POST /api/repairs/{id}/assign — Resident không được giao việc",
+          "name": "[ERR 403] POST /api/repairs/{id}/assign — Resident cannot assign",
           "request": {
             "method": "POST",
             "header": [
@@ -875,7 +875,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"staffId\": {{staffUserId}},\n  \"note\": \"Resident thử assign\"\n}",
+              "raw": "{\n  \"staffId\": {{staffUserId}},\n  \"note\": \"Resident assign attempt\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -925,7 +925,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"staffId\": {{staffUserId}},\n  \"note\": \"Kiểm tra công tắc đèn trong hôm nay\"\n}",
+              "raw": "{\n  \"staffId\": {{staffUserId}},\n  \"note\": \"Inspect the light switch today\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -949,7 +949,7 @@
           ]
         },
         {
-          "name": "[ERR 409] PATCH /api/repairs/{id}/status — Bỏ qua Start, nhảy thẳng Complete (BR-37)",
+          "name": "[ERR 409] PATCH /api/repairs/{id}/status — Skip Start to Complete (BR-37)",
           "request": {
             "method": "PATCH",
             "header": [
@@ -977,7 +977,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"action\": \"Complete\",\n  \"resolutionNote\": \"Thử nhảy cóc\"\n}",
+              "raw": "{\n  \"action\": \"Complete\",\n  \"resolutionNote\": \"Invalid state jump attempt\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1029,7 +1029,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"action\": \"Start\",\n  \"note\": \"Đang kiểm tra mạch đèn\"\n}",
+              "raw": "{\n  \"action\": \"Start\",\n  \"note\": \"Inspecting the lamp circuit\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1052,7 +1052,7 @@
           ]
         },
         {
-          "name": "[ERR 400] PATCH /api/repairs/{id}/status — Complete thiếu ResolutionNote (BR-37)",
+          "name": "[ERR 400] PATCH /api/repairs/{id}/status — Complete without ResolutionNote (BR-37)",
           "request": {
             "method": "PATCH",
             "header": [
@@ -1103,7 +1103,7 @@
           ]
         },
         {
-          "name": "[OK] PATCH /api/repairs/{id}/status — Staff Complete có ResolutionNote (InProgress → Completed)",
+          "name": "[OK] PATCH /api/repairs/{id}/status — Staff Complete with ResolutionNote (InProgress → Completed)",
           "request": {
             "method": "PATCH",
             "header": [
@@ -1131,7 +1131,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"action\": \"Complete\",\n  \"resolutionNote\": \"Đã thay bóng LED và siết chặt đui đèn.\"\n}",
+              "raw": "{\n  \"action\": \"Complete\",\n  \"resolutionNote\": \"Replaced LED bulb and tightened lamp socket.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1155,7 +1155,7 @@
           ]
         },
         {
-          "name": "[ERR 409] PATCH /api/repairs/{id}/status — Resident hủy đơn đã Completed (BR-37)",
+          "name": "[ERR 409] PATCH /api/repairs/{id}/status — Resident cancels Completed request (BR-37)",
           "request": {
             "method": "PATCH",
             "header": [
@@ -1211,7 +1211,7 @@
       "name": "02. Audit Logs API (BR-41)",
       "item": [
         {
-          "name": "[OK] GET /api/audit-logs — Admin lọc theo MaintenanceRequest vừa thao tác",
+          "name": "[OK] GET /api/audit-logs — Admin filters by MaintenanceRequest",
           "request": {
             "method": "GET",
             "header": [
@@ -1266,7 +1266,7 @@
           ]
         },
         {
-          "name": "[OK] GET /api/audit-logs — Manager có quyền đọc Audit Log",
+          "name": "[OK] GET /api/audit-logs — Manager reads Audit Log",
           "request": {
             "method": "GET",
             "header": [
@@ -1312,7 +1312,7 @@
           ]
         },
         {
-          "name": "[ERR 403] GET /api/audit-logs — Resident bị chặn truy cập",
+          "name": "[ERR 403] GET /api/audit-logs — Resident forbidden",
           "request": {
             "method": "GET",
             "header": [
@@ -1347,7 +1347,7 @@
           ]
         },
         {
-          "name": "[ERR 401] GET /api/audit-logs — Chưa đăng nhập",
+          "name": "[ERR 401] GET /api/audit-logs — Unauthenticated",
           "request": {
             "method": "GET",
             "header": [],
@@ -1379,10 +1379,10 @@
       ]
     },
     {
-      "name": "03. Dashboard & Reports API (Mục 8)",
+      "name": "03. Dashboard & Reports API",
       "item": [
         {
-          "name": "[OK] GET /api/dashboard/summary — Manager xem toàn bộ KPI",
+          "name": "[OK] GET /api/dashboard/summary — Manager views KPI summary",
           "request": {
             "method": "GET",
             "header": [
@@ -1420,7 +1420,7 @@
           ]
         },
         {
-          "name": "[ERR 400] GET /api/dashboard/summary — Tham số from > to",
+          "name": "[ERR 400] GET /api/dashboard/summary — Invalid range from > to",
           "request": {
             "method": "GET",
             "header": [
@@ -1467,7 +1467,7 @@
           ]
         },
         {
-          "name": "[ERR 403] GET /api/dashboard/summary — Resident bị chặn",
+          "name": "[ERR 403] GET /api/dashboard/summary — Resident forbidden",
           "request": {
             "method": "GET",
             "header": [
@@ -1503,7 +1503,7 @@
           ]
         },
         {
-          "name": "[OK] GET /api/dashboard/by-building — Bảng tổng hợp theo tòa nhà + dòng Total",
+          "name": "[OK] GET /api/dashboard/by-building — Building summary table + Total row",
           "request": {
             "method": "GET",
             "header": [
@@ -1541,7 +1541,7 @@
           ]
         },
         {
-          "name": "[ERR 403] GET /api/dashboard/by-building — Resident bị chặn",
+          "name": "[ERR 403] GET /api/dashboard/by-building — Resident forbidden",
           "request": {
             "method": "GET",
             "header": [
@@ -1577,7 +1577,7 @@
           ]
         },
         {
-          "name": "[OK] GET /api/dashboard/monthly — Chuỗi dữ liệu biểu đồ 3 tháng",
+          "name": "[OK] GET /api/dashboard/monthly — 3-month chart time series",
           "request": {
             "method": "GET",
             "header": [
@@ -1625,7 +1625,7 @@
           ]
         },
         {
-          "name": "[ERR 400] GET /api/dashboard/monthly — Sai định dạng tháng",
+          "name": "[ERR 400] GET /api/dashboard/monthly — Invalid month format",
           "request": {
             "method": "GET",
             "header": [
@@ -1667,7 +1667,7 @@
           ]
         },
         {
-          "name": "[OK] GET /api/dashboard/abnormal-usage — Danh sách tiêu thụ bất thường",
+          "name": "[OK] GET /api/dashboard/abnormal-usage — Abnormal usage alerts",
           "request": {
             "method": "GET",
             "header": [
@@ -1704,7 +1704,7 @@
           ]
         },
         {
-          "name": "[ERR 400] GET /api/dashboard/abnormal-usage — UtilityType không hợp lệ",
+          "name": "[ERR 400] GET /api/dashboard/abnormal-usage — Invalid UtilityType",
           "request": {
             "method": "GET",
             "header": [
