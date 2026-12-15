@@ -118,3 +118,4 @@ Mỗi lần dùng AI một dòng. ID trùng với `03-prompt-log/<member>.md`.
 | AI-097 | M2 | Claude | Docs | Gói AI-Usage phần M2: timeline, output evaluation, human verification (kiểm tay A101), contribution map | Dùng | Đối chiếu log M2 + PR; M1 review | 6ebabca (PR #25) |
 | AI-098 | M2 | Claude | Code | Re-review PR #23 lần 3: M1 đã gỡ conflict, đề xuất approve kèm xác nhận BTREE_GIST | Dùng (PR #23 merge) | git log, CI | — (PR #23) |
 | AI-099 | M2 | Claude | Docs | Sửa theo review PR #25: giao diện chưa kiểm tay lại, nguồn BTREE_GIST/đóng băng, cột phát hiện bởi | Sửa | Đối chiếu log + GitHub | chưa commit (PR #25) |
+| AI-101 | M2 | Claude | Code | Review PR #26 (M1): tab Contracts, seed demo Housing dùng chung tài khoản với BillingSeed | Chờ quyết định | git diff, CI | — (PR #26) |
