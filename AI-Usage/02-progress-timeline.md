@@ -21,6 +21,14 @@ Mỗi ngày một mục cho từng thành viên: đã làm gì, AI hỗ trợ �
 
 | Ngày | Đã làm | AI liên quan | Kết quả / vướng mắc |
 |---|---|---|---|
+| 07/12 | Kế hoạch M1; tạo solution, nối repo (xử lý SHA-256); Phase 01: Identity + JWT, entity, migration, CI | AI-001 → AI-004 | PR #1. Lỗi claim JWT làm mọi kiểm role trả 403, đã sửa (D-16) |
+| 09/12 | Phase 02: `/health`, job deploy Azure | AI-005 | Build/test local xanh; lần deploy đầu chưa chạy |
+| 10/12 | Đồng bộ plan v2, v3; gộp `main`, sửa theo review PR #5 | AI-006 → AI-010 | PR #5; 41/41 test |
+| 11/12 | Phase 03: Buildings/Rooms/Beds API, HousingSeed v1; sửa health check | AI-011, AI-012 | 102/102 test |
+| 12/12 | Sửa theo review PR #7; Phase 04A: đăng ký, deploy GitHub Pages; review PR #9 | AI-013 → AI-016 | PR #7, #9 |
+| 13/12 | Phase 04B: màn Buildings–Rooms–Beds; Phase 05: Residents; giao diện tiếng Anh (issue #18) | AI-017 → AI-022 | PR #12, #16, #19; 299/299 test |
+| 14/12 | Phase 06: Contracts API chống trùng; sửa `RepairService` theo D-90 | AI-023, AI-024 | PR #23; 329/329 test |
+| 15/12 | Phase 07 → 10: tab Contracts và seed demo; rà phân quyền, E2E local; test theo BR, Postman; tài liệu | AI-100, AI-102, AI-106, AI-107 | PR #26, #28, #31; 492/492 test; Newman 119/119 trên Azure. Chưa chạy E2E đầy đủ trên bản deploy |
 
 ## M3 – Khánh Vũ
 

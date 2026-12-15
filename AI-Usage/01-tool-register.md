@@ -4,6 +4,21 @@ Mỗi lần dùng AI một dòng. ID trùng với `03-prompt-log/<member>.md`.
 
 | ID | Member | Tool | Phase | Mục đích | Decision | Verification | Commit |
 |---|---|---|---|---|---|---|---|
+| AI-001 | M1 | Claude (chat) | Planning | Dựng kế hoạch triển khai M1 theo phase | Sửa: bổ sung CI/CD, nối repo, review trước khi push | Đối chiếu file kế hoạch nhóm | — (file riêng) |
+| AI-002 | M1 | Claude (chat) | Planning | Tạo solution trên Visual Studio và nối với repo | Dùng | Build xanh ở Phase 00 | — (không đổi code) |
+| AI-003 | M1 | Claude (chat), Claude Code | Code / Deployment | Phase 00: sự cố repo SHA-256, nối repo | Sửa / từ chối gợi ý đầu | `git rev-parse --show-object-format`, `git ls-remote`, `dotnet build` | `72f2e52` |
+| AI-004 | M1 | Claude Code | Code / Tests | Phase 01: Identity + JWT, entity M1, migration, CI | Sửa: claim JWT đổi sang tên ngắn (D-16) | `dotnet test` 19/19; CI | `28cad45`, `a63fed2`, `b3af995`, `f6eab3b`, `dd0e826`, `8a03b1f` (PR #1) |
+| AI-005 | M1 | Claude Code | Deployment | Phase 02: `/health`, job deploy Azure | Dùng | Build/test local | `37974ff` (PR #5) |
+| AI-006 | M1 | Claude (chat) | Planning | Rà AI-Usage, soạn plan v2 | Dùng | Đối chiếu file kế hoạch nhóm | — (file riêng) |
+| AI-007 | M1 | Claude Code | Code / Tests | Đồng bộ plan v2, StaffCode seed | Dùng code; từ chối đề xuất thứ tự push (AI-008) | `dotnet test`, quét secret | `510808d`, `5888437`, `94924cf`, `e2d0c2f`, `e665f95` (PR #5) |
+| AI-008 | M1 | Claude (chat), Claude Code | Code / Deployment | Đồng bộ plan v3: một PR, AGENTS.md chung | Từ chối một phần | `git merge-base`, `git log --graph` | `72bd1d1`, `94c15aa`, `f786181`, `e0435f9`, `c444990`, `65cd91a` (PR #5) |
+| AI-009 | M1 | Claude (chat), Claude Code | Code / Tests | Gộp `main`, sửa theo review PR #5 | Dùng | `dotnet test` 41/41 | `596e011`, `01fb50e`, `158a1da`, `aa0806f`, `7da2cab`, `06fc2c3`, `8c7a1e0` (PR #5) |
+| AI-010 | M1 | Claude Code | Deployment | Sửa health check sau deploy | Dùng | `git diff` | `8d12a19` (PR #5) |
+| AI-011 | M1 | Claude Code | Code / Tests | Phase 03: Buildings/Rooms/Beds API, HousingSeed v1 | Sửa theo review PR #7 (AI-013, AI-014) | `dotnet test` 102/102 | `09b1cde`, `f01d720`, `e0c02d2`, `dc1d6b7` (PR #7) |
+| AI-012 | M1 | Claude Code | Deployment | Sửa hostname health check của job deploy | Dùng | `actionlint`, `git diff` | `2e1e67f` (PR #7) |
+| AI-013 | M1 | Claude Code | Code | Sửa vị trí D-51 → D-58 theo review PR #7 | Sửa theo review của M2 | `grep`, `git diff --numstat` | `80424b9` (PR #7) |
+| AI-014 | M1 | Claude Code | Code / Tests | Sửa 5 góp ý review PR #7 | Dùng | `dotnet test` 107/107 | `fa495cb`, `8f31bba`, `77362a2`, `efb17df`, `6628bcd` (PR #7) |
+| AI-023 | M1 | Claude Code | Code / Tests | Phase 06: Contracts API chống trùng (BR-11 → BR-16) | Sửa spec: Terminated giữ chỗ đến `EndDate` (D-90) | `dotnet test` 329/329; thử gỡ khóa và constraint | `2ff44d4` (PR #23) |
 | AI-015 | M1 | Claude Code | Code / Deployment | Phase 04A: form đăng ký, sinh type API, deploy FE lên GitHub Pages | Dùng nguyên | `npm run build`, `npm run lint`, chạy bản build trong Edge headless gọi API Azure | `026fb7c`, `88fe92a`, `a855c67`, `c6e8ef6` (PR #9) |
 | AI-016 | M1 | Claude Code | Code / Tests | Xử lý góp ý review PR #9, resolve conflict với `main` | Sửa: đổi D-69/D-70 thành D-71/D-72 | `dotnet test` 203/203, 0 skipped; `npm run build` | `a9e4137`, `54054aa`, `0406ba8` (PR #9) |
 | AI-017 | M1 | Claude Code | Code / Tests | Phase 04B: màn Buildings–Rooms–Beds | Dùng nguyên | `npm run build`, `npm run lint`, `dotnet test` 203/203, 16 bước Edge headless (local) | `aefdf22` (PR #12) |
@@ -101,8 +116,8 @@ Mỗi lần dùng AI một dòng. ID trùng với `03-prompt-log/<member>.md`.
 | AI-081 | M2 | Claude | Code, Test | UC11 export XML + kiểm XSD, 4 file mẫu, nới XSD theo D-52 | Dùng (D-81) | lxml validate mẫu; dotnet test pass (sau sửa CS1503) | a09ec8a (PR #15) |
 | AI-082 | M2 | Claude | Docs | Sửa theo review PR #15: thêm D-81 vào DECISIONS | Sửa | git diff | a9b6ad7 (PR #15) |
 | AI-083 | M2 | Claude | Code, Test | Re-review PR #15: test xuất → nhập lại, báo rõ phòng thiếu StaffCode, README tariff | Sửa | Chờ build + test | chưa commit (PR #15) |
-| AI-022 | M1 | Claude Code | Code / Tests | Sửa theo review PR #16: đổi mã quyết định, hợp đồng Terminated, 401 khi thiếu `sub` | [CẦN BỔ SUNG] | `dotnet test` 299/299; `npm run build`, `npm run lint` | chưa commit (PR #16) |
-| AI-024 | M1 | Claude Code | Code / Tests | Review PR #23: `RepairService` tính hợp đồng Terminated còn giữ giường (D-90) | [CẦN BỔ SUNG] | `dotnet test` (Docker bật) | chưa commit (PR #23) |
+| AI-022 | M1 | Claude Code | Code / Tests | Sửa theo review PR #16: đổi mã quyết định, hợp đồng Terminated, 401 khi thiếu `sub` | [CẦN BỔ SUNG] | `dotnet test` 299/299; `npm run build`, `npm run lint` | `bb4b005`, `b2e7317`, `a8a3b0f` (PR #16) |
+| AI-024 | M1 | Claude Code | Code / Tests | Review PR #23: `RepairService` tính hợp đồng Terminated còn giữ giường (D-90) | [CẦN BỔ SUNG] | `dotnet test` (Docker bật) | `fd893ae` (PR #23) |
 | AI-084 | M2 | Claude | Code | Review PR #16 (M1): Residents API, đăng ký, tab Residents | Dùng (approve ở re-review) | git diff | — (PR #16) |
 | AI-085 | M2 | Claude | Code | Review PR #19 (M1): giao diện tiếng Anh (issue #18) | Dùng (approve) | git diff | — (PR #19) |
 | AI-086 | M2 | Claude | Code | Issue #18: subtitle Billing + message API Billing sang tiếng Anh | Dùng (D-88) | grep; dotnet test xanh, CI xanh | 76117e8 (PR #20) |
@@ -124,3 +139,6 @@ Mỗi lần dùng AI một dòng. ID trùng với `03-prompt-log/<member>.md`.
 | AI-103 | M2 | Claude | Code | Sửa trắng trang khi import XML lỗi: đọc errors[] từ fieldErrors, errorText luôn trả chuỗi | Sửa | tsc, oxlint; M1 review | a2ea87f (PR #29) |
 | AI-104 | M2 | Claude | Code | Review PR #28 (M1): ma trận phân quyền, E2E local; gỡ conflict tool-register | Dùng (PR #28 merge) | git diff | — (PR #28) |
 | AI-105 | M2 | Claude | Code | Sửa theo review PR #29: gỡ conflict log sau PR #27/#28, điền AI-103/104, bỏ comment thừa | Sửa | tsc, oxlint không lỗi | chưa commit (PR #29) |
+| AI-100 | M1 | Claude Code | Code / Tests | Phase 07: tab Contracts, HousingSeed đầy đủ | Dùng | `dotnet test` 335/335, `npm test`, Edge headless (local) | `9e2c9eb`, `bb90012` (PR #26) |
+| AI-106 | M1 | Claude Code | Tests / Docs | Phase 09: test theo BR, Postman, Swagger | Dùng | `dotnet test` 492/492, Newman 119/119 trên Azure | `4355d2b`, `4121a1c`, `203e297`, `f1bf498`, `decf98a`, `51c66db`, `99852bc` (PR #31) |
+| AI-107 | M1 | Claude Code | Docs | Phase 10: sơ đồ kiến trúc ASCII, gói AI-Usage M1 | Sửa: bỏ chương báo cáo, `DEFENSE-NOTES.md` và Mermaid | Đối chiếu code, log và git | pending |
