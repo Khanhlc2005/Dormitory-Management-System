@@ -20,5 +20,6 @@ export const RoleGuard: React.FC<RoleGuardProps> = ({ allowedRoles, children }) 
     return <Navigate to="/403" replace />;
   }
 
-  return <>{children}</>;
+  // Remount when the signed-in user changes, so no page keeps the previous user's state.
+  return <React.Fragment key={user.id}>{children}</React.Fragment>;
 };

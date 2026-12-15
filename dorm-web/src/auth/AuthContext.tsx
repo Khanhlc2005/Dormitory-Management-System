@@ -1,6 +1,8 @@
+import { useQueryClient } from '@tanstack/react-query';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { apiClient, AUTH_STORAGE_KEY, AUTH_UNAUTHORIZED_EVENT } from '../api/client';
 import type { LoginRequest, LoginResponse, UserInfoDto } from '../api/types';
+import { identityChanged } from './session';
 
 interface AuthSession {
   token: string;
@@ -38,6 +40,8 @@ function loadStoredSession(): AuthSession | null {
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [session, setSession] = useState<AuthSession | null>(() => loadStoredSession());
 
+  const queryClient = useQueryClient();
+
   const logout = useCallback(() => {
     localStorage.removeItem(AUTH_STORAGE_KEY);
     setSession(null);
@@ -50,6 +54,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     window.addEventListener(AUTH_UNAUTHORIZED_EVENT, onUnauthorized);
     return () => window.removeEventListener(AUTH_UNAUTHORIZED_EVENT, onUnauthorized);
   }, []);
+
+  // Another tab signed in or out: the interceptor already sends that token, so follow it.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== AUTH_STORAGE_KEY) return;
+      const next = loadStoredSession();
+      if (identityChanged(session?.user, next?.user)) queryClient.clear();
+      setSession(next);
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [session, queryClient]);
 
   const login = useCallback(async (credentials: LoginRequest): Promise<UserInfoDto> => {
     const { data } = await apiClient.post<LoginResponse>('/api/auth/login', credentials);
