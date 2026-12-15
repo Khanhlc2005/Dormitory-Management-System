@@ -38,6 +38,71 @@ public class DashboardApiTests(PostgresFixture pg) : IClassFixture<PostgresFixtu
         return client;
     }
 
+    /// <summary>Dam bao co 1 hop dong dang hieu luc roi chay ServiceSeed (tao cac don sua chua mau dang mo).</summary>
+    private static async Task SeedOpenRepairsAsync(IServiceProvider sp)
+    {
+        var db = sp.GetRequiredService<AppDbContext>();
+        var clock = sp.GetRequiredService<TimeProvider>();
+        var today = Dorm.Application.Common.VietnamTime.Today(clock);
+
+        var bed = await db.Beds
+            .Include(b => b.Room)
+            .FirstOrDefaultAsync(b => b.Status == BedStatus.Available && b.Room.IsActive);
+
+        if (bed is null)
+        {
+            var activeBld = new Building { Code = "D1", Name = "Dash Hall", Address = "Test", IsActive = true };
+            db.Buildings.Add(activeBld);
+            await db.SaveChangesAsync();
+
+            var room = new Room { BuildingId = activeBld.Id, RoomNumber = "D101", Floor = 1, Capacity = 4, MonthlyRentPerBed = 1_200_000m, IsActive = true };
+            db.Rooms.Add(room);
+            await db.SaveChangesAsync();
+
+            bed = new Bed { RoomId = room.Id, BedCode = "D101-1", Status = BedStatus.Available, Room = room };
+            db.Beds.Add(bed);
+            await db.SaveChangesAsync();
+        }
+
+        var residentUser = await db.Users.FirstAsync(u => u.Email == "resident@dorm.test");
+        var resident = await db.Residents.FirstOrDefaultAsync(r => r.UserId == residentUser.Id);
+        if (resident is null)
+        {
+            resident = new Resident
+            {
+                UserId = residentUser.Id,
+                StudentCode = "SVD001",
+                FullName = residentUser.FullName,
+                DateOfBirth = new DateOnly(2005, 1, 1),
+                Phone = "0901234567",
+                Email = residentUser.Email!,
+                Status = ResidentStatus.Approved,
+            };
+            db.Residents.Add(resident);
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.Contracts.AnyAsync(c =>
+                c.ResidentId == resident.Id
+                && c.Status == ContractStatus.Active
+                && c.StartDate <= today
+                && c.EndDate >= today))
+        {
+            db.Contracts.Add(new Contract
+            {
+                ResidentId = resident.Id,
+                BedId = bed.Id,
+                StartDate = today.AddMonths(-1),
+                EndDate = today.AddMonths(3),
+                MonthlyRent = bed.Room.MonthlyRentPerBed,
+                Status = ContractStatus.Active,
+            });
+            await db.SaveChangesAsync();
+        }
+
+        await ServiceSeed.SeedAsync(sp);
+    }
+
     [DockerFact]
     public async Task Dashboard_endpoints_enforce_401_and_403_by_role()
     {
@@ -78,65 +143,7 @@ public class DashboardApiTests(PostgresFixture pg) : IClassFixture<PostgresFixtu
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            var clock = scope.ServiceProvider.GetRequiredService<TimeProvider>();
-            var today = Dorm.Application.Common.VietnamTime.Today(clock);
-
-            var bed = await db.Beds
-                .Include(b => b.Room)
-                .FirstOrDefaultAsync(b => b.Status == BedStatus.Available && b.Room.IsActive);
-
-            if (bed is null)
-            {
-                var activeBld = new Building { Code = "D1", Name = "Dash Hall", Address = "Test", IsActive = true };
-                db.Buildings.Add(activeBld);
-                await db.SaveChangesAsync();
-
-                var room = new Room { BuildingId = activeBld.Id, RoomNumber = "D101", Floor = 1, Capacity = 4, MonthlyRentPerBed = 1_200_000m, IsActive = true };
-                db.Rooms.Add(room);
-                await db.SaveChangesAsync();
-
-                bed = new Bed { RoomId = room.Id, BedCode = "D101-1", Status = BedStatus.Available, Room = room };
-                db.Beds.Add(bed);
-                await db.SaveChangesAsync();
-            }
-
-            var residentUser = await db.Users.FirstAsync(u => u.Email == "resident@dorm.test");
-            var resident = await db.Residents.FirstOrDefaultAsync(r => r.UserId == residentUser.Id);
-            if (resident is null)
-            {
-                resident = new Resident
-                {
-                    UserId = residentUser.Id,
-                    StudentCode = "SVD001",
-                    FullName = residentUser.FullName,
-                    DateOfBirth = new DateOnly(2005, 1, 1),
-                    Phone = "0901234567",
-                    Email = residentUser.Email!,
-                    Status = ResidentStatus.Approved,
-                };
-                db.Residents.Add(resident);
-                await db.SaveChangesAsync();
-            }
-
-            if (!await db.Contracts.AnyAsync(c =>
-                    c.ResidentId == resident.Id
-                    && c.Status == ContractStatus.Active
-                    && c.StartDate <= today
-                    && c.EndDate >= today))
-            {
-                db.Contracts.Add(new Contract
-                {
-                    ResidentId = resident.Id,
-                    BedId = bed.Id,
-                    StartDate = today.AddMonths(-1),
-                    EndDate = today.AddMonths(3),
-                    MonthlyRent = bed.Room.MonthlyRentPerBed,
-                    Status = ContractStatus.Active,
-                });
-                await db.SaveChangesAsync();
-            }
-
-            await ServiceSeed.SeedAsync(scope.ServiceProvider);
+            await SeedOpenRepairsAsync(scope.ServiceProvider);
 
             var emptyBld = new Building
             {
@@ -186,5 +193,26 @@ public class DashboardApiTests(PostgresFixture pg) : IClassFixture<PostgresFixtu
         (await manager.GetAsync("/api/dashboard/summary?from=2026-12&to=2026-10")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await manager.GetAsync("/api/dashboard/summary?from=invalid")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await manager.GetAsync("/api/dashboard/abnormal-usage?utilityType=Gas")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    /// <summary>Issue #41: don dang mo dem tai thoi diem hien tai, khong phu thuoc ky loc; don da xong van theo ky.</summary>
+    [DockerFact]
+    public async Task Open_repairs_are_counted_now_regardless_of_period()
+    {
+        await using var factory = CreateFactory();
+        var manager = await LoginAsAsync(factory, "manager@dorm.test");
+        using (var scope = factory.Services.CreateScope())
+            await SeedOpenRepairsAsync(scope.ServiceProvider);
+
+        // Ky 1 nam truoc: khong co don nao tao trong ky nay (seed tao don o thoi diem hien tai)
+        var past = DateTime.UtcNow.AddYears(-1).ToString("yyyy-MM");
+        var summary = (await manager.GetFromJsonAsync<DashboardSummaryDto>($"/api/dashboard/summary?from={past}&to={past}"))!;
+        summary.Repairs.OpenRepairs.Should().BeGreaterThanOrEqualTo(3);
+        summary.Repairs.OpenRepairs.Should().Be(summary.Repairs.Submitted + summary.Repairs.Assigned + summary.Repairs.InProgress);
+        summary.Repairs.Completed.Should().Be(0);
+
+        var byBuilding = (await manager.GetFromJsonAsync<DashboardByBuildingDto>($"/api/dashboard/by-building?from={past}&to={past}"))!;
+        byBuilding.Total.OpenRepairs.Should().BeGreaterThanOrEqualTo(3);
+        byBuilding.Total.CompletedRepairs.Should().Be(0);
     }
 }

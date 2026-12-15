@@ -472,7 +472,7 @@ export const DashboardPage: React.FC = () => {
                 style={{ borderColor: '#E2E8F0', height: '100%' }}
               >
                 <div style={{ fontSize: 11, fontWeight: 600, color: '#64748B', letterSpacing: '0.05em' }}>
-                  OPEN REPAIRS (OPENED IN PERIOD)
+                  OPEN REPAIRS (NOW)
                 </div>
                 <div className="tabular-nums" style={{ fontSize: 26, fontWeight: 700, color: '#2563EB', margin: '4px 0' }}>
                   {summary.repairs.openRepairs}
