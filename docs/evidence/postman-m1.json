@@ -1,0 +1,1151 @@
+{
+  "collection": "SSI-05 Dormitory — Auth + Housing (M1)",
+  "target": "https://dorm-api-ssi05-cmh9hgc4cagsczb3.japaneast-01.azurewebsites.net",
+  "startedAt": "2026-12-15T02:15:13.778Z",
+  "requests": {
+    "total": 84,
+    "failed": 0
+  },
+  "assertions": {
+    "total": 116,
+    "failed": 0
+  },
+  "results": [
+    {
+      "name": "200 | login admin",
+      "method": "POST",
+      "path": "/api/auth/login",
+      "status": 200,
+      "assertions": [
+        {
+          "test": "status 200",
+          "passed": true
+        },
+        {
+          "test": "has token",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "200 | login resident (demo)",
+      "method": "POST",
+      "path": "/api/auth/login",
+      "status": 200,
+      "assertions": [
+        {
+          "test": "status 200",
+          "passed": true
+        },
+        {
+          "test": "has token",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "200 | login staff",
+      "method": "POST",
+      "path": "/api/auth/login",
+      "status": 200,
+      "assertions": [
+        {
+          "test": "status 200",
+          "passed": true
+        },
+        {
+          "test": "has token",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "200 | login finance",
+      "method": "POST",
+      "path": "/api/auth/login",
+      "status": 200,
+      "assertions": [
+        {
+          "test": "status 200",
+          "passed": true
+        },
+        {
+          "test": "has token",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "200 | login manager",
+      "method": "POST",
+      "path": "/api/auth/login",
+      "status": 200,
+      "assertions": [
+        {
+          "test": "status 200",
+          "passed": true
+        },
+        {
+          "test": "has token",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "401 | login wrong password",
+      "method": "POST",
+      "path": "/api/auth/login",
+      "status": 401,
+      "assertions": [
+        {
+          "test": "status 401",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "400 | login bad email",
+      "method": "POST",
+      "path": "/api/auth/login",
+      "status": 400,
+      "assertions": [
+        {
+          "test": "status 400",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "201 | register resident A",
+      "method": "POST",
+      "path": "/api/auth/register",
+      "status": 201,
+      "assertions": [
+        {
+          "test": "status 201",
+          "passed": true
+        },
+        {
+          "test": "new profile is Pending",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "409 BR-10 | register duplicate",
+      "method": "POST",
+      "path": "/api/auth/register",
+      "status": 409,
+      "assertions": [
+        {
+          "test": "status 409",
+          "passed": true
+        },
+        {
+          "test": "ruleCode BR-10",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "400 | register bad phone",
+      "method": "POST",
+      "path": "/api/auth/register",
+      "status": 400,
+      "assertions": [
+        {
+          "test": "status 400",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "201 | register resident B",
+      "method": "POST",
+      "path": "/api/auth/register",
+      "status": 201,
+      "assertions": [
+        {
+          "test": "status 201",
+          "passed": true
+        },
+        {
+          "test": "new profile is Pending",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "201 | register resident C",
+      "method": "POST",
+      "path": "/api/auth/register",
+      "status": 201,
+      "assertions": [
+        {
+          "test": "status 201",
+          "passed": true
+        },
+        {
+          "test": "new profile is Pending",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "200 | login resident A",
+      "method": "POST",
+      "path": "/api/auth/login",
+      "status": 200,
+      "assertions": [
+        {
+          "test": "status 200",
+          "passed": true
+        },
+        {
+          "test": "has token",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "200 | login resident C",
+      "method": "POST",
+      "path": "/api/auth/login",
+      "status": 200,
+      "assertions": [
+        {
+          "test": "status 200",
+          "passed": true
+        },
+        {
+          "test": "has token",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "201 | create building",
+      "method": "POST",
+      "path": "/api/buildings",
+      "status": 201,
+      "assertions": [
+        {
+          "test": "status 201",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "409 | create building duplicate code",
+      "method": "POST",
+      "path": "/api/buildings",
+      "status": 409,
+      "assertions": [
+        {
+          "test": "status 409",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "403 | create building as resident",
+      "method": "POST",
+      "path": "/api/buildings",
+      "status": 403,
+      "assertions": [
+        {
+          "test": "status 403",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "200 | list buildings (finance)",
+      "method": "GET",
+      "path": "/api/buildings",
+      "status": 200,
+      "assertions": [
+        {
+          "test": "status 200",
+          "passed": true
+        },
+        {
+          "test": "paged result",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "401 | list buildings without token",
+      "method": "GET",
+      "path": "/api/buildings",
+      "status": 401,
+      "assertions": [
+        {
+          "test": "status 401",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "200 | get building",
+      "method": "GET",
+      "path": "/api/buildings/6",
+      "status": 200,
+      "assertions": [
+        {
+          "test": "status 200",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "404 | get missing building",
+      "method": "GET",
+      "path": "/api/buildings/2147483647",
+      "status": 404,
+      "assertions": [
+        {
+          "test": "status 404",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "200 | update building",
+      "method": "PUT",
+      "path": "/api/buildings/6",
+      "status": 200,
+      "assertions": [
+        {
+          "test": "status 200",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "404 | update missing building",
+      "method": "PUT",
+      "path": "/api/buildings/2147483647",
+      "status": 404,
+      "assertions": [
+        {
+          "test": "status 404",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "201 | create room",
+      "method": "POST",
+      "path": "/api/rooms",
+      "status": 201,
+      "assertions": [
+        {
+          "test": "status 201",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "400 | create room capacity 0",
+      "method": "POST",
+      "path": "/api/rooms",
+      "status": 400,
+      "assertions": [
+        {
+          "test": "status 400",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "409 | create room duplicate number",
+      "method": "POST",
+      "path": "/api/rooms",
+      "status": 409,
+      "assertions": [
+        {
+          "test": "status 409",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "200 | list rooms",
+      "method": "GET",
+      "path": "/api/rooms",
+      "status": 200,
+      "assertions": [
+        {
+          "test": "status 200",
+          "passed": true
+        },
+        {
+          "test": "paged result",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "400 | list rooms bad page size",
+      "method": "GET",
+      "path": "/api/rooms",
+      "status": 400,
+      "assertions": [
+        {
+          "test": "status 400",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "404 | get missing room",
+      "method": "GET",
+      "path": "/api/rooms/2147483647",
+      "status": 404,
+      "assertions": [
+        {
+          "test": "status 404",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "200 | update room",
+      "method": "PUT",
+      "path": "/api/rooms/20",
+      "status": 200,
+      "assertions": [
+        {
+          "test": "status 200",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "201 | add bed 1",
+      "method": "POST",
+      "path": "/api/rooms/20/beds",
+      "status": 201,
+      "assertions": [
+        {
+          "test": "status 201",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "201 | add bed 2",
+      "method": "POST",
+      "path": "/api/rooms/20/beds",
+      "status": 201,
+      "assertions": [
+        {
+          "test": "status 201",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "409 BR-01 | add bed over capacity",
+      "method": "POST",
+      "path": "/api/rooms/20/beds",
+      "status": 409,
+      "assertions": [
+        {
+          "test": "status 409",
+          "passed": true
+        },
+        {
+          "test": "ruleCode BR-01",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "409 BR-02 | reduce capacity below bed count",
+      "method": "PUT",
+      "path": "/api/rooms/20",
+      "status": 409,
+      "assertions": [
+        {
+          "test": "status 409",
+          "passed": true
+        },
+        {
+          "test": "ruleCode BR-02",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "200 | get room with beds",
+      "method": "GET",
+      "path": "/api/rooms/20",
+      "status": 200,
+      "assertions": [
+        {
+          "test": "status 200",
+          "passed": true
+        },
+        {
+          "test": "two beds",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "200 | list beds",
+      "method": "GET",
+      "path": "/api/rooms/20/beds",
+      "status": 200,
+      "assertions": [
+        {
+          "test": "status 200",
+          "passed": true
+        },
+        {
+          "test": "both available",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "404 | list beds of missing room",
+      "method": "GET",
+      "path": "/api/rooms/2147483647/beds",
+      "status": 404,
+      "assertions": [
+        {
+          "test": "status 404",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "200 | list residents (manager)",
+      "method": "GET",
+      "path": "/api/residents",
+      "status": 200,
+      "assertions": [
+        {
+          "test": "status 200",
+          "passed": true
+        },
+        {
+          "test": "three profiles",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "400 | list residents bad status",
+      "method": "GET",
+      "path": "/api/residents",
+      "status": 400,
+      "assertions": [
+        {
+          "test": "status 400",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "403 | list residents as staff",
+      "method": "GET",
+      "path": "/api/residents",
+      "status": 403,
+      "assertions": [
+        {
+          "test": "status 403",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "200 | resident A reads own profile",
+      "method": "GET",
+      "path": "/api/residents/12",
+      "status": 200,
+      "assertions": [
+        {
+          "test": "status 200",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "403 | resident A reads resident B",
+      "method": "GET",
+      "path": "/api/residents/13",
+      "status": 403,
+      "assertions": [
+        {
+          "test": "status 403",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "404 | get missing resident",
+      "method": "GET",
+      "path": "/api/residents/2147483647",
+      "status": 404,
+      "assertions": [
+        {
+          "test": "status 404",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "403 | pending resident A updates own profile",
+      "method": "PUT",
+      "path": "/api/residents/12",
+      "status": 403,
+      "assertions": [
+        {
+          "test": "status 403",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "400 | update resident bad phone",
+      "method": "PUT",
+      "path": "/api/residents/12",
+      "status": 400,
+      "assertions": [
+        {
+          "test": "status 400",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "409 BR-09 | pending resident to Inactive",
+      "method": "PUT",
+      "path": "/api/residents/12",
+      "status": 409,
+      "assertions": [
+        {
+          "test": "status 409",
+          "passed": true
+        },
+        {
+          "test": "ruleCode BR-09",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "200 | approve resident A",
+      "method": "POST",
+      "path": "/api/residents/12/approve",
+      "status": 200,
+      "assertions": [
+        {
+          "test": "status 200",
+          "passed": true
+        },
+        {
+          "test": "Approved",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "200 | approve resident C",
+      "method": "POST",
+      "path": "/api/residents/14/approve",
+      "status": 200,
+      "assertions": [
+        {
+          "test": "status 200",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "200 | resident A updates own profile",
+      "method": "PUT",
+      "path": "/api/residents/12",
+      "status": 200,
+      "assertions": [
+        {
+          "test": "status 200",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "409 BR-08 | approve resident A again",
+      "method": "POST",
+      "path": "/api/residents/12/approve",
+      "status": 409,
+      "assertions": [
+        {
+          "test": "status 409",
+          "passed": true
+        },
+        {
+          "test": "ruleCode BR-08",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "404 | approve missing resident",
+      "method": "POST",
+      "path": "/api/residents/2147483647/approve",
+      "status": 404,
+      "assertions": [
+        {
+          "test": "status 404",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "400 | reject without reason",
+      "method": "POST",
+      "path": "/api/residents/13/reject",
+      "status": 400,
+      "assertions": [
+        {
+          "test": "status 400",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "200 | reject resident B",
+      "method": "POST",
+      "path": "/api/residents/13/reject",
+      "status": 200,
+      "assertions": [
+        {
+          "test": "status 200",
+          "passed": true
+        },
+        {
+          "test": "Rejected",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "409 BR-08 | reject resident B again",
+      "method": "POST",
+      "path": "/api/residents/13/reject",
+      "status": 409,
+      "assertions": [
+        {
+          "test": "status 409",
+          "passed": true
+        },
+        {
+          "test": "ruleCode BR-08",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "404 | reject missing resident",
+      "method": "POST",
+      "path": "/api/residents/2147483647/reject",
+      "status": 404,
+      "assertions": [
+        {
+          "test": "status 404",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "201 | create contract",
+      "method": "POST",
+      "path": "/api/contracts",
+      "status": 201,
+      "assertions": [
+        {
+          "test": "status 201",
+          "passed": true
+        },
+        {
+          "test": "rent copied from room",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "409 BR-11 | same bed, overlapping period",
+      "method": "POST",
+      "path": "/api/contracts",
+      "status": 409,
+      "assertions": [
+        {
+          "test": "status 409",
+          "passed": true
+        },
+        {
+          "test": "ruleCode BR-11",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "409 BR-12 | same resident, second bed",
+      "method": "POST",
+      "path": "/api/contracts",
+      "status": 409,
+      "assertions": [
+        {
+          "test": "status 409",
+          "passed": true
+        },
+        {
+          "test": "ruleCode BR-12",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "409 BR-09 | contract for rejected resident",
+      "method": "POST",
+      "path": "/api/contracts",
+      "status": 409,
+      "assertions": [
+        {
+          "test": "status 409",
+          "passed": true
+        },
+        {
+          "test": "ruleCode BR-09",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "400 | contract longer than 12 months",
+      "method": "POST",
+      "path": "/api/contracts",
+      "status": 400,
+      "assertions": [
+        {
+          "test": "status 400",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "404 | contract for missing bed",
+      "method": "POST",
+      "path": "/api/contracts",
+      "status": 404,
+      "assertions": [
+        {
+          "test": "status 404",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "200 | list contracts of room",
+      "method": "GET",
+      "path": "/api/contracts",
+      "status": 200,
+      "assertions": [
+        {
+          "test": "status 200",
+          "passed": true
+        },
+        {
+          "test": "one contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "400 | list contracts bad status",
+      "method": "GET",
+      "path": "/api/contracts",
+      "status": 400,
+      "assertions": [
+        {
+          "test": "status 400",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "200 | resident A reads own contract",
+      "method": "GET",
+      "path": "/api/contracts/10",
+      "status": 200,
+      "assertions": [
+        {
+          "test": "status 200",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "403 | resident C reads contract of A",
+      "method": "GET",
+      "path": "/api/contracts/10",
+      "status": 403,
+      "assertions": [
+        {
+          "test": "status 403",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "404 | get missing contract",
+      "method": "GET",
+      "path": "/api/contracts/2147483647",
+      "status": 404,
+      "assertions": [
+        {
+          "test": "status 404",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "409 BR-15 | terminate outside the period",
+      "method": "POST",
+      "path": "/api/contracts/10/terminate",
+      "status": 409,
+      "assertions": [
+        {
+          "test": "status 409",
+          "passed": true
+        },
+        {
+          "test": "ruleCode BR-15",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "400 | terminate without reason",
+      "method": "POST",
+      "path": "/api/contracts/10/terminate",
+      "status": 400,
+      "assertions": [
+        {
+          "test": "status 400",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "404 | terminate missing contract",
+      "method": "POST",
+      "path": "/api/contracts/2147483647/terminate",
+      "status": 404,
+      "assertions": [
+        {
+          "test": "status 404",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "200 | terminate contract",
+      "method": "POST",
+      "path": "/api/contracts/10/terminate",
+      "status": 200,
+      "assertions": [
+        {
+          "test": "status 200",
+          "passed": true
+        },
+        {
+          "test": "Terminated",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "200 | bed 2 to Maintenance",
+      "method": "PUT",
+      "path": "/api/beds/76",
+      "status": 200,
+      "assertions": [
+        {
+          "test": "status 200",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "409 BR-04 | contract on Maintenance bed",
+      "method": "POST",
+      "path": "/api/contracts",
+      "status": 409,
+      "assertions": [
+        {
+          "test": "status 409",
+          "passed": true
+        },
+        {
+          "test": "ruleCode BR-04",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "400 | update bed bad status",
+      "method": "PUT",
+      "path": "/api/beds/76",
+      "status": 400,
+      "assertions": [
+        {
+          "test": "status 400",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "404 | update missing bed",
+      "method": "PUT",
+      "path": "/api/beds/2147483647",
+      "status": 404,
+      "assertions": [
+        {
+          "test": "status 404",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "409 | delete bed with a contract",
+      "method": "DELETE",
+      "path": "/api/beds/75",
+      "status": 409,
+      "assertions": [
+        {
+          "test": "status 409",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "204 | delete bed 2",
+      "method": "DELETE",
+      "path": "/api/beds/76",
+      "status": 204,
+      "assertions": [
+        {
+          "test": "status 204",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "404 | delete missing bed",
+      "method": "DELETE",
+      "path": "/api/beds/2147483647",
+      "status": 404,
+      "assertions": [
+        {
+          "test": "status 404",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "204 | delete room (deactivates)",
+      "method": "DELETE",
+      "path": "/api/rooms/20",
+      "status": 204,
+      "assertions": [
+        {
+          "test": "status 204",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "404 | delete missing room",
+      "method": "DELETE",
+      "path": "/api/rooms/2147483647",
+      "status": 404,
+      "assertions": [
+        {
+          "test": "status 404",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "204 | delete building (deactivates)",
+      "method": "DELETE",
+      "path": "/api/buildings/6",
+      "status": 204,
+      "assertions": [
+        {
+          "test": "status 204",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "404 | delete missing building",
+      "method": "DELETE",
+      "path": "/api/buildings/2147483647",
+      "status": 404,
+      "assertions": [
+        {
+          "test": "status 404",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "409 BR-05 | create room in deactivated building",
+      "method": "POST",
+      "path": "/api/rooms",
+      "status": 409,
+      "assertions": [
+        {
+          "test": "status 409",
+          "passed": true
+        },
+        {
+          "test": "ruleCode BR-05",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "200 | resident A to Inactive",
+      "method": "PUT",
+      "path": "/api/residents/12",
+      "status": 200,
+      "assertions": [
+        {
+          "test": "status 200",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "200 | resident C to Inactive",
+      "method": "PUT",
+      "path": "/api/residents/14",
+      "status": 200,
+      "assertions": [
+        {
+          "test": "status 200",
+          "passed": true
+        }
+      ]
+    }
+  ]
+}
