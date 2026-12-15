@@ -11,8 +11,12 @@ namespace Dorm.Api.Modules.Housing;
 [ApiController]
 [Route("api/rooms")]
 [HousingExceptionFilter]
+[ProducesResponseType(typeof(void), StatusCodes.Status401Unauthorized)]
+[ProducesResponseType(typeof(void), StatusCodes.Status403Forbidden)]
 public class RoomsController(IRoomService rooms) : ControllerBase
 {
+    [EndpointSummary("List rooms")]
+    [EndpointDescription("Roles: DormitoryAdmin, MaintenanceStaff, FinanceOfficer, Manager. Supports search, sort, order, page, pageSize, buildingId, isActive.")]
     [HttpGet]
     [Authorize(Roles = Roles.ReadMasterData)]
     [ProducesResponseType(typeof(PagedResult<RoomDto>), StatusCodes.Status200OK)]
@@ -20,6 +24,8 @@ public class RoomsController(IRoomService rooms) : ControllerBase
     public async Task<ActionResult<PagedResult<RoomDto>>> List([FromQuery] RoomListQuery query, CancellationToken ct) =>
         Ok(await rooms.ListAsync(query, ct));
 
+    [EndpointSummary("Get a room with its beds")]
+    [EndpointDescription("Roles: DormitoryAdmin, MaintenanceStaff, FinanceOfficer, Manager. Each bed has isOccupied computed for today in Asia/Ho_Chi_Minh (BR-06).")]
     [HttpGet("{id:int}")]
     [Authorize(Roles = Roles.ReadMasterData)]
     [ProducesResponseType(typeof(RoomDetailDto), StatusCodes.Status200OK)]
@@ -27,6 +33,8 @@ public class RoomsController(IRoomService rooms) : ControllerBase
     public async Task<ActionResult<RoomDetailDto>> Get(int id, CancellationToken ct) =>
         Ok(await rooms.GetAsync(id, ct));
 
+    [EndpointSummary("Create a room")]
+    [EndpointDescription("Admin only (DormitoryAdmin). Capacity is at least 1 (BR-01); RoomNumber is unique within a building; a deactivated building takes no new rooms (BR-05).")]
     [HttpPost]
     [Authorize(Roles = Roles.DormitoryAdmin)]
     [ProducesResponseType(typeof(RoomDto), StatusCodes.Status201Created)]
@@ -38,6 +46,8 @@ public class RoomsController(IRoomService rooms) : ControllerBase
         return CreatedAtAction(nameof(Get), new { id = dto.Id }, dto);
     }
 
+    [EndpointSummary("Update a room")]
+    [EndpointDescription("Admin only (DormitoryAdmin). Capacity cannot go below the number of beds (BR-02); deactivation is blocked by unfinished contracts (BR-05).")]
     [HttpPut("{id:int}")]
     [Authorize(Roles = Roles.DormitoryAdmin)]
     [ProducesResponseType(typeof(RoomDto), StatusCodes.Status200OK)]
@@ -47,6 +57,8 @@ public class RoomsController(IRoomService rooms) : ControllerBase
     public async Task<ActionResult<RoomDto>> Update(int id, [FromBody] UpdateRoomRequest request, CancellationToken ct) =>
         Ok(await rooms.UpdateAsync(id, request, ct));
 
+    [EndpointSummary("Delete or deactivate a room")]
+    [EndpointDescription("Admin only (DormitoryAdmin). Hard delete without dependent data, otherwise deactivate; 409 while an active contract has not ended (BR-05).")]
     [HttpDelete("{id:int}")]
     [Authorize(Roles = Roles.DormitoryAdmin)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

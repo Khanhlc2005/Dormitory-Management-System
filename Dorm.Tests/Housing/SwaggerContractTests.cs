@@ -10,6 +10,65 @@ namespace Dorm.Tests.Housing;
 /// <summary>Khong can DB: chi doc swagger.json de dam bao du route M1 + M2 + M3.</summary>
 public class SwaggerContractTests
 {
+    /// <summary>25 endpoint M1 va cac status o bang API (401/403 them cho moi endpoint co [Authorize]).</summary>
+    private static readonly (string Operation, int[] Statuses)[] HousingOperations =
+    [
+        ("POST /api/auth/register", [201, 400, 409]),
+        ("POST /api/auth/login", [200, 400, 401]),
+        ("GET /api/buildings", [200]),
+        ("GET /api/buildings/{id}", [200, 404]),
+        ("POST /api/buildings", [201, 400, 409]),
+        ("PUT /api/buildings/{id}", [200, 400, 404, 409]),
+        ("DELETE /api/buildings/{id}", [204, 404, 409]),
+        ("GET /api/rooms", [200]),
+        ("GET /api/rooms/{id}", [200, 404]),
+        ("POST /api/rooms", [201, 400, 409]),
+        ("PUT /api/rooms/{id}", [200, 400, 404, 409]),
+        ("DELETE /api/rooms/{id}", [204, 404, 409]),
+        ("GET /api/rooms/{roomId}/beds", [200, 404]),
+        ("POST /api/rooms/{roomId}/beds", [201, 400, 404, 409]),
+        ("PUT /api/beds/{id}", [200, 400, 404, 409]),
+        ("DELETE /api/beds/{id}", [204, 404, 409]),
+        ("GET /api/residents", [200]),
+        ("GET /api/residents/{id}", [200, 403, 404]),
+        ("PUT /api/residents/{id}", [200, 400, 403, 404, 409]),
+        ("POST /api/residents/{id}/approve", [200, 404, 409]),
+        ("POST /api/residents/{id}/reject", [200, 400, 404, 409]),
+        ("GET /api/contracts", [200]),
+        ("GET /api/contracts/{id}", [200, 403, 404]),
+        ("POST /api/contracts", [201, 400, 404, 409]),
+        ("POST /api/contracts/{id}/terminate", [200, 400, 404, 409]),
+    ];
+
+    [Fact]
+    public async Task Swagger_documents_every_housing_endpoint()
+    {
+        await using var factory = TestHost.Create(new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:Default"] = "Host=localhost;Database=swagger_only",
+            ["Jwt:Key"] = TestHost.RandomJwtKey(),
+        });
+
+        var json = await factory.CreateClient().GetStringAsync("/swagger/v1/swagger.json");
+        using var doc = JsonDocument.Parse(json);
+
+        HousingOperations.Should().HaveCount(25);
+        foreach (var (name, statuses) in HousingOperations)
+        {
+            var (method, path) = (name.Split(' ')[0].ToLowerInvariant(), name.Split(' ')[1]);
+            var operation = doc.RootElement.GetProperty("paths").GetProperty(path).GetProperty(method);
+
+            operation.TryGetProperty("summary", out var summary).Should().BeTrue(name);
+            summary.GetString().Should().NotBeNullOrWhiteSpace(name);
+            operation.TryGetProperty("description", out var description).Should().BeTrue(name);
+            description.GetString().Should().NotBeNullOrWhiteSpace(name);
+
+            var expected = path.StartsWith("/api/auth/") ? statuses : statuses.Union([401, 403]);
+            operation.GetProperty("responses").EnumerateObject().Select(r => int.Parse(r.Name))
+                .Should().Contain(expected, name);
+        }
+    }
+
     [Fact]
     public async Task Swagger_lists_all_registered_routes()
     {
