@@ -22,7 +22,7 @@ public static class SharedKitExtensions
                 Type = SecuritySchemeType.Http,
                 Scheme = "bearer",
                 BearerFormat = "JWT",
-                Description = "Đăng nhập qua /api/auth/login rồi dán JWT token vào đây.",
+                Description = "Log in via /api/auth/login and paste the JWT token here.",
             });
             c.AddSecurityRequirement(doc => new OpenApiSecurityRequirement
             {

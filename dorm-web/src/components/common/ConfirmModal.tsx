@@ -75,6 +75,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             rows={3}
             maxLength={1000}
             showCount
+            style={{ marginBottom: 24 }}
             value={reason}
             placeholder={reasonPlaceholder}
             onChange={(e) => {
