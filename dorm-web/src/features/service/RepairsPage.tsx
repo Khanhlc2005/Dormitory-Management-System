@@ -109,6 +109,7 @@ export const RepairsPage: React.FC = () => {
       title: 'TITLE',
       dataIndex: 'title',
       key: 'title',
+      ellipsis: true,
       render: (val: string) => <span style={{ fontWeight: 500 }}>{val}</span>,
     },
     {
@@ -211,7 +212,15 @@ export const RepairsPage: React.FC = () => {
                     {formatRelativeAge(item.createdAt)}
                   </span>
                 </div>
-                <div style={{ fontWeight: 600, fontSize: 13, color: '#0F172A', marginBottom: 6 }}>
+                <div
+                  style={{
+                    fontWeight: 600,
+                    fontSize: 13,
+                    color: '#0F172A',
+                    marginBottom: 6,
+                    overflowWrap: 'anywhere',
+                  }}
+                >
                   {item.title}
                 </div>
                 <div
@@ -219,14 +228,24 @@ export const RepairsPage: React.FC = () => {
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
+                    gap: 8,
                     fontSize: 12,
                     color: '#64748B',
                   }}
                 >
-                  <span className="tabular-nums">
+                  <span className="tabular-nums" style={{ flexShrink: 0 }}>
                     Room {item.roomNumber} · {item.buildingCode}
                   </span>
-                  <span>{item.assignedStaffName ?? item.residentName ?? '—'}</span>
+                  <span
+                    style={{
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                      minWidth: 0,
+                    }}
+                  >
+                    {item.assignedStaffName ?? item.residentName ?? '—'}
+                  </span>
                 </div>
 
                 {isStaff && item.status === 'Assigned' && (
@@ -337,6 +356,7 @@ export const RepairsPage: React.FC = () => {
               columns={tableColumns}
               dataSource={allItems}
               size="middle"
+              scroll={{ x: 'max-content' }}
               pagination={{ pageSize: 10 }}
               onRow={(record) => ({
                 onClick: () => setSelectedRepairId(record.id),
@@ -407,6 +427,7 @@ export const RepairsPage: React.FC = () => {
                       columns={tableColumns}
                       dataSource={closedItems}
                       size="middle"
+                      scroll={{ x: 'max-content' }}
                       pagination={{ pageSize: 10 }}
                       onRow={(record) => ({
                         onClick: () => setSelectedRepairId(record.id),

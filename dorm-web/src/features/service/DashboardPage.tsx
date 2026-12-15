@@ -5,7 +5,7 @@ import {
   WarningOutlined,
 } from '@ant-design/icons';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Button, Card, Col, Input, Row, Select, Space, Table } from 'antd';
+import { Button, Card, Col, Empty, Input, Row, Select, Space, Table } from 'antd';
 import type { TableProps } from 'antd';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -559,7 +559,29 @@ export const DashboardPage: React.FC = () => {
               >
                 <div style={{ width: '100%', height: 240 }}>
                   {repairPieData.length === 0 ? (
-                    <EmptyState title="No repair requests" description="No requests found in the selected date range." />
+                    <div
+                      style={{
+                        height: '100%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        padding: '0 12px',
+                      }}
+                    >
+                      <Empty
+                        image={Empty.PRESENTED_IMAGE_SIMPLE}
+                        description={
+                          <div>
+                            <div style={{ fontWeight: 600, fontSize: 14, color: '#0F172A', marginBottom: 2 }}>
+                              No repair requests
+                            </div>
+                            <div style={{ fontSize: 12, color: '#64748B' }}>
+                              No requests found in the selected date range.
+                            </div>
+                          </div>
+                        }
+                      />
+                    </div>
                   ) : (
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
