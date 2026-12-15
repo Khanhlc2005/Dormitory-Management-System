@@ -123,3 +123,4 @@ Mỗi lần dùng AI một dòng. ID trùng với `03-prompt-log/<member>.md`.
 | AI-102 | M1 | Claude Code | Code / Tests | Phase 08: ma trận phân quyền M1, hợp đồng ở chi tiết phòng, E2E local, README chạy local | Dùng | `dotnet test` 489/489, chạy thử local, clone sạch | 8a4b7ce, 7e4bc65, e95cbe5 |
 | AI-103 | M2 | Claude | Code | Sửa trắng trang khi import XML lỗi: đọc errors[] từ fieldErrors, errorText luôn trả chuỗi | Sửa | tsc, oxlint; M1 review | a2ea87f (PR #29) |
 | AI-104 | M2 | Claude | Code | Review PR #28 (M1): ma trận phân quyền, E2E local; gỡ conflict tool-register | Dùng (PR #28 merge) | git diff | — (PR #28) |
+| AI-105 | M2 | Claude | Code | Sửa theo review PR #29: gỡ conflict log sau PR #27/#28, điền AI-103/104, bỏ comment thừa | Sửa | tsc, oxlint không lỗi | chưa commit (PR #29) |
