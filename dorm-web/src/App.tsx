@@ -11,13 +11,15 @@ import {
 import { RoleGuard } from './auth/RoleGuard';
 import { MainLayout } from './layouts/MainLayout';
 import { BuildingsPage } from './features/housing/buildings/BuildingsPage';
+import { InvoicesPage } from './features/billing/InvoicesPage';
+import { MyDormPage } from './features/billing/MyDormPage';
+import { ReadingsPage } from './features/billing/ReadingsPage';
 import { ResidentsPage } from './features/housing/residents/ResidentsPage';
 import { AuditLogPage } from './features/service/AuditLogPage';
 import { DashboardPage } from './features/service/DashboardPage';
 import { RepairsPage } from './features/service/RepairsPage';
 import { ForbiddenPage } from './pages/ForbiddenPage';
 import { LoginPage } from './pages/LoginPage';
-import { PlaceholderPage } from './pages/PlaceholderPage';
 
 const HomeRedirect: React.FC = () => {
   const { isAuthenticated, user } = useAuth();
@@ -88,12 +90,7 @@ export const App: React.FC = () => (
         path="/readings"
         element={
           <RoleGuard allowedRoles={[ROLES.DormitoryAdmin, ROLES.Manager, ROLES.FinanceOfficer, ROLES.MaintenanceStaff]}>
-            <PlaceholderPage
-              eyebrow="BILLING"
-              title="Readings & tariffs"
-              subtitle="Record utility readings, manage tariffs and import/export XML."
-              owner="M2 · Billing"
-            />
+            <ReadingsPage />
           </RoleGuard>
         }
       />
@@ -101,12 +98,7 @@ export const App: React.FC = () => (
         path="/invoices"
         element={
           <RoleGuard allowedRoles={[ROLES.DormitoryAdmin, ROLES.Manager, ROLES.FinanceOfficer]}>
-            <PlaceholderPage
-              eyebrow="BILLING"
-              title="Invoices & payments"
-              subtitle="Generate monthly invoices and record payments."
-              owner="M2 · Billing"
-            />
+            <InvoicesPage />
           </RoleGuard>
         }
       />
@@ -114,12 +106,7 @@ export const App: React.FC = () => (
         path="/my-dorm"
         element={
           <RoleGuard allowedRoles={[ROLES.Resident]}>
-            <PlaceholderPage
-              eyebrow="MY ACCOUNT"
-              title="My dorm"
-              subtitle="My bed, contract, invoices and requests."
-              owner="M2 · Billing"
-            />
+            <MyDormPage />
           </RoleGuard>
         }
       />
