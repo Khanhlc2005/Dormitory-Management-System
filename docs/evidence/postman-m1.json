@@ -1,13 +1,13 @@
 {
   "collection": "SSI-05 Dormitory — Auth + Housing (M1)",
   "target": "https://dorm-api-ssi05-cmh9hgc4cagsczb3.japaneast-01.azurewebsites.net",
-  "startedAt": "2026-12-15T02:15:13.778Z",
+  "startedAt": "2026-12-15T02:22:04.641Z",
   "requests": {
     "total": 84,
     "failed": 0
   },
   "assertions": {
-    "total": 116,
+    "total": 119,
     "failed": 0
   },
   "results": [
@@ -244,6 +244,10 @@
         {
           "test": "status 409",
           "passed": true
+        },
+        {
+          "test": "ProblemDetails 409 with detail",
+          "passed": true
         }
       ]
     },
@@ -290,7 +294,7 @@
     {
       "name": "200 | get building",
       "method": "GET",
-      "path": "/api/buildings/6",
+      "path": "/api/buildings/7",
       "status": 200,
       "assertions": [
         {
@@ -314,7 +318,7 @@
     {
       "name": "200 | update building",
       "method": "PUT",
-      "path": "/api/buildings/6",
+      "path": "/api/buildings/7",
       "status": 200,
       "assertions": [
         {
@@ -368,6 +372,10 @@
         {
           "test": "status 409",
           "passed": true
+        },
+        {
+          "test": "ProblemDetails 409 with detail",
+          "passed": true
         }
       ]
     },
@@ -414,7 +422,7 @@
     {
       "name": "200 | update room",
       "method": "PUT",
-      "path": "/api/rooms/20",
+      "path": "/api/rooms/21",
       "status": 200,
       "assertions": [
         {
@@ -426,7 +434,7 @@
     {
       "name": "201 | add bed 1",
       "method": "POST",
-      "path": "/api/rooms/20/beds",
+      "path": "/api/rooms/21/beds",
       "status": 201,
       "assertions": [
         {
@@ -438,7 +446,7 @@
     {
       "name": "201 | add bed 2",
       "method": "POST",
-      "path": "/api/rooms/20/beds",
+      "path": "/api/rooms/21/beds",
       "status": 201,
       "assertions": [
         {
@@ -450,7 +458,7 @@
     {
       "name": "409 BR-01 | add bed over capacity",
       "method": "POST",
-      "path": "/api/rooms/20/beds",
+      "path": "/api/rooms/21/beds",
       "status": 409,
       "assertions": [
         {
@@ -466,7 +474,7 @@
     {
       "name": "409 BR-02 | reduce capacity below bed count",
       "method": "PUT",
-      "path": "/api/rooms/20",
+      "path": "/api/rooms/21",
       "status": 409,
       "assertions": [
         {
@@ -482,7 +490,7 @@
     {
       "name": "200 | get room with beds",
       "method": "GET",
-      "path": "/api/rooms/20",
+      "path": "/api/rooms/21",
       "status": 200,
       "assertions": [
         {
@@ -498,7 +506,7 @@
     {
       "name": "200 | list beds",
       "method": "GET",
-      "path": "/api/rooms/20/beds",
+      "path": "/api/rooms/21/beds",
       "status": 200,
       "assertions": [
         {
@@ -566,7 +574,7 @@
     {
       "name": "200 | resident A reads own profile",
       "method": "GET",
-      "path": "/api/residents/12",
+      "path": "/api/residents/15",
       "status": 200,
       "assertions": [
         {
@@ -578,7 +586,7 @@
     {
       "name": "403 | resident A reads resident B",
       "method": "GET",
-      "path": "/api/residents/13",
+      "path": "/api/residents/16",
       "status": 403,
       "assertions": [
         {
@@ -602,7 +610,7 @@
     {
       "name": "403 | pending resident A updates own profile",
       "method": "PUT",
-      "path": "/api/residents/12",
+      "path": "/api/residents/15",
       "status": 403,
       "assertions": [
         {
@@ -614,7 +622,7 @@
     {
       "name": "400 | update resident bad phone",
       "method": "PUT",
-      "path": "/api/residents/12",
+      "path": "/api/residents/15",
       "status": 400,
       "assertions": [
         {
@@ -626,7 +634,7 @@
     {
       "name": "409 BR-09 | pending resident to Inactive",
       "method": "PUT",
-      "path": "/api/residents/12",
+      "path": "/api/residents/15",
       "status": 409,
       "assertions": [
         {
@@ -642,7 +650,7 @@
     {
       "name": "200 | approve resident A",
       "method": "POST",
-      "path": "/api/residents/12/approve",
+      "path": "/api/residents/15/approve",
       "status": 200,
       "assertions": [
         {
@@ -658,7 +666,7 @@
     {
       "name": "200 | approve resident C",
       "method": "POST",
-      "path": "/api/residents/14/approve",
+      "path": "/api/residents/17/approve",
       "status": 200,
       "assertions": [
         {
@@ -670,7 +678,7 @@
     {
       "name": "200 | resident A updates own profile",
       "method": "PUT",
-      "path": "/api/residents/12",
+      "path": "/api/residents/15",
       "status": 200,
       "assertions": [
         {
@@ -682,7 +690,7 @@
     {
       "name": "409 BR-08 | approve resident A again",
       "method": "POST",
-      "path": "/api/residents/12/approve",
+      "path": "/api/residents/15/approve",
       "status": 409,
       "assertions": [
         {
@@ -710,7 +718,7 @@
     {
       "name": "400 | reject without reason",
       "method": "POST",
-      "path": "/api/residents/13/reject",
+      "path": "/api/residents/16/reject",
       "status": 400,
       "assertions": [
         {
@@ -722,7 +730,7 @@
     {
       "name": "200 | reject resident B",
       "method": "POST",
-      "path": "/api/residents/13/reject",
+      "path": "/api/residents/16/reject",
       "status": 200,
       "assertions": [
         {
@@ -738,7 +746,7 @@
     {
       "name": "409 BR-08 | reject resident B again",
       "method": "POST",
-      "path": "/api/residents/13/reject",
+      "path": "/api/residents/16/reject",
       "status": 409,
       "assertions": [
         {
@@ -882,7 +890,7 @@
     {
       "name": "200 | resident A reads own contract",
       "method": "GET",
-      "path": "/api/contracts/10",
+      "path": "/api/contracts/11",
       "status": 200,
       "assertions": [
         {
@@ -894,7 +902,7 @@
     {
       "name": "403 | resident C reads contract of A",
       "method": "GET",
-      "path": "/api/contracts/10",
+      "path": "/api/contracts/11",
       "status": 403,
       "assertions": [
         {
@@ -918,7 +926,7 @@
     {
       "name": "409 BR-15 | terminate outside the period",
       "method": "POST",
-      "path": "/api/contracts/10/terminate",
+      "path": "/api/contracts/11/terminate",
       "status": 409,
       "assertions": [
         {
@@ -934,7 +942,7 @@
     {
       "name": "400 | terminate without reason",
       "method": "POST",
-      "path": "/api/contracts/10/terminate",
+      "path": "/api/contracts/11/terminate",
       "status": 400,
       "assertions": [
         {
@@ -958,7 +966,7 @@
     {
       "name": "200 | terminate contract",
       "method": "POST",
-      "path": "/api/contracts/10/terminate",
+      "path": "/api/contracts/11/terminate",
       "status": 200,
       "assertions": [
         {
@@ -974,7 +982,7 @@
     {
       "name": "200 | bed 2 to Maintenance",
       "method": "PUT",
-      "path": "/api/beds/76",
+      "path": "/api/beds/78",
       "status": 200,
       "assertions": [
         {
@@ -1002,7 +1010,7 @@
     {
       "name": "400 | update bed bad status",
       "method": "PUT",
-      "path": "/api/beds/76",
+      "path": "/api/beds/78",
       "status": 400,
       "assertions": [
         {
@@ -1026,11 +1034,15 @@
     {
       "name": "409 | delete bed with a contract",
       "method": "DELETE",
-      "path": "/api/beds/75",
+      "path": "/api/beds/77",
       "status": 409,
       "assertions": [
         {
           "test": "status 409",
+          "passed": true
+        },
+        {
+          "test": "ProblemDetails 409 with detail",
           "passed": true
         }
       ]
@@ -1038,7 +1050,7 @@
     {
       "name": "204 | delete bed 2",
       "method": "DELETE",
-      "path": "/api/beds/76",
+      "path": "/api/beds/78",
       "status": 204,
       "assertions": [
         {
@@ -1062,7 +1074,7 @@
     {
       "name": "204 | delete room (deactivates)",
       "method": "DELETE",
-      "path": "/api/rooms/20",
+      "path": "/api/rooms/21",
       "status": 204,
       "assertions": [
         {
@@ -1086,7 +1098,7 @@
     {
       "name": "204 | delete building (deactivates)",
       "method": "DELETE",
-      "path": "/api/buildings/6",
+      "path": "/api/buildings/7",
       "status": 204,
       "assertions": [
         {
@@ -1126,7 +1138,7 @@
     {
       "name": "200 | resident A to Inactive",
       "method": "PUT",
-      "path": "/api/residents/12",
+      "path": "/api/residents/15",
       "status": 200,
       "assertions": [
         {
@@ -1138,7 +1150,7 @@
     {
       "name": "200 | resident C to Inactive",
       "method": "PUT",
-      "path": "/api/residents/14",
+      "path": "/api/residents/17",
       "status": 200,
       "assertions": [
         {

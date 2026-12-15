@@ -786,7 +786,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status 409', () => pm.response.to.have.status(409));"
+                  "pm.test('status 409', () => pm.response.to.have.status(409));",
+                  "pm.test('ProblemDetails 409 with detail', () => { const b = pm.response.json(); pm.expect(b.status).to.eql(409); pm.expect(b.detail).to.be.a('string').and.not.empty; });"
                 ]
               }
             }
@@ -1255,7 +1256,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status 409', () => pm.response.to.have.status(409));"
+                  "pm.test('status 409', () => pm.response.to.have.status(409));",
+                  "pm.test('ProblemDetails 409 with detail', () => { const b = pm.response.json(); pm.expect(b.status).to.eql(409); pm.expect(b.detail).to.be.a('string').and.not.empty; });"
                 ]
               }
             }
@@ -3686,7 +3688,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status 409', () => pm.response.to.have.status(409));"
+                  "pm.test('status 409', () => pm.response.to.have.status(409));",
+                  "pm.test('ProblemDetails 409 with detail', () => { const b = pm.response.json(); pm.expect(b.status).to.eql(409); pm.expect(b.detail).to.be.a('string').and.not.empty; });"
                 ]
               }
             }
