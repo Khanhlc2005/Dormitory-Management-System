@@ -115,5 +115,6 @@ Mỗi lần dùng AI một dòng. ID trùng với `03-prompt-log/<member>.md`.
 | AI-094 | M2 | Claude | Code | Review PR #23 (M1): Contracts API, exclusion constraint, D-90 → D-93 | Chờ quyết định | git diff | — (PR #23) |
 | AI-095 | M2 | Claude | Code | Re-review PR #23 (M1): RepairService theo D-90, chờ xác nhận BTREE_GIST trên Azure | Chờ quyết định | git log, git show | — (PR #23) |
 | AI-096 | M2 | Claude | Code | Sửa theo review PR #24: tải XML trên Firefox/Safari, Cash bỏ mã giao dịch, debounce, phạm vi My dorm | Sửa | tsc, oxlint; chờ thử trình duyệt | chưa commit (PR #24) |
-| AI-097 | M2 | Claude | Docs | Gói AI-Usage phần M2: timeline, output evaluation, human verification (kiểm tay A101), contribution map | Chờ quyết định | Đối chiếu log M2 + PR | chưa commit |
-| AI-098 | M2 | Claude | Code | Re-review PR #23 lần 3: M1 đã gỡ conflict, đề xuất approve kèm xác nhận BTREE_GIST | Chờ quyết định | git log, CI | — (PR #23) |
+| AI-097 | M2 | Claude | Docs | Gói AI-Usage phần M2: timeline, output evaluation, human verification (kiểm tay A101), contribution map | Dùng | Đối chiếu log M2 + PR; M1 review | 6ebabca (PR #25) |
+| AI-098 | M2 | Claude | Code | Re-review PR #23 lần 3: M1 đã gỡ conflict, đề xuất approve kèm xác nhận BTREE_GIST | Dùng (PR #23 merge) | git log, CI | — (PR #23) |
+| AI-099 | M2 | Claude | Docs | Sửa theo review PR #25: giao diện chưa kiểm tay lại, nguồn BTREE_GIST/đóng băng, cột phát hiện bởi | Sửa | Đối chiếu log + GitHub | chưa commit (PR #25) |
