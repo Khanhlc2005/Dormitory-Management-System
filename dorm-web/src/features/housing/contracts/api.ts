@@ -13,7 +13,7 @@ export type Contract = Required<Schemas['ContractDto']> & {
   displayStatus: string;
 };
 
-export type ContractQuery = QueryParams & { status?: string; residentId?: number; bedId?: number };
+export type ContractQuery = QueryParams & { status?: string; residentId?: number; bedId?: number; roomId?: number };
 
 export const contractApi = {
   list: async (params: ContractQuery) =>

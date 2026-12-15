@@ -102,6 +102,7 @@ Mỗi lần dùng AI một dòng. ID trùng với `03-prompt-log/<member>.md`.
 | AI-082 | M2 | Claude | Docs | Sửa theo review PR #15: thêm D-81 vào DECISIONS | Sửa | git diff | a9b6ad7 (PR #15) |
 | AI-083 | M2 | Claude | Code, Test | Re-review PR #15: test xuất → nhập lại, báo rõ phòng thiếu StaffCode, README tariff | Sửa | Chờ build + test | chưa commit (PR #15) |
 | AI-022 | M1 | Claude Code | Code / Tests | Sửa theo review PR #16: đổi mã quyết định, hợp đồng Terminated, 401 khi thiếu `sub` | [CẦN BỔ SUNG] | `dotnet test` 299/299; `npm run build`, `npm run lint` | chưa commit (PR #16) |
+| AI-024 | M1 | Claude Code | Code / Tests | Review PR #23: `RepairService` tính hợp đồng Terminated còn giữ giường (D-90) | [CẦN BỔ SUNG] | `dotnet test` (Docker bật) | chưa commit (PR #23) |
 | AI-084 | M2 | Claude | Code | Review PR #16 (M1): Residents API, đăng ký, tab Residents | Dùng (approve ở re-review) | git diff | — (PR #16) |
 | AI-085 | M2 | Claude | Code | Review PR #19 (M1): giao diện tiếng Anh (issue #18) | Dùng (approve) | git diff | — (PR #19) |
 | AI-086 | M2 | Claude | Code | Issue #18: subtitle Billing + message API Billing sang tiếng Anh | Dùng (D-88) | grep; dotnet test xanh, CI xanh | 76117e8 (PR #20) |
@@ -113,11 +114,12 @@ Mỗi lần dùng AI một dòng. ID trùng với `03-prompt-log/<member>.md`.
 | AI-092 | M2 | Claude | Code | Gỡ conflict PR #20 sau PR #16 (DECISIONS, tool-register) | Sửa | Chờ build + test | chưa commit (PR #20) |
 | AI-093 | M2 | Claude | Code | Re-review PR #21: gỡ conflict sau PR #16, thanh toán seed theo từng hóa đơn, sinh lại sau hủy, không nuốt hủy tác vụ | Sửa | Chờ build + test | chưa commit (PR #21) |
 | AI-094 | M2 | Claude | Code | Review PR #23 (M1): Contracts API, exclusion constraint, D-90 → D-93 | Chờ quyết định | git diff | — (PR #23) |
-| AI-024 | M1 | Claude Code | Code / Tests | Review PR #23: `RepairService` tính hợp đồng Terminated còn giữ giường (D-90) | [CẦN BỔ SUNG] | `dotnet test` (Docker bật) | chưa commit (PR #23) |
 | AI-095 | M2 | Claude | Code | Re-review PR #23 (M1): RepairService theo D-90, chờ xác nhận BTREE_GIST trên Azure | Chờ quyết định | git log, git show | — (PR #23) |
 | AI-096 | M2 | Claude | Code | Sửa theo review PR #24: tải XML trên Firefox/Safari, Cash bỏ mã giao dịch, debounce, phạm vi My dorm | Sửa | tsc, oxlint; chờ thử trình duyệt | chưa commit (PR #24) |
 | AI-097 | M2 | Claude | Docs | Gói AI-Usage phần M2: timeline, output evaluation, human verification (kiểm tay A101), contribution map | Dùng | Đối chiếu log M2 + PR; M1 review | 6ebabca (PR #25) |
 | AI-098 | M2 | Claude | Code | Re-review PR #23 lần 3: M1 đã gỡ conflict, đề xuất approve kèm xác nhận BTREE_GIST | Dùng (PR #23 merge) | git log, CI | — (PR #23) |
 | AI-099 | M2 | Claude | Docs | Sửa theo review PR #25: giao diện chưa kiểm tay lại, nguồn BTREE_GIST/đóng băng, cột phát hiện bởi | Sửa | Đối chiếu log + GitHub | chưa commit (PR #25) |
-| AI-103 | M2 | Claude | Code | Sửa trắng trang khi import XML lỗi: đọc errors[] từ fieldErrors, errorText luôn trả chuỗi | Sửa | tsc, oxlint; chờ thử lại | chưa commit |
-| AI-104 | M2 | Claude | Code | Review PR #28 (M1): ma trận phân quyền, E2E local; gỡ conflict tool-register | Chờ quyết định | git diff | — (PR #28) |
+| AI-101 | M2 | Claude | Code | Review PR #26 (M1): tab Contracts, seed demo Housing dùng chung tài khoản với BillingSeed | Chờ quyết định | git diff, CI | — (PR #26) |
+| AI-102 | M1 | Claude Code | Code / Tests | Phase 08: ma trận phân quyền M1, hợp đồng ở chi tiết phòng, E2E local, README chạy local | Dùng | `dotnet test` 489/489, chạy thử local, clone sạch | 8a4b7ce, 7e4bc65, e95cbe5 |
+| AI-103 | M2 | Claude | Code | Sửa trắng trang khi import XML lỗi: đọc errors[] từ fieldErrors, errorText luôn trả chuỗi | Sửa | tsc, oxlint; M1 review | a2ea87f (PR #29) |
+| AI-104 | M2 | Claude | Code | Review PR #28 (M1): ma trận phân quyền, E2E local; gỡ conflict tool-register | Dùng (PR #28 merge) | git diff | — (PR #28) |
