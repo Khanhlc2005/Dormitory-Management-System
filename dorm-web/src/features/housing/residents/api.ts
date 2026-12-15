@@ -18,6 +18,7 @@ export type ResidentQuery = QueryParams & { status?: string };
 export const residentApi = {
   list: async (params: ResidentQuery) =>
     (await apiClient.get<PagedResult<Resident>>('/api/residents', { params })).data,
+  get: async (id: number) => (await apiClient.get<Resident>(`/api/residents/${id}`)).data,
   update: (id: number, body: Schemas['UpdateResidentRequest']) => apiClient.put(`/api/residents/${id}`, body),
   approve: (id: number) => apiClient.post(`/api/residents/${id}/approve`, {}),
   reject: (id: number, reviewNote: string) => apiClient.post(`/api/residents/${id}/reject`, { reviewNote }),

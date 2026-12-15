@@ -33,6 +33,7 @@ export const housingApi = {
   updateRoom: (id: number, body: Schemas['UpdateRoomRequest']) => apiClient.put(`/api/rooms/${id}`, body),
   deleteRoom: (id: number) => apiClient.delete(`/api/rooms/${id}`),
 
+  beds: (roomId: number, from: string, to: string) => get<Bed[]>(`/api/rooms/${roomId}/beds`, { from, to }),
   createBed: (roomId: number, body: Schemas['CreateBedRequest']) => apiClient.post(`/api/rooms/${roomId}/beds`, body),
   updateBed: (id: number, body: Schemas['UpdateBedRequest']) => apiClient.put(`/api/beds/${id}`, body),
   deleteBed: (id: number) => apiClient.delete(`/api/beds/${id}`),
