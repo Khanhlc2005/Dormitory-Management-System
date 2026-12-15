@@ -70,8 +70,12 @@ const TariffFormModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         <Form.Item name="utilityType" label="Type" rules={[{ required: true }]}>
           <Select options={[{ value: 'Electricity' }, { value: 'Water' }]} />
         </Form.Item>
-        <Form.Item name="unitPrice" label="Unit price (VND)" rules={[{ required: true, message: 'Please enter the unit price.' }]}>
-          <InputNumber min={1} precision={0} style={{ width: '100%' }} />
+        <Form.Item name="unitPrice" label="Unit price (VND)" rules={[
+          { required: true, message: 'Please enter the unit price.' },
+          // Báo lỗi thay vì để InputNumber tự đổi 0 thành 1 (kiểm thử giao diện T3)
+          { type: 'number', min: 1, message: 'Unit price must be greater than 0.' },
+        ]}>
+          <InputNumber precision={0} style={{ width: '100%' }} />
         </Form.Item>
         <Form.Item name="effectiveFrom" label="Effective from" extra="Today or later. The current tariff of the same type ends the day before."
           rules={[{ required: true, message: 'Please select a date.' }]}>
