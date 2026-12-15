@@ -41,6 +41,16 @@ Không có phần lẻ nên BR-28 không phát sinh. Đối chiếu với hệ t
 
 | ID | Cách kiểm chứng | Kết quả | Bằng chứng |
 |---|---|---|---|
+| AI-003 | `git rev-parse --show-object-format`, `git ls-remote`, `dotnet build` | `sha1`, mã 40 ký tự, build xanh | `72f2e52` |
+| AI-004 | `dotnet test` với Testcontainers | 19/19 pass | CI PR #1 |
+| AI-008 | `git merge-base --is-ancestor`, `git log --graph` | Một đường thẳng, không có merge commit | PR #5 |
+| AI-011, AI-014 | `dotnet test` | 102/102, sau sửa review 107/107 | PR #7 |
+| AI-015, AI-017 | Chạy bản build trong Edge headless | Màn đăng ký và Buildings–Rooms–Beds chạy được | PR #9, #12 |
+| AI-019, AI-022 | `dotnet test`, `npm run build`, `npm run lint` | 279/279, sau sửa review 299/299 | PR #16 |
+| AI-023 | `dotnet test` ba lượt; tạm gỡ khóa và constraint | 329/329; test đồng thời đỏ khi gỡ cả hai | PR #23 |
+| AI-100 | `dotnet test`, `npm test`, Edge headless với Postgres tạm | 335/335; wizard, lỗi 409 BR-11, terminate chạy đúng | PR #26 |
+| AI-102 | E2E 8 bước qua API, ma trận phân quyền, clone sạch theo README | 489/489; 8 bước chạy được ở local | `docs/evidence/e2e-m1/`, PR #28 |
+| AI-106 | `dotnet test` ba lượt; Newman trên bản deploy | 492/492; 84 request, 119/119 assertion | `docs/evidence/br-test-matrix-m1.md`, `postman-m1.json`, PR #31 |
 
 ## M3 – Khánh Vũ
 
