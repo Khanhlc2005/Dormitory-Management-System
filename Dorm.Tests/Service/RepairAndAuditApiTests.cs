@@ -11,6 +11,7 @@ using Dorm.Infrastructure.Modules.Service;
 using Dorm.Infrastructure.Persistence;
 using Dorm.Tests.Support;
 using FluentAssertions;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -215,6 +216,74 @@ public class RepairAndAuditApiTests(PostgresFixture pg) : IClassFixture<Postgres
         // Admin tao don cho phong Active bat ky -> 201 Created
         var adminOk = await adminClient.PostAsJsonAsync("/api/repairs", new CreateRepairRequest(otherRoomId, "Kiểm tra điều hòa", "Bảo trì định kỳ"));
         adminOk.StatusCode.Should().Be(HttpStatusCode.Created);
+    }
+
+    // D-90: hop dong Terminated van giu giuong den het EndDate (= TerminatedAt, BR-15).
+    [DockerTheory]
+    [InlineData(0, true)]
+    [InlineData(10, true)]
+    [InlineData(-1, false)]
+    public async Task Repair_BR36_terminated_contract_counts_until_EndDate(int endOffsetDays, bool stillHoldsBed)
+    {
+        await using var factory = CreateFactory();
+        await EnsureTestHousingAndServiceSeedAsync(factory);
+
+        var tag = Guid.NewGuid().ToString("N")[..8];
+        var email = $"term-{tag}@dorm.test";
+        int roomId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+            var today = VietnamTime.Today(scope.ServiceProvider.GetRequiredService<TimeProvider>());
+
+            var user = new AppUser { UserName = email, Email = email, FullName = "Terminated Resident", IsActive = true };
+            (await users.CreateAsync(user, DemoPassword)).Succeeded.Should().BeTrue();
+            (await users.AddToRoleAsync(user, Roles.Resident)).Succeeded.Should().BeTrue();
+
+            var building = new Building { Code = "D" + tag, Name = "D-90 Hall", Address = "Test St", IsActive = true };
+            var room = new Room { Building = building, RoomNumber = "D101", Floor = 1, Capacity = 4, MonthlyRentPerBed = 1_200_000m, IsActive = true };
+            var bed = new Bed { Room = room, BedCode = "D101-1", Status = BedStatus.Available };
+            var resident = new Resident
+            {
+                UserId = user.Id,
+                StudentCode = "SV" + tag,
+                FullName = user.FullName,
+                DateOfBirth = new DateOnly(2005, 1, 1),
+                Phone = "0901234567",
+                Email = email,
+                Status = ResidentStatus.Approved,
+            };
+            db.Contracts.Add(new Contract
+            {
+                Resident = resident,
+                Bed = bed,
+                StartDate = today.AddMonths(-1),
+                EndDate = today.AddDays(endOffsetDays),
+                MonthlyRent = 1_200_000m,
+                Status = ContractStatus.Terminated,
+                TerminatedAt = today.AddDays(endOffsetDays),
+                TerminationReason = "Test",
+            });
+            await db.SaveChangesAsync();
+            roomId = room.Id;
+        }
+
+        var (client, _) = await LoginAsAsync(factory, email);
+
+        var rooms = await client.GetFromJsonAsync<List<RepairRoomOptionDto>>("/api/repairs/available-rooms");
+        var create = await client.PostAsJsonAsync("/api/repairs", new CreateRepairRequest(roomId, "Broken light", "Details"));
+
+        if (stillHoldsBed)
+        {
+            rooms!.Select(r => r.Id).Should().Equal(roomId);
+            create.StatusCode.Should().Be(HttpStatusCode.Created);
+        }
+        else
+        {
+            rooms.Should().BeEmpty();
+            create.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        }
     }
 
     [DockerFact]

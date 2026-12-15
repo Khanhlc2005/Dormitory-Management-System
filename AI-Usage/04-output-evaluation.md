@@ -4,13 +4,24 @@
 
 ## M2 – Tiến
 
-| ID | Đầu ra AI | Đánh giá | Xử lý |
-|---|---|---|---|
-| AI-007 | SRS UC09–UC14 | Phần BR-26..28, 32..34 là AI đoán | Đối chiếu file kế hoạch (AI-040), cập nhật theo kế hoạch |
-| AI-014 | Code Tariff theo mẫu giảng viên (SQL Server, DataAnnotations, logic trong controller) | Không khớp quy ước nhóm (PostgreSQL, FluentValidation, Service, Roles.cs) | Bỏ, viết lại ở AI-022 |
-| AI-018 | Đặt entity trong project Domain | Sai: repo không có project Domain | Sửa sau khi đọc repo (AI-021) |
-| AI-022 | Code UC08 Tariff | Build và test đạt; review (AI-038) chỉ ra: validator UtilityType dùng Enum.TryParse nhận "5"; EffectiveFrom quá khứ không bị chặn; thiếu trường Unit; có AuditLog của M3 | Đang sửa ở PR sau |
-| AI-026 | Đề nghị viết lại câu chữ prompt gốc | AI từ chối vì log phải nguyên văn | Giữ nguyên văn, thêm cột diễn giải |
+| ID | Đầu ra AI | Đánh giá | Xử lý | Phát hiện bởi |
+|---|---|---|---|---|
+| AI-007 | SRS UC09–UC14 | Phần BR-26..28, 32..34 là AI đoán | Đối chiếu file kế hoạch (AI-040), cập nhật theo kế hoạch | Tiến (đối chiếu kế hoạch) |
+| AI-014 | Code Tariff theo mẫu giảng viên (SQL Server, DataAnnotations, logic trong controller) | Không khớp quy ước nhóm (PostgreSQL, FluentValidation, Service, Roles.cs) | Bỏ, viết lại ở AI-022 | Tiến (đối chiếu repo) |
+| AI-018 | Đặt entity trong project Domain | Sai: repo không có project Domain | Sửa sau khi đọc repo (AI-021) | Tiến (đọc repo) |
+| AI-022 | Code UC08 Tariff | Build và test đạt; review (AI-038) chỉ ra: validator UtilityType dùng Enum.TryParse nhận "5"; EffectiveFrom quá khứ không bị chặn; thiếu trường Unit; có AuditLog của M3 | Đang sửa ở PR sau | Agent review AI (AI-038) |
+| AI-026 | Đề nghị viết lại câu chữ prompt gốc | AI từ chối vì log phải nguyên văn | Giữ nguyên văn, thêm cột diễn giải | AI tự từ chối |
+| AI-055 | Test và service UC08 sau review | Tiến tự review: đồng hồ test lệch ngày, sort thiếu `ThenBy(Id)`, thiếu test 409 | Sửa rồi dùng (AI-056) | Tiến tự review |
+| AI-057 | XSD nháp, `staffCode` theo kế hoạch `MS[0-9]{3}` | Không khớp seed `ST001` | Đổi sang `(ST\|AD)[0-9]{3}` (D-37) | Tiến (đối chiếu AccessSeed) |
+| AI-063 | UC09 Readings API | Đúng BR-19 → BR-21; sót ReadingDate tương lai và ILIKE chưa escape (M1 phát hiện) | Sửa ở AI-067 (D-60) | M1 review PR #6 |
+| AI-070 | UC10 Import XML | Gán đè `ValidationFlags` làm mất kiểm `xs:unique`; test bắt được | Giữ cờ mặc định (AI-070) | Test (Tiến chạy) |
+| AI-071 | Sửa review PR #8 | Test "thiếu file" gửi multipart rỗng, framework trả lỗi trước khi vào action | Sửa test (AI-071) | Test (Tiến chạy) |
+| AI-073 | UC12 sinh hóa đơn | Đúng kiểm tay A101; khi chuyển nhánh AI chép trùng mục log AI-072 | Gỡ bản trùng (AI-075) | M1 review PR #11 |
+| AI-074 | UC13, UC14 | `CancelAsync` không khóa dòng, có thể hủy hóa đơn vừa thanh toán | Thêm transaction + `FOR UPDATE` (AI-077) | M1 review PR #13 |
+| AI-077 | `IsOverdue` dùng `Compile()` mỗi dòng | Chạy đúng nhưng tốn | Viết lại biểu thức thường (AI-079) | M1 re-review PR #13 |
+| AI-081 | UC11 Export XML | Overload `ProducesResponseType(int, string)` không tồn tại (CS1503); dẫn D-81 nhưng chưa ghi DECISIONS | Sửa build (AI-081), thêm D-81 (AI-082) | Tiến (build) và M1 review PR #15 |
+| AI-087 | BillingSeed | Bỏ qua kết quả service, seed lỗi có thể làm sập app, quên ghi D-89 | Kiểm `IsSuccess`, try/catch, idempotent theo bước (AI-089, AI-093) | M1 review PR #21 |
+| AI-088 | Giao diện Billing | Tải XML hỏng trên Firefox/Safari; thanh toán Cash mang mã giao dịch cũ | Sửa (AI-096) | M1 review PR #24 |
 
 ## M1 – Khánh Bùi
 
