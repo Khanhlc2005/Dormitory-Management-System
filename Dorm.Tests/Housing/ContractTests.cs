@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Dorm.Application.Common;
+using Dorm.Application.Modules.Housing._Temp;
 using Dorm.Application.Modules.Access.Dtos;
 using Dorm.Application.Modules.Housing.Dtos;
 using Dorm.Application.Modules.Housing.Services;
@@ -137,6 +138,33 @@ public class ContractServiceTests(PostgresFixture pg) : IClassFixture<PostgresFi
         room.MonthlyRentPerBed = 2_000_000;
         await db.SaveChangesAsync();
         (await Contracts(db).GetAsync(created.Id, Admin)).MonthlyRent.Should().Be(1_000_000);
+    }
+
+    [DockerFact]
+    public async Task BR03_residents_of_a_room_never_exceed_its_capacity()
+    {
+        await using var db = await DbAsync();
+        var (room, beds) = await ContractData.RoomAsync(db, beds: 2);
+        room.Capacity = 2;
+        await db.SaveChangesAsync();
+        var service = Contracts(db);
+        foreach (var bed in beds)
+        {
+            var resident = await ContractData.ResidentAsync(db);
+            await service.CreateAsync(new(resident.Id, bed.Id, Today, Today.AddMonths(3)));
+        }
+        var extra = await ContractData.ResidentAsync(db);
+        var bedService = new BedService(db, new HousingTestClock(), new BedListQueryValidator(),
+            new CreateBedRequestValidator(), new UpdateBedRequestValidator());
+
+        // Moi duong gan them nguoi deu bi chan: them giuong (BR-01) hoac xep chung giuong (BR-11).
+        (await ((Func<Task>)(() => bedService.CreateAsync(room.Id, new CreateBedRequest("R101-3"))))
+            .Should().ThrowAsync<HousingException>()).Which.RuleCode.Should().Be("BR-01");
+        foreach (var bed in beds)
+            await ShouldViolate(() => service.CreateAsync(new(extra.Id, bed.Id, Today, Today.AddMonths(1))), "BR-11");
+
+        var list = await bedService.ListAsync(room.Id, new BedListQuery());
+        list.Count(b => b.IsOccupied).Should().Be(room.Capacity);
     }
 
     [DockerTheory]
@@ -285,7 +313,8 @@ public class ContractApiTests(PostgresFixture pg) : IClassFixture<PostgresFixtur
     private const int Rounds = 20;
     private static readonly string DemoPassword = "Aa1!" + Guid.NewGuid().ToString("N");
     private static readonly string JwtKey = TestHost.RandomJwtKey();
-    private static readonly DateOnly Start = new(2027, 3, 1), End = new(2027, 8, 31);
+    // Tuong doi theo hom nay: API chay dong ho that, ngay co dinh se het han va lam BR-05 sai.
+    private static readonly DateOnly Start = HousingTime.Today(TimeProvider.System).AddMonths(2), End = Start.AddMonths(6);
 
     private WebApplicationFactory<Program> CreateFactory() =>
         TestHost.Create(new Dictionary<string, string?>
@@ -384,6 +413,23 @@ public class ContractApiTests(PostgresFixture pg) : IClassFixture<PostgresFixtur
         (await staff.GetAsync("/api/contracts")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await PostContract(staff, mineId, beds[0].Id)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await factory.CreateClient().GetAsync("/api/contracts")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [DockerFact]
+    public async Task BR16_contract_dates_cannot_be_edited_only_terminated()
+    {
+        await using var factory = CreateFactory();
+        var admin = await AdminAsync(factory);
+        await using var db = pg.NewContext();
+        var (_, beds) = await ContractData.RoomAsync(db);
+        var resident = await ContractData.ResidentAsync(db);
+        var dto = (await (await PostContract(admin, resident.Id, beds[0].Id)).Content.ReadFromJsonAsync<ContractDto>())!;
+
+        // Khong co endpoint sua hop dong (D-06), nen khong doi duoc ngay cua hop dong da lap hoa don.
+        var body = new CreateContractRequest(resident.Id, beds[0].Id, Start, End.AddDays(1));
+        (await admin.PutAsJsonAsync($"/api/contracts/{dto.Id}", body)).StatusCode.Should().Be(HttpStatusCode.MethodNotAllowed);
+        (await admin.PatchAsJsonAsync($"/api/contracts/{dto.Id}", body)).StatusCode.Should().Be(HttpStatusCode.MethodNotAllowed);
+        (await admin.GetFromJsonAsync<ContractDto>($"/api/contracts/{dto.Id}"))!.EndDate.Should().Be(End);
     }
 
     [DockerTheory]
