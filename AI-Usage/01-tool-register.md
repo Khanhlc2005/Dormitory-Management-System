@@ -143,3 +143,4 @@ Mỗi lần dùng AI một dòng. ID trùng với `03-prompt-log/<member>.md`.
 | AI-106 | M1 | Claude Code | Tests / Docs | Phase 09: test theo BR, Postman, Swagger | Dùng | `dotnet test` 492/492, Newman 119/119 trên Azure | `4355d2b`, `4121a1c`, `203e297`, `f1bf498`, `decf98a`, `51c66db`, `99852bc` (PR #31) |
 | AI-107 | M1 | Claude Code | Docs | Phase 10: sơ đồ kiến trúc ASCII, gói AI-Usage M1 | Sửa: bỏ chương báo cáo, `DEFENSE-NOTES.md` và Mermaid | Đối chiếu code, log và git | `25d729b` |
 | AI-108 | M1 | Claude Code | Docs | Phase 10: README thành trang giới thiệu sản phẩm | Dùng | Script kiểm link, D-xx, lệnh cũ; dựng Mermaid | `18f9522` |
+| AI-109 | M1 | Claude Code | Docs | Phase 10: chuyển ARCHITECTURE.md sang tiếng Anh | Dùng | `git diff`, kiểm link | `da40f4b` |

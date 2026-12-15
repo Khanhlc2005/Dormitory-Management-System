@@ -28,7 +28,7 @@ Mỗi ngày một mục cho từng thành viên: đã làm gì, AI hỗ trợ �
 | 12/12 | Sửa theo review PR #7; Phase 04A: đăng ký, deploy GitHub Pages; review PR #9 | AI-013 → AI-016 | PR #7, #9 |
 | 13/12 | Phase 04B: màn Buildings–Rooms–Beds; Phase 05: Residents; giao diện tiếng Anh (issue #18) | AI-017 → AI-022 | PR #12, #16, #19; 299/299 test |
 | 14/12 | Phase 06: Contracts API chống trùng; sửa `RepairService` theo D-90 | AI-023, AI-024 | PR #23; 329/329 test |
-| 15/12 | Phase 07 → 10: tab Contracts và seed demo; rà phân quyền, E2E local; test theo BR, Postman; tài liệu | AI-100, AI-102, AI-106 → AI-108 | PR #26, #28, #31; 492/492 test; Newman 119/119 trên Azure. Chưa chạy E2E đầy đủ trên bản deploy |
+| 15/12 | Phase 07 → 10: tab Contracts và seed demo; rà phân quyền, E2E local; test theo BR, Postman; tài liệu | AI-100, AI-102, AI-106 → AI-109 | PR #26, #28, #31; 492/492 test; Newman 119/119 trên Azure. Chưa chạy E2E đầy đủ trên bản deploy |
 
 ## M3 – Khánh Vũ
 
