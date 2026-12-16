@@ -56,52 +56,107 @@ export const LoginPage: React.FC = () => {
     <div
       style={{
         minHeight: '100vh',
-        background: '#F8FAFC',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '32px 16px',
+        display: 'grid',
+        gridTemplateColumns: 'minmax(360px, 1.05fr) minmax(400px, 1fr)',
+        background: '#FFFFFF',
       }}
     >
+      {/* Left Hero Panel (SSI Dormitory · Operations) */}
       <div
         style={{
-          width: '100%',
-          maxWidth: 440,
-          background: '#FFFFFF',
-          border: '1px solid #E2E8F0',
-          borderRadius: 12,
-          padding: '32px 28px',
-          boxShadow: '0 4px 16px rgba(15, 23, 42, 0.04)',
+          background: 'linear-gradient(160deg, #0F172A 0%, #1E293B 55%, #1E3A8A 100%)',
+          color: '#F8FAFC',
+          padding: '44px 52px',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+          borderRight: '1px solid #1E293B',
         }}
       >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 10,
-            marginBottom: 24,
-          }}
-        >
+        {/* Brand */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <div
             style={{
-              width: 34,
-              height: 34,
+              width: 46,
+              height: 46,
               borderRadius: 8,
               background: '#2563EB',
               color: '#FFFFFF',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              fontSize: 16,
+              fontSize: 22,
             }}
           >
             <AuditOutlined />
           </div>
-          <div style={{ fontWeight: 700, fontSize: 16, color: '#0F172A' }}>
-            SSI Dormitory
+          <div>
+            <div style={{ fontWeight: 700, fontSize: 19, color: '#FFFFFF', lineHeight: 1.2 }}>
+              SSI Dormitory
+            </div>
+            <div style={{ fontSize: 14, color: '#94A3B8' }}>Operations</div>
           </div>
         </div>
 
+        {/* Center Headline */}
+        <div style={{ maxWidth: 580, margin: '48px 0' }}>
+          <h1
+            style={{
+              margin: 0,
+              fontSize: 44,
+              fontWeight: 600,
+              lineHeight: 1.18,
+              letterSpacing: '-0.02em',
+              color: '#FFFFFF',
+            }}
+          >
+            Rooms, residents, readings and bills in one place.
+          </h1>
+          <p style={{ marginTop: 18, fontSize: 18, lineHeight: 1.6, color: '#CBD5E1' }}>
+            Unified dormitory capacity, monthly utility billing, maintenance workflow, and audit
+            history for every role.
+          </p>
+        </div>
+
+        {/* Bottom 3-step strip */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(3, 1fr)',
+            gap: 16,
+            paddingTop: 24,
+            borderTop: '1px solid rgba(148, 163, 184, 0.2)',
+          }}
+        >
+          {[
+            { num: '01', label: 'Assign beds' },
+            { num: '02', label: 'Bill monthly' },
+            { num: '03', label: 'Fix what breaks' },
+          ].map((step) => (
+            <div key={step.num}>
+              <div
+                className="tabular-nums"
+                style={{ fontSize: 15, fontWeight: 600, color: '#60A5FA', marginBottom: 4 }}
+              >
+                {step.num}
+              </div>
+              <div style={{ fontSize: 17, fontWeight: 500, color: '#E2E8F0' }}>{step.label}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Right Auth Panel */}
+      <div
+        style={{
+          background: '#F8FAFC',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '40px 32px',
+        }}
+      >
+        <div style={{ width: '100%', maxWidth: 420 }}>
         <Segmented
           block
           value={activeTab}
@@ -195,6 +250,7 @@ export const LoginPage: React.FC = () => {
               <RegisterForm />
             </div>
           )}
+        </div>
       </div>
     </div>
   );
