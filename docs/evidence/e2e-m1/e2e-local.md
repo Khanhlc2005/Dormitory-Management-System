@@ -1,5 +1,7 @@
 # E2E local — 8 bước (DB tạm, seed demo, dữ liệu giả)
 
+> Bản ghi lịch sử, chụp trước D-98 (khi hợp đồng còn gắn với giường). Giữ nguyên làm bằng chứng; luồng hiện tại xem Postman collection và `docs/evidence/br-test-matrix-m1.md`.
+
 ## 1. Admin tạo Building / Room / Bed
 - KPI trước: `{"occupancyRate":52.3,"revenue":38668666,"outstanding":28472334,"billed":54870000,"openRepairs":3}`
 - `POST /api/buildings` (admin) → **201**

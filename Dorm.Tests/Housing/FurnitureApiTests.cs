@@ -59,7 +59,7 @@ public class FurnitureApiTests(PostgresFixture pg) : IClassFixture<PostgresFixtu
         await using var factory = CreateFactory();
         var admin = await ClientAsAsync(factory, "admin@dorm.test");
         var roomId = await NewRoomAsync(admin);
-        var item = await AddAsync(admin, roomId, "Bed", 2);
+        var item = await AddAsync(admin, roomId, "Mattress", 2);
 
         (await (await ClientAsAsync(factory, null)).GetAsync($"/api/rooms/{roomId}/furniture")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 

@@ -436,41 +436,6 @@ namespace Dorm.Infrastructure.Persistence.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Dorm.Infrastructure.Modules.Housing.Entities.Bed", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("BedCode")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<int>("RoomId")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
-
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("RoomId", "BedCode")
-                        .IsUnique();
-
-                    b.ToTable("Beds", (string)null);
-                });
-
             modelBuilder.Entity("Dorm.Infrastructure.Modules.Housing.Entities.Building", b =>
                 {
                     b.Property<int>("Id")
@@ -518,9 +483,6 @@ namespace Dorm.Infrastructure.Persistence.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<int?>("BedId")
-                        .HasColumnType("integer");
-
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -555,8 +517,6 @@ namespace Dorm.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("BedId");
 
                     b.HasIndex("ResidentId", "StartDate", "EndDate");
 
@@ -1136,24 +1096,8 @@ namespace Dorm.Infrastructure.Persistence.Migrations
                     b.Navigation("Tariff");
                 });
 
-            modelBuilder.Entity("Dorm.Infrastructure.Modules.Housing.Entities.Bed", b =>
-                {
-                    b.HasOne("Dorm.Infrastructure.Modules.Housing.Entities.Room", "Room")
-                        .WithMany("Beds")
-                        .HasForeignKey("RoomId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Room");
-                });
-
             modelBuilder.Entity("Dorm.Infrastructure.Modules.Housing.Entities.Contract", b =>
                 {
-                    b.HasOne("Dorm.Infrastructure.Modules.Housing.Entities.Bed", "Bed")
-                        .WithMany("Contracts")
-                        .HasForeignKey("BedId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("Dorm.Infrastructure.Modules.Housing.Entities.Resident", "Resident")
                         .WithMany("Contracts")
                         .HasForeignKey("ResidentId")
@@ -1165,8 +1109,6 @@ namespace Dorm.Infrastructure.Persistence.Migrations
                         .HasForeignKey("RoomId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.Navigation("Bed");
 
                     b.Navigation("Resident");
 
@@ -1353,11 +1295,6 @@ namespace Dorm.Infrastructure.Persistence.Migrations
                     b.Navigation("Payments");
                 });
 
-            modelBuilder.Entity("Dorm.Infrastructure.Modules.Housing.Entities.Bed", b =>
-                {
-                    b.Navigation("Contracts");
-                });
-
             modelBuilder.Entity("Dorm.Infrastructure.Modules.Housing.Entities.Building", b =>
                 {
                     b.Navigation("Rooms");
@@ -1370,8 +1307,6 @@ namespace Dorm.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Dorm.Infrastructure.Modules.Housing.Entities.Room", b =>
                 {
-                    b.Navigation("Beds");
-
                     b.Navigation("Contracts");
 
                     b.Navigation("Furniture");

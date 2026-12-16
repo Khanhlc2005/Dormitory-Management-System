@@ -71,7 +71,7 @@ Khai báo `[ProducesResponseType]` cho mọi status ở trên để Swagger hi�
 
 ## Test
 
-- Tên test chứa mã rule: `BR01_AddBed_WhenAtCapacity_Returns409`, `BR05_DeactivateRoom_ViaPut_WithActiveContract_Returns409`.
+- Tên test chứa mã rule: `BR02_ReduceCapacity_BelowPeakOfOverlappingContracts_Returns409`, `BR05_DeactivateRoom_ViaPut_WithActiveContract_Returns409`.
 - Test cần DB dùng `[DockerFact]` + `IClassFixture<PostgresFixture>`; mỗi test tự tạo dữ liệu (mã ngẫu nhiên), không phụ thuộc thứ tự chạy hay seed của module khác.
 - Mỗi rule có ít nhất: một ca vi phạm (409 + đúng `ruleCode`) và một ca biên được phép.
 - Có ít nhất một test HTTP kiểm 401 (không token), 403 (sai role), 201 + `Location`, và body ProblemDetails có `ruleCode`.

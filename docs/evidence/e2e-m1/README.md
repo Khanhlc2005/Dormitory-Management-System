@@ -4,7 +4,7 @@ Chạy ngày 2026-12-15 trên nhánh `fix/housing-hardening`, máy local, Postgr
 
 - [e2e-local.md](e2e-local.md): 8 bước qua API, kèm truy vấn SQL và KPI trước/sau.
 - [permission-matrix-m2-m3.md](permission-matrix-m2-m3.md): phân quyền thực tế của endpoint M2, M3.
-- Ảnh: [chi tiết phòng](02-drilldown-room.png), [hợp đồng theo giường](05-contracts-bed.png), [Dashboard sau thanh toán](07-dashboard-after-payment.png), [Staff xem phòng](08-room-as-staff.png).
+- Ảnh: [chi tiết phòng](02-drilldown-room.png), [hợp đồng theo giường, chụp trước D-98](05-contracts-bed.png), [Dashboard sau thanh toán](07-dashboard-after-payment.png), [Staff xem phòng](08-room-as-staff.png).
 - XML export tháng 11/2026 đạt `UtilityReadings.xsd` (14 bản ghi). Ba file sai trong `docs/xml-samples/` bị chặn, không lưu dòng nào.
 - Bản deploy (chỉ đọc): `/health` 200; CORS cho `https://khanhlc2005.github.io` đúng; 26 endpoint GET không token đều 401.
 

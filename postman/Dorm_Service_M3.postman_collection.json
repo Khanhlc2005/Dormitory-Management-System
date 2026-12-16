@@ -594,7 +594,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"roomId\": {{residentRoomId}},\n  \"title\": \"Postman Test — Flickering desk lamp\",\n  \"description\": \"Study desk lamp near bed 1 flickers when switched on.\"\n}",
+              "raw": "{\n  \"roomId\": {{residentRoomId}},\n  \"title\": \"Postman Test — Flickering desk lamp\",\n  \"description\": \"Study desk lamp near desk 1 flickers when switched on.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1413,7 +1413,7 @@
                 "exec": [
                   "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
                   "const d = pm.response.json();",
-                  "pm.test('Has beds, repairs & financial fields', () => { pm.expect(d).to.have.property('beds'); pm.expect(d).to.have.property('repairs'); pm.expect(d).to.have.property('revenue'); });"
+                  "pm.test('Has capacity, repairs & financial fields', () => { pm.expect(d).to.have.property('capacity'); pm.expect(d).to.have.property('repairs'); pm.expect(d).to.have.property('revenue'); });"
                 ]
               }
             }

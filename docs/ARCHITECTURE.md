@@ -53,7 +53,7 @@ Local development: the API runs on port 5074, Vite on port 5173 (proxying `/api`
                  Access + Housing (M1)   Billing (M2)          Service (M3)
                  ---------------------   -------------------   --------------------
 Controllers      Auth, Buildings,        Tariffs, Readings,    Repairs, Dashboard,
-                 Rooms, Beds,            Invoices, Payments    AuditLogs
+                 Rooms, Furniture,        Invoices, Payments    AuditLogs
                  Residents, Contracts
 Web screens      features/housing        features/billing      features/service
                           |                       |                      |
@@ -101,9 +101,10 @@ At startup the app loads the XSD (and stops if that fails), applies migrations i
 `1 ---< N` means one-to-many. Foreign keys between business tables use `Restrict`.
 
 ```text
-Building 1---< Room 1---< Bed 1---< Contract >---1 Resident 1---1 AspNetUsers
-                |                      |             |
-                |                      |             +---< MaintenanceRequest >---1 Room
+Building 1---< Room 1---< Contract >---1 Resident 1---1 AspNetUsers
+                |      |               |             |
+                |      |               |             +---< MaintenanceRequest >---1 Room
+                |      +---< RoomFurniture
                 |                      |
                 |                      +---< Invoice 1---< InvoiceLine >---1 UtilityReading
                 |                                 |
@@ -117,7 +118,7 @@ AspNetUsers        1---< AuditLog
 ```
 
 - Each resident has exactly one account (`Resident.UserId` is unique).
-- "Bed occupied" and "contract expired" are not stored. They are computed from contract dates in the `Asia/Ho_Chi_Minh` time zone.
+- "Room full" (places taken against `Capacity`, D-98/D-99) and "contract expired" are not stored. They are computed from contract dates in the `Asia/Ho_Chi_Minh` time zone.
 
 ## 6. Creating a contract (`POST /api/contracts`)
 
@@ -127,14 +128,13 @@ Admin (web)                 API (ContractService)                     PostgreSQL
     |--- POST /api/contracts ----->|                                       |
     |                              |-- validate request (invalid -> 400)   |
     |                              |-- BEGIN ----------------------------->|
-    |                              |-- 1. Bed      FOR UPDATE ------------>|
+    |                              |-- 1. Room     FOR UPDATE ------------>|
     |                              |-- 2. Resident FOR UPDATE ------------>|
-    |                              |-- 3. Room + Building FOR SHARE ------>|
-    |                              |      Bed/Resident not found -> 404    |
+    |                              |-- 3. Building FOR SHARE ------------->|
+    |                              |      Room/Resident not found -> 404   |
     |                              |-- check the resident may sign         |
-    |                              |-- BR-04 bed under maintenance         |
     |                              |-- BR-05 room/building deactivated     |
-    |                              |-- BR-11 bed period overlaps --------->|
+    |                              |-- BR-11 room full on some day ------->|
     |                              |-- BR-12 resident period overlaps ---->|
     |                              |-- INSERT (copy the rent, BR-13) ----->|
     |                              |-- COMMIT ---------------------------->|
@@ -142,15 +142,15 @@ Admin (web)                 API (ContractService)                     PostgreSQL
     |<-- 409 + ruleCode -----------|  (when a rule is broken)              |
 ```
 
-Two date ranges overlap when `S1 <= E2` and `S2 <= E1` (both the first and last day count). A terminated contract still holds the bed until its new `EndDate` (D-90).
+Two date ranges overlap when `S1 <= E2` and `S2 <= E1` (both the first and last day count). A contract holds one place of the room on every day of its period; the room is full on a day when the places taken reach `Capacity` (BR-11, D-99). A terminated contract still holds its place until its new `EndDate`.
 
 Concurrent requests are stopped from creating overlaps (BR-14) by two layers:
 
 ```text
-Layer 1: row locks in a fixed order, Bed -> Resident (avoids deadlocks)
-Layer 2: exclusion constraints in the database
-           ex_contracts_bed_period       -> 409 BR-11
+Layer 1: row locks in a fixed order, Room -> Resident -> Building (avoids deadlocks)
+Layer 2: exclusion constraint in the database
            ex_contracts_resident_period  -> 409 BR-12
+         (the room capacity is checked under the Room lock, there is no database constraint for it)
          deadlock / serialization failure -> 409 BR-14
 ```
 

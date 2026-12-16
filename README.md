@@ -18,9 +18,9 @@ Built with ASP.NET Core Web API (.NET 10), EF Core, PostgreSQL, and React with T
 
 | Area | What you get |
 |---|---|
-| Housing | Buildings, rooms and beds, with occupancy calculated from contracts |
+| Housing | Buildings, rooms and room furniture, with occupancy calculated from contracts against the room capacity |
 | Residents | Self-registration, then approval or rejection by an administrator |
-| Contracts | No overlapping contracts for the same bed or resident, enforced in the service and by database constraints |
+| Contracts | A room never holds more people than its capacity on any day, and a resident has no overlapping contracts; enforced in the service under row locks and by a database constraint |
 | Utility readings | Manual entry, plus XML import and export validated against an XSD |
 | Invoices | Monthly invoices with rent prorated by days of stay and utilities split between residents |
 | Payments | Payment records, outstanding balances and overdue invoices |
@@ -32,9 +32,9 @@ Built with ASP.NET Core Web API (.NET 10), EF Core, PostgreSQL, and React with T
 
 | Role | What it can do |
 |---|---|
-| Dormitory Administrator | Manage buildings, rooms and beds; approve residents; create and terminate contracts; record readings; assign repairs; view invoices, dashboard and audit log |
+| Dormitory Administrator | Manage buildings, rooms and furniture; approve residents; create and terminate contracts; record readings; assign repairs; view invoices, dashboard and audit log |
 | Resident | Register; view and update their profile; view their contracts and invoices; create and cancel their repair requests |
-| Maintenance Staff | View buildings, rooms and beds; record and import readings; update repair status; view the dashboard |
+| Maintenance Staff | View buildings, rooms and furniture; record and import readings; update repair status; view the dashboard |
 | Finance Officer | Manage tariffs; generate and cancel invoices; record payments; export readings; view residents, contracts and the dashboard |
 | Manager | Read-only access to housing, residents, contracts, invoices, readings, tariffs, repairs, dashboard and audit log |
 
@@ -45,11 +45,11 @@ Taken on a local build with fake seed data. A few labels in the dashboard are st
 ![Dashboard with occupancy, revenue, overdue and repair figures](docs/evidence/e2e-m1/07-dashboard-after-payment.png)
 *Dashboard after recording a payment.*
 
-![Beds and contracts of one room](docs/evidence/e2e-m1/02-drilldown-room.png)
-*Drill-down from a building to a room: its beds and contracts.*
+![Furniture and contracts of one room](docs/evidence/e2e-m1/02-drilldown-room.png)
+*Drill-down from a building to a room: its furniture and contracts.*
 
-![Contracts filtered by bed](docs/evidence/e2e-m1/05-contracts-bed.png)
-*Contracts filtered by bed.*
+![Contracts filtered by room](docs/evidence/e2e-m1/05-contracts-bed.png)
+*Contracts filtered by room (screenshot taken before D-98, when contracts still pointed at beds).*
 
 ## Quick start
 
@@ -116,8 +116,8 @@ flowchart LR
     linkStyle default stroke:#000000
 ```
 
-- **Two layers against double booking.** Row locks on the bed and the resident, then database exclusion constraints (D-91).
-- **Terminated contracts keep the bed** until their new end date (D-90).
+- **Two layers against double booking.** Row locks on the room and the resident, a per-day capacity check, then a database exclusion constraint for the resident (D-99).
+- **Terminated contracts keep their place** until their new end date (D-90, D-99).
 - **Shared utilities** are split across all contracts with days in the room; the remainder goes to the smallest contract id (D-78).
 - **XML import is all or nothing.** Any error returns a list of problems and writes no rows (D-67).
 - **Residents see only their own data.** Opening another resident's invoice returns 403 (D-75).

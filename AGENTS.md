@@ -26,7 +26,7 @@ Trước khi code, kiểm tra phiên bản thật bằng `dotnet --list-sdks`, `
 Dorm.sln
 Dorm.Api/                 Controllers, Program.cs, auth/JWT, CORS, Swagger, exception middleware
   Modules/Access/         (M1) AuthController
-  Modules/Housing/        (M1) Buildings/Rooms/Beds/Residents/Contracts controllers
+  Modules/Housing/        (M1) Buildings/Rooms/Furniture/Residents/Contracts controllers
   Modules/Billing/        (M2)
   Modules/Service/        (M3)
   Schemas/                (M2) UtilityReadings.xsd (EmbeddedResource, D-39)
@@ -94,7 +94,7 @@ cd dorm-web && npm run dev                            # FE local
   - `<loại>`: `feat`, `fix`, `test`, `docs`, `chore`.
   - `<module>`: `housing` (M1, gồm cả Access), `billing` (M2), `service` (M3, gồm cả Shared kit).
   - `<mô-tả>`: vài từ tiếng Anh, chữ thường, nối bằng dấu gạch ngang; không dấu cách, không tiếng Việt có dấu, không tên người. Ví dụ: `feat/housing-capacity-api`, `feat/billing-tariff`, `fix/service-repair-status`.
-  - PR lớn thì tách thêm hậu tố: `feat/housing-capacity-api-beds`.
+  - PR lớn thì tách thêm hậu tố: `feat/housing-capacity-api-part2`.
 - Không làm việc hay commit trên `main`; không push thẳng `main`.
 - **Không `git push`, không mở PR, không merge, không tạo tag khi chủ thay đổi chưa duyệt rõ ràng.** Agent tự kiểm, trình tóm tắt rồi chờ. Không `push --force`, không `reset --hard`, không `git clean`, không `git restore .` trên cây làm việc, không `git add -f` cho file riêng, không xóa nhánh remote.
 - Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`), gắn số issue của task (mỗi task một issue). Không để AI xuất hiện làm co-author hay contributor: commit message và mô tả PR không có dòng `Co-Authored-By`, "Generated with ..." hay bất kỳ ghi công nào cho AI; tác giả duy nhất là thành viên làm task (việc dùng AI ghi ở AI log).

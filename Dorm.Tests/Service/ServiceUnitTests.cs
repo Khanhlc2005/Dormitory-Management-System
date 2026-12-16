@@ -46,7 +46,7 @@ public class ServiceUnitTests
     [InlineData(0, 10, 0.0)]
     [InlineData(0, 0, null)]
     [InlineData(5, 0, null)]
-    public void OccupancyRate_handles_normal_and_zero_usable_beds(int occupied, int usable, double? expected)
+    public void OccupancyRate_handles_normal_and_zero_usable_capacity(int occupied, int usable, double? expected)
     {
         var result = ReportCalculations.CalculateOccupancyRate(occupied, usable);
         result.Should().Be(expected.HasValue ? (decimal)expected.Value : null);

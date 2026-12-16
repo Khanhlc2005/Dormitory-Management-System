@@ -12,7 +12,6 @@ public class Room : BaseEntity
     public bool IsActive { get; set; } = true;
 
     public Building Building { get; set; } = null!;
-    public List<Bed> Beds { get; set; } = [];
     public List<RoomFurniture> Furniture { get; set; } = [];
     public List<Contract> Contracts { get; set; } = [];
 }

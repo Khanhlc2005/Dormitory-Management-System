@@ -25,7 +25,5 @@ public class ContractConfiguration : IEntityTypeConfiguration<Contract>
             .HasForeignKey(x => x.RoomId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne(x => x.Resident).WithMany(x => x.Contracts)
             .HasForeignKey(x => x.ResidentId).OnDelete(DeleteBehavior.Restrict);
-        b.HasOne(x => x.Bed).WithMany(x => x.Contracts)
-            .HasForeignKey(x => x.BedId).OnDelete(DeleteBehavior.Restrict);
     }
 }
