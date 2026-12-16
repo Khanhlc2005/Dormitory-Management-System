@@ -214,5 +214,11 @@ public class DashboardApiTests(PostgresFixture pg) : IClassFixture<PostgresFixtu
         var byBuilding = (await manager.GetFromJsonAsync<DashboardByBuildingDto>($"/api/dashboard/by-building?from={past}&to={past}"))!;
         byBuilding.Total.OpenRepairs.Should().BeGreaterThanOrEqualTo(3);
         byBuilding.Total.CompletedRepairs.Should().Be(0);
+
+        // Ky chua hom nay: don da dong tao trong ky van duoc dem (review PR #45 nit a)
+        var now = DateTime.UtcNow.AddHours(7).ToString("yyyy-MM");
+        var current = (await manager.GetFromJsonAsync<DashboardSummaryDto>($"/api/dashboard/summary?from={now}&to={now}"))!;
+        current.Repairs.Completed.Should().BeGreaterThanOrEqualTo(1);
+        current.Repairs.OpenRepairs.Should().Be(summary.Repairs.OpenRepairs);
     }
 }
