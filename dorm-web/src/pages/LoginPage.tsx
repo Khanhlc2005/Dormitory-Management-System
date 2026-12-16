@@ -17,14 +17,6 @@ const loginSchema = z.object({
 
 type LoginFormValues = z.infer<typeof loginSchema>;
 
-const DEMO_ACCOUNTS = [
-  { role: 'Dormitory Administrator', email: 'admin@dorm.test' },
-  { role: 'Manager', email: 'manager@dorm.test' },
-  { role: 'Finance Officer', email: 'finance@dorm.test' },
-  { role: 'Maintenance Staff', email: 'staff@dorm.test' },
-  { role: 'Resident', email: 'resident@dorm.test' },
-];
-
 export const LoginPage: React.FC = () => {
   const { isAuthenticated, user, login } = useAuth();
   const navigate = useNavigate();
@@ -37,7 +29,6 @@ export const LoginPage: React.FC = () => {
   const {
     control,
     handleSubmit,
-    setValue,
     formState: { errors },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -259,50 +250,6 @@ export const LoginPage: React.FC = () => {
                   Sign in
                 </Button>
               </Form>
-
-              {/* Demo Accounts List */}
-              <div style={{ marginTop: 24 }}>
-                <div
-                  style={{
-                    fontSize: 11,
-                    fontWeight: 600,
-                    letterSpacing: '0.06em',
-                    textTransform: 'uppercase',
-                    color: '#64748B',
-                    marginBottom: 8,
-                  }}
-                >
-                  Demo accounts
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  {DEMO_ACCOUNTS.map((acc) => (
-                    <button
-                      key={acc.email}
-                      type="button"
-                      onClick={() => setValue('email', acc.email, { shouldValidate: true })}
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        width: '100%',
-                        padding: '8px 12px',
-                        background: '#FFFFFF',
-                        border: '1px solid #E2E8F0',
-                        borderRadius: 6,
-                        cursor: 'pointer',
-                        textAlign: 'left',
-                      }}
-                    >
-                      <span style={{ fontSize: 13, fontWeight: 500, color: '#0F172A' }}>
-                        {acc.role}
-                      </span>
-                      <span className="tabular-nums" style={{ fontSize: 12, color: '#2563EB' }}>
-                        {acc.email}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
             </>
           ) : (
             <div>
