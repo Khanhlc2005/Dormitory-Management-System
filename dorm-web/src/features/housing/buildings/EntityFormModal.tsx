@@ -11,7 +11,8 @@ export interface FieldDef<T> {
   label: string;
   kind?: 'text' | 'date' | 'number' | 'switch' | 'select';
   options?: string[];
-  hint?: string;
+  /** Chuỗi cố định, hoặc hàm theo giá trị đang nhập (ví dụ số giường tự tạo theo Capacity). */
+  hint?: string | ((values: T) => string | undefined);
 }
 
 interface EntityFormModalProps<T extends FieldValues> {
@@ -35,10 +36,13 @@ export function EntityFormModal<T extends FieldValues>({
   const [failure, setFailure] = useState<string>();
   const {
     control,
+    watch,
     handleSubmit,
     setError,
     formState: { errors, isSubmitting },
   } = useForm<T>({ resolver: zodResolver(schema), defaultValues: initialValues });
+
+  const values = watch();
 
   const submit = handleSubmit(async (values) => {
     setFailure(undefined);
@@ -75,7 +79,7 @@ export function EntityFormModal<T extends FieldValues>({
             key={name}
             label={label}
             htmlFor={`housing-${name}`}
-            extra={hint}
+            extra={typeof hint === 'function' ? hint(values) : hint}
             validateStatus={errors[name] ? 'error' : undefined}
             help={errors[name]?.message as string | undefined}
           >

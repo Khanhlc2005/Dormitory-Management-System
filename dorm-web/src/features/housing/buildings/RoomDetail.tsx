@@ -11,6 +11,7 @@ import { RowActions } from './listControls';
 import { useConfirmDelete } from './listHooks';
 import { furnitureSchema, type FurnitureValues } from './schemas';
 
+const isBed = (name: string) => name.toLowerCase() === 'bed';
 const otherStatus = (status: string) => (status === 'Available' ? 'Broken' : 'Available');
 
 /** Chi tiết phòng: thông tin, chỗ ở theo Capacity (D-99) và bảng nội thất (D-100). */
@@ -26,6 +27,13 @@ export function RoomDetail({ roomId, canWrite }: { roomId: number; canWrite: boo
 
   const add = useHousingMutation((values: FurnitureValues) => housingApi.addFurniture(roomId, values));
   const number = room.data?.roomNumber ?? '…';
+  const bedTotal = (furniture.data ?? []).filter((f) => isBed(f.name)).reduce((sum, f) => sum + f.quantity, 0);
+  const capacity = room.data?.capacity ?? 0;
+  /** D-103: xóa dòng Bed không được làm tổng Bed (Available + Broken) nhỏ hơn Capacity. */
+  const bedDeleteBlocked = (f: Furniture) =>
+    isBed(f.name) && bedTotal - f.quantity < capacity
+      ? `BR-01: A room needs at least ${capacity} Bed items (its Capacity). Deleting this row would leave ${bedTotal - f.quantity}. Lower the Capacity first.`
+      : undefined;
 
   return (
     <>
@@ -107,6 +115,7 @@ export function RoomDetail({ roomId, canWrite }: { roomId: number; canWrite: boo
                           <RowActions
                             name={`furniture ${f.name}`}
                             onEdit={undefined}
+                            deleteDisabledReason={bedDeleteBlocked(f)}
                             onDelete={() =>
                               remove.ask({
                                 title: `Delete ${f.name} (${f.status})?`,

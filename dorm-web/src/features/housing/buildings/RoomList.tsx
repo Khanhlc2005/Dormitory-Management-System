@@ -158,9 +158,15 @@ export function RoomList({ buildingId, canWrite, onOpen }: RoomListProps) {
               name: 'capacity',
               label: 'Capacity (people)',
               kind: 'number',
-              hint: current
-                ? `People in this room today: ${current.currentOccupants}. Capacity cannot go below the most overlapping contracts from today (BR-02).`
-                : undefined,
+              hint: (values: RoomValues) => {
+                const n = Number.isInteger(values.capacity) && values.capacity > 0 ? values.capacity : 0;
+                if (!current) return `${n} bed${n === 1 ? '' : 's'} will be created automatically (D-103).`;
+                const extra = Math.max(0, n - current.capacity);
+                return (
+                  `People in this room today: ${current.currentOccupants}. Capacity cannot go below the most overlapping contracts from today (BR-02).` +
+                  (extra > 0 ? ` ${extra} bed${extra === 1 ? '' : 's'} will be created automatically.` : '')
+                );
+              },
             },
             { name: 'monthlyRentPerPerson', label: 'Monthly rent per person (VND)', kind: 'number' },
             ...(current ? [{ name: 'isActive' as const, label: 'Active', kind: 'switch' as const }] : []),
