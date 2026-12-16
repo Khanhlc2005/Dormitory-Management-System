@@ -173,6 +173,11 @@ export function importErrors(error: unknown): ImportError[] {
   return Array.isArray(data?.errors) ? (data.errors as ImportError[]) : [];
 }
 
+/** Ngày hôm nay theo giờ Việt Nam, dạng yyyy-MM-dd. */
+export function todayVn(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+}
+
 /** Tháng trước theo giờ Việt Nam, dạng yyyy-MM. */
 export function previousMonth(): string {
   const [y, m] = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit' })

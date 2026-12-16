@@ -3,7 +3,7 @@ import { PlusOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, Button, Form, Input, InputNumber, Modal, Select, message } from 'antd';
 import { ListPage, MoneyText, StatusTag } from '../../components/common';
-import { billingApi, errorText, type Tariff, type UtilityType } from './api';
+import { billingApi, errorText, todayVn, type Tariff, type UtilityType } from './api';
 
 /** UC08: bảng giá điện nước. Tạo tariff mới thì tariff hiện hành cùng loại tự đóng lại. */
 export const TariffsTab: React.FC<{ canWrite: boolean }> = ({ canWrite }) => {
@@ -43,7 +43,10 @@ export const TariffsTab: React.FC<{ canWrite: boolean }> = ({ canWrite }) => {
           { title: 'UNIT PRICE', align: 'right', render: (_, t) => <MoneyText amount={t.unitPrice} /> },
           { title: 'FROM', dataIndex: 'effectiveFrom', render: (v: string) => <span className="tabular-nums">{v}</span> },
           { title: 'TO', dataIndex: 'effectiveTo', render: (v: string | null) => <span className="tabular-nums">{v ?? '—'}</span> },
-          { title: 'STATUS', render: (_, t) => <StatusTag status={t.isCurrent ? 'Active' : 'Expired'} label={t.isCurrent ? 'Current' : 'Expired'} /> },
+          // Chưa tới ngày hiệu lực -> Upcoming, không gộp vào Expired (review PR #43 điểm 1)
+          { title: 'STATUS', render: (_, t) => t.isCurrent ? <StatusTag status="Active" label="Current" />
+            : t.effectiveFrom > todayVn() ? <StatusTag status="Pending" label="Upcoming" />
+            : <StatusTag status="Expired" label="Expired" /> },
         ]}
       />
       {creating && <TariffFormModal onClose={() => setCreating(false)} />}
