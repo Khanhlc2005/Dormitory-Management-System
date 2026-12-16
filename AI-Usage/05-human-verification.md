@@ -20,6 +20,28 @@ Người đã kiểm chứng đầu ra AI như thế nào (build, test, đối c
 | AI-088 | `tsc -b`, `vite build`, `oxlint` | Không lỗi | CI PR #24 (job frontend) |
 | AI-088, AI-096 | Kiểm tay luồng giao diện Billing (import/export XML, sinh hóa đơn, thanh toán, hủy, `/my-dorm`) | Bản AI-088: build/lint đạt, chưa chạy được trên trình duyệt (backend local thiếu user-secrets). Bản sửa AI-096 (PR #24): **chưa kiểm tay lại**. Dự kiến chạy lại ngày 15/12 sau khi cấu hình user-secrets, kết quả ghi bổ sung vào bảng này | `tsc`, `vite build`, `oxlint`; CI PR #24 |
 | AI-062, 065, 072, 076, 080, 084, 085, 090, 094, 095 | Review chéo PR của M1 bằng `git diff` | Phát hiện trùng số D-xx (PR #9, #12, #16), lệch XSD/D-52, thiếu `BTREE_GIST` trong `azure.extensions` trên Azure (comment review PR #23, AI-094, AI-095) | Comment trên PR #5, #7, #9, #12, #16, #19, #23 |
+| AI-111 | Kiểm thử giao diện Billing 15/12 (bảng bên dưới); sửa `IsCurrent`, validate ô thanh toán và ô giá; `tsc -b`, `oxlint` | Đạt phần lớn; T2, T3, I7 sửa ở AI-111; C1, D1 chưa đạt | Ảnh `Ket-qua-test-SSI05`; `dotnet test` pass |
+
+### Kiểm thử giao diện Billing (15/12, Tiến)
+
+Ảnh lưu ngoài repo (thư mục `Ket-qua-test-SSI05`, 42 ảnh, tên ảnh theo mã ca). Tài khoản Finance Officer, Dormitory Admin, Resident.
+
+| Ca | Kết quả | Ghi chú |
+|---|---|---|
+| R1–R5, R7–R11 | Đạt | Import `invalid-1.xml`, `invalid-2.xml`, `invalid-business.xml`, file rỗng, file `.txt` đều hiện bảng lỗi, không trắng trang (sửa ở AI-103) |
+| R6 | Đạt có điều kiện | Trong buổi test: `valid.xml` gốc 6 dòng bị chặn BR-21 (dòng A101-Electricity tháng 11, vì ca R2 đã tạo chỉ số A101-Electricity tháng 2026-12). Bỏ dòng đó rồi import lại thì thành công 5 dòng. Lần từ chối đầu tiên sáng 15/12 trên Pages (AI-103) xảy ra trước buổi test: nguyên nhân chưa xác định vì lúc đó trang trắng nên không thấy bảng lỗi. Cần import lại `valid.xml` sau khi reset DB để chốt |
+| T1, T4 | Đạt | Resident không vào được tab Tariffs |
+| T2 | Lỗi → sửa ở AI-111 | ELEC-2026 còn hiệu lực đến 2029-12-31 nhưng hiện Expired; ELEC-TEST-2030 chưa hiệu lực nhưng hiện Current (`IsCurrent` tính theo `EffectiveTo == null`). Giá cũ sau khi sửa bằng `PUT /api/tariffs/3`: nghi trình duyệt cache GET (không có `Cache-Control`), chờ kiểm chứng DevTools |
+| T3 | Lỗi → sửa ở AI-111 | Nhập giá 0, ô nhập tự đổi thành 1 và tạo được tariff; người dùng không được báo |
+| I1–I6, I8–I11 | Đạt | Hủy bị chặn khi đã có thanh toán; tiền mặt không gửi mã tham chiếu |
+| I7 | Đạt (chặn bằng UI) → sửa ở AI-111 | Số tiền vượt số còn nợ bị ô nhập tự cắt rồi lưu thành trả đủ, không báo. Drawer chưa cập nhật trong ảnh chụp 1,2 giây sau khi lưu; I6, I8 cùng độ trễ thì đã cập nhật nên nhiều khả năng do chụp sớm, chưa mở lại để kiểm chứng |
+| M1–M3 | Đạt | Resident chỉ thấy dữ liệu của mình; `/readings`, `/invoices` → 403 |
+| C1 | Chưa đạt | Tab B vẫn ở Invoices sau khi tab A đăng xuất; test trước khi PR #35 (issue #30) merge, cần test lại |
+| C2 | Đạt | F5 không mất phiên |
+| D1 | Chưa đạt | `/invoices?overdue=true` chưa lọc (`InvoicesPage` chưa đọc tham số URL, việc M2 còn tồn) |
+| D2 | Đạt | Tháng 2026-11: A201 Electricity = 0, Water = 0, cờ "Zero · occupied" |
+
+Buổi test đã đổi dữ liệu demo (tariff ELEC-TEST-2030, chỉ số 2026-12, 5 chỉ số tháng 11, 3 hóa đơn, hủy và thanh toán hóa đơn). Trước buổi bảo vệ 17/12 phải reset DB và chạy lại seed; chỉ xóa chỉ số tháng 12 thì `valid.xml` vẫn bị BR-19 (mỗi phòng, tháng, loại chỉ một chỉ số) chặn ở 5 dòng tháng 11 đã import trong buổi test.
 
 ### Kiểm tay 1 hóa đơn (bắt buộc theo đề)
 

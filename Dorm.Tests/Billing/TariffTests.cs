@@ -110,6 +110,29 @@ public class TariffServiceTests(PostgresFixture pg) : IClassFixture<PostgresFixt
         result.StatusCode.Should().Be(409);
     }
 
+    /// <summary>IsCurrent va CurrentOnly tinh theo ngay hom nay, khong theo EffectiveTo == null (kiem thu giao dien 15/12: ELEC-2026 con hieu luc den 2029-12-31 nhung hien Expired).</summary>
+    [DockerFact]
+    public async Task IsCurrent_follows_today_not_open_end()
+    {
+        await using var db = await FreshDbAsync();
+        db.Tariffs.AddRange(
+            new Tariff { Code = "ELEC-CLOSED", UtilityType = UtilityType.Electricity, UnitPrice = 3000, EffectiveFrom = Today.AddMonths(-6), EffectiveTo = Today.AddYears(3) },
+            new Tariff { Code = "ELEC-FUTURE", UtilityType = UtilityType.Electricity, UnitPrice = 3500, EffectiveFrom = Today.AddYears(3).AddDays(1) },
+            new Tariff { Code = "WATER-EXPIRED", UtilityType = UtilityType.Water, UnitPrice = 14000, EffectiveFrom = Today.AddMonths(-12), EffectiveTo = Today.AddDays(-1) },
+            new Tariff { Code = "WATER-NOW", UtilityType = UtilityType.Water, UnitPrice = 15000, EffectiveFrom = Today });
+        await db.SaveChangesAsync();
+
+        var all = (await Service(db).ListAsync(new TariffListQuery { PageSize = 100 })).Items.ToDictionary(t => t.Code, t => t.IsCurrent);
+
+        all["ELEC-CLOSED"].Should().BeTrue("dang hieu luc du da co ngay dong");
+        all["ELEC-FUTURE"].Should().BeFalse("chua den ngay hieu luc");
+        all["WATER-EXPIRED"].Should().BeFalse("da het han");
+        all["WATER-NOW"].Should().BeTrue("bat dau hom nay");
+
+        var current = await Service(db).ListAsync(new TariffListQuery { CurrentOnly = true, PageSize = 100 });
+        current.Items.Select(t => t.Code).Should().BeEquivalentTo("ELEC-CLOSED", "WATER-NOW");
+    }
+
     /// <summary>
     /// D-33: hai request tao tariff hien hanh cung loai cung luc. Interceptor chen tariff "doi thu" ngay truoc
     /// SaveChanges (sau buoc kiem tra cua service) -> unique index ux_tariff_current_per_type bao 23505 -> 409.

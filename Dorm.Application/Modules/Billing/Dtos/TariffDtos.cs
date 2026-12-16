@@ -6,7 +6,7 @@ public class TariffListQuery : QueryParams
 {
     /// <summary>Electricity | Water</summary>
     public string? UtilityType { get; set; }
-    /// <summary>true: chi lay tariff hien hanh (EffectiveTo = null).</summary>
+    /// <summary>true: chi lay tariff dang hieu luc hom nay (EffectiveFrom &lt;= hom nay &lt;= EffectiveTo hoac chua dong).</summary>
     public bool? CurrentOnly { get; set; }
 }
 
