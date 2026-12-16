@@ -87,6 +87,8 @@ public class RoomService(
         var number = request.RoomNumber.Trim();
         await EnsureUniqueNumberAsync(request.BuildingId, number, null, ct);
 
+        // D-103: phong moi tu co Bed = Capacity (Available), cung transaction voi viec tao phong.
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
         var room = new Room
         {
             BuildingId = request.BuildingId, RoomNumber = number, Floor = request.Floor,
@@ -94,6 +96,9 @@ public class RoomService(
         };
         db.Rooms.Add(room);
         await db.SaveOrConflictAsync(DuplicateMessage(number), ct);
+        await BedRule.EnsureAsync(db, room.Id, room.Capacity, ct);
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         return await GetDtoAsync(room.Id, ct);
     }
 
@@ -130,6 +135,9 @@ public class RoomService(
         room.MonthlyRentPerPerson = request.MonthlyRentPerPerson;
         room.IsActive = request.IsActive;
         await db.SaveOrConflictAsync(DuplicateMessage(number), ct);
+        // D-103: tang Capacity thi bu Bed cho du; giam Capacity khong xoa Bed.
+        await BedRule.EnsureAsync(db, id, room.Capacity, ct);
+        await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return await GetDtoAsync(id, ct);
     }

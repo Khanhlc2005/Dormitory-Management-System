@@ -116,6 +116,18 @@ public class FurnitureService(
     {
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var item = await LockAndLoadAsync(id, ct);
+        if (BedRule.IsBed(item.Name))
+        {
+            var room = await db.Rooms.AsNoTracking().Where(r => r.Id == item.RoomId)
+                .Select(r => new { r.RoomNumber, r.Capacity }).FirstAsync(ct);
+            var remaining = await db.RoomFurniture.Where(f => f.RoomId == item.RoomId && f.Id != id)
+                .ToListAsync(ct);
+            var left = remaining.Where(f => BedRule.IsBed(f.Name)).Sum(f => f.Quantity);
+            if (left < room.Capacity)
+                throw HousingException.Rule("BR-01",
+                    $"Room {room.RoomNumber} has Capacity {room.Capacity}, so it must keep at least {room.Capacity} 'Bed' items. " +
+                    $"Deleting this row would leave {left}. Lower the room Capacity first, or add Bed items in the other status.");
+        }
         db.RoomFurniture.Remove(item);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);

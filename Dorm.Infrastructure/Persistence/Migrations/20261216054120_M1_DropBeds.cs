@@ -12,6 +12,20 @@ namespace Dorm.Infrastructure.Persistence.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            // D-103: khong xoa bang Beds neu con phong chua co du dong noi that "Bed" (tong >= Capacity).
+            migrationBuilder.Sql("""
+                DO $$
+                DECLARE bad integer;
+                BEGIN
+                    SELECT count(*) INTO bad FROM "Rooms" r
+                    WHERE r."Capacity" > COALESCE((SELECT SUM(f."Quantity") FROM "RoomFurniture" f
+                                                   WHERE f."RoomId" = r."Id" AND lower(f."Name") = 'bed'), 0);
+                    IF bad > 0 THEN
+                        RAISE EXCEPTION 'D-103: % room(s) have fewer Bed items than Capacity; refusing to drop Beds', bad;
+                    END IF;
+                END $$;
+                """);
+
             migrationBuilder.DropForeignKey(
                 name: "FK_Contracts_Beds_BedId",
                 table: "Contracts");

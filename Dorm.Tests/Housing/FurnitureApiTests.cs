@@ -93,7 +93,7 @@ public class FurnitureApiTests(PostgresFixture pg) : IClassFixture<PostgresFixtu
 
         var broken = await AddAsync(admin, roomId, "Desk", 1, "Broken");
         broken.Id.Should().NotBe(first.Id);
-        (await ListAsync(admin, roomId)).Should().HaveCount(2);
+        (await ListAsync(admin, roomId))!.Count(f => f.Name == "Desk").Should().Be(2);
     }
 
     [DockerFact]
@@ -108,11 +108,11 @@ public class FurnitureApiTests(PostgresFixture pg) : IClassFixture<PostgresFixtu
         var split = await (await admin.PostAsJsonAsync($"/api/furniture/{desk.Id}/status", new ChangeFurnitureStatusRequest("Broken", 2)))
             .Content.ReadFromJsonAsync<FurnitureDto>();
         split!.Should().Match<FurnitureDto>(f => f.Quantity == 2 && f.Status == "Broken" && f.Id != desk.Id);
-        (await ListAsync(admin, roomId))!.Single(f => f.Status == "Available").Quantity.Should().Be(3);
+        (await ListAsync(admin, roomId))!.Single(f => f.Name == "Desk" && f.Status == "Available").Quantity.Should().Be(3);
 
         // Chuyen them mot phan vao dong Broken da co: cong don.
         await admin.PostAsJsonAsync($"/api/furniture/{desk.Id}/status", new ChangeFurnitureStatusRequest("Broken", 1));
-        var rows = (await ListAsync(admin, roomId))!;
+        var rows = (await ListAsync(admin, roomId))!.Where(f => f.Name == "Desk").ToList();
         rows.Single(f => f.Status == "Broken").Quantity.Should().Be(3);
         rows.Single(f => f.Status == "Available").Quantity.Should().Be(2);
 
@@ -120,7 +120,7 @@ public class FurnitureApiTests(PostgresFixture pg) : IClassFixture<PostgresFixtu
         var merged = await (await admin.PostAsJsonAsync($"/api/furniture/{desk.Id}/status", new ChangeFurnitureStatusRequest("Broken", 2)))
             .Content.ReadFromJsonAsync<FurnitureDto>();
         merged!.Quantity.Should().Be(5);
-        (await ListAsync(admin, roomId)).Should().ContainSingle().Which.Id.Should().Be(split.Id);
+        (await ListAsync(admin, roomId))!.Where(f => f.Name == "Desk").Should().ContainSingle().Which.Id.Should().Be(split.Id);
 
         // Chuyen het mot dong khong co dong dich: doi trang thai tai cho.
         var chair = await AddAsync(admin, roomId, "Chair", 4);
@@ -161,7 +161,7 @@ public class FurnitureApiTests(PostgresFixture pg) : IClassFixture<PostgresFixtu
             .StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await admin.PostAsJsonAsync($"/api/furniture/{desk.Id}/status", new ChangeFurnitureStatusRequest("Broken", 2)))
             .StatusCode.Should().Be(HttpStatusCode.Conflict);
-        (await ListAsync(admin, roomId))!.Single(f => f.Status == "Available").Quantity.Should().Be(5); // khong doi sau 409
+        (await ListAsync(admin, roomId))!.Single(f => f.Name == "Desk" && f.Status == "Available").Quantity.Should().Be(5); // khong doi sau 409
 
         (await admin.GetAsync("/api/rooms/999999/furniture")).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await admin.PostAsJsonAsync("/api/rooms/999999/furniture", new AddFurnitureRequest("Desk", 1, null)))
@@ -180,6 +180,77 @@ public class FurnitureApiTests(PostgresFixture pg) : IClassFixture<PostgresFixtu
         var desk = await AddAsync(admin, roomId, "Desk", 2);
 
         (await admin.DeleteAsync($"/api/furniture/{desk.Id}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await ListAsync(admin, roomId)).Should().BeEmpty();
+        (await ListAsync(admin, roomId))!.Select(f => f.Name).Should().Equal("Bed");
+    }
+
+    // ---- D-103: dong "Bed" cua phong ----
+
+    private static async Task<int> BedTotalAsync(HttpClient c, int roomId) =>
+        (await ListAsync(c, roomId))!.Where(f => f.Name.Equals("Bed", StringComparison.OrdinalIgnoreCase)).Sum(f => f.Quantity);
+
+    private static Task<HttpResponseMessage> SetCapacityAsync(HttpClient c, int roomId, int capacity) =>
+        c.PutAsJsonAsync($"/api/rooms/{roomId}", new UpdateRoomRequest("F101", 1, capacity, 1_000_000, true));
+
+    [DockerFact]
+    public async Task D103_new_room_gets_Bed_equal_to_capacity_and_capacity_changes_top_up_but_never_remove()
+    {
+        await using var factory = CreateFactory();
+        var admin = await ClientAsAsync(factory, "admin@dorm.test");
+        var roomId = await NewRoomAsync(admin); // Capacity 4
+
+        var rows = (await ListAsync(admin, roomId))!;
+        rows.Should().ContainSingle().Which.Should().Match<FurnitureDto>(f => f.Name == "Bed" && f.Quantity == 4 && f.Status == "Available");
+
+        (await SetCapacityAsync(admin, roomId, 6)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await ListAsync(admin, roomId))!.Should().ContainSingle().Which.Quantity.Should().Be(6); // bu them 2
+
+        (await SetCapacityAsync(admin, roomId, 2)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await BedTotalAsync(admin, roomId)).Should().Be(6, "giam Capacity khong xoa Bed");
+    }
+
+    [DockerFact]
+    public async Task BR01_deleting_the_Bed_row_that_keeps_the_total_at_capacity_returns_409()
+    {
+        await using var factory = CreateFactory();
+        var admin = await ClientAsAsync(factory, "admin@dorm.test");
+        var roomId = await NewRoomAsync(admin);
+        var bed = (await ListAsync(admin, roomId))!.Single();
+
+        var res = await admin.DeleteAsync($"/api/furniture/{bed.Id}");
+        res.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        var body = await res.Content.ReadAsStringAsync();
+        body.Should().Contain("BR-01").And.Contain("Bed");
+        (await BedTotalAsync(admin, roomId)).Should().Be(4);
+
+        // Them du de tong van >= Capacity khi bo dong Broken: duoc xoa. Tong Bed tinh ca Available va Broken.
+        await AddAsync(admin, roomId, "bed", 4, "Broken"); // tong 8 >= 4
+        var broken = (await ListAsync(admin, roomId))!.Single(f => f.Status == "Broken");
+        (await admin.DeleteAsync($"/api/furniture/{broken.Id}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await admin.DeleteAsync($"/api/furniture/{bed.Id}")).StatusCode.Should().Be(HttpStatusCode.Conflict);
+
+        // Giam Capacity truoc thi xoa duoc phan thua.
+        await AddAsync(admin, roomId, "Bed", 2, "Broken"); // tong 6
+        (await SetCapacityAsync(admin, roomId, 1)).StatusCode.Should().Be(HttpStatusCode.OK);
+        var extra = (await ListAsync(admin, roomId))!.Single(f => f.Status == "Broken");
+        (await admin.DeleteAsync($"/api/furniture/{extra.Id}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+    }
+
+    [DockerFact]
+    public async Task D103_Bed_can_move_between_available_and_broken_and_manual_add_only_accumulates()
+    {
+        await using var factory = CreateFactory();
+        var admin = await ClientAsAsync(factory, "admin@dorm.test");
+        var roomId = await NewRoomAsync(admin);
+        var bed = (await ListAsync(admin, roomId))!.Single();
+
+        var res = await admin.PostAsJsonAsync($"/api/furniture/{bed.Id}/status", new ChangeFurnitureStatusRequest("Broken", 1));
+        res.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await BedTotalAsync(admin, roomId)).Should().Be(4, "doi trang thai khong doi tong");
+
+        var again = await AddAsync(admin, roomId, " BED ", 2);
+        again.Id.Should().Be(bed.Id);
+        again.Name.Should().Be("Bed");
+        again.Quantity.Should().Be(5);
+        (await ListAsync(admin, roomId))!.Count(f => f.Name == "Bed").Should().Be(2);
     }
 }

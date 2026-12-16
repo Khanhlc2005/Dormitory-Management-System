@@ -75,8 +75,29 @@ public static partial class HousingSeed
             }
         }
         await db.SaveChangesAsync(ct);
+        await SeedBedsAsync(db, ct);
         await SeedDemoResidentAsync(db, ct);
         await SeedDemoStaysAsync(services, config, db, ct);
+    }
+
+    /// <summary>D-103: moi phong co dong noi that "Bed" voi tong so luong >= Capacity (bo sung cho phong chua co).</summary>
+    private static async Task SeedBedsAsync(AppDbContext db, CancellationToken ct)
+    {
+        var beds = (await db.RoomFurniture.Where(f => f.Name.ToLower() == "bed").ToListAsync(ct)).ToLookup(f => f.RoomId);
+        foreach (var room in await db.Rooms.AsNoTracking().Select(r => new { r.Id, r.Capacity }).ToListAsync(ct))
+        {
+            var rows = beds[room.Id].ToList();
+            var missing = room.Capacity - rows.Sum(f => f.Quantity);
+            if (missing <= 0) continue;
+            var available = rows.FirstOrDefault(f => f.Status == FurnitureStatus.Available);
+            if (available is not null) available.Quantity += missing;
+            else
+                db.RoomFurniture.Add(new RoomFurniture
+                {
+                    RoomId = room.Id, Name = "Bed", Quantity = missing, Status = FurnitureStatus.Available,
+                });
+        }
+        await db.SaveChangesAsync(ct);
     }
 
     public const string DemoResidentEmail = "resident@dorm.test";

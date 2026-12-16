@@ -71,6 +71,31 @@ namespace Dorm.Infrastructure.Persistence.Migrations
                 principalTable: "Rooms",
                 principalColumn: "Id",
                 onDelete: ReferentialAction.Restrict);
+
+            // D-103: backfill dong "Bed" TRUOC khi migration sau xoa bang Beds. Giuong khong Maintenance -> Available,
+            // Maintenance -> Broken (bo dong co so luong 0); sau do bu Available cho du Capacity.
+            migrationBuilder.Sql("""
+                INSERT INTO "RoomFurniture" ("RoomId","Name","Quantity","Status","CreatedAt","UpdatedAt")
+                SELECT b."RoomId", 'Bed', count(*), 'Available', now(), now()
+                FROM "Beds" b WHERE b."Status" <> 'Maintenance' GROUP BY b."RoomId";
+
+                INSERT INTO "RoomFurniture" ("RoomId","Name","Quantity","Status","CreatedAt","UpdatedAt")
+                SELECT b."RoomId", 'Bed', count(*), 'Broken', now(), now()
+                FROM "Beds" b WHERE b."Status" = 'Maintenance' GROUP BY b."RoomId";
+
+                UPDATE "RoomFurniture" f SET "Quantity" = f."Quantity" + d.deficit
+                FROM (SELECT r."Id" AS room_id, r."Capacity" - COALESCE(SUM(x."Quantity"), 0) AS deficit
+                      FROM "Rooms" r LEFT JOIN "RoomFurniture" x ON x."RoomId" = r."Id" AND lower(x."Name") = 'bed'
+                      GROUP BY r."Id", r."Capacity") d
+                WHERE d.deficit > 0 AND f."RoomId" = d.room_id AND lower(f."Name") = 'bed' AND f."Status" = 'Available';
+
+                INSERT INTO "RoomFurniture" ("RoomId","Name","Quantity","Status","CreatedAt","UpdatedAt")
+                SELECT d.room_id, 'Bed', d.deficit, 'Available', now(), now()
+                FROM (SELECT r."Id" AS room_id, r."Capacity" - COALESCE(SUM(x."Quantity"), 0) AS deficit
+                      FROM "Rooms" r LEFT JOIN "RoomFurniture" x ON x."RoomId" = r."Id" AND lower(x."Name") = 'bed'
+                      GROUP BY r."Id", r."Capacity") d
+                WHERE d.deficit > 0;
+                """);
         }
 
         /// <inheritdoc />
