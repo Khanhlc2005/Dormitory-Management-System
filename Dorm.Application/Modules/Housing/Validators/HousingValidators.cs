@@ -30,14 +30,17 @@ public abstract class ListQueryValidator<T> : AbstractValidator<T> where T : Que
     }
 }
 
-public class BuildingListQueryValidator() : ListQueryValidator<BuildingListQuery>(BuildingSorts.All)
+public class BuildingListQueryValidator : ListQueryValidator<BuildingListQuery>
 {
+    public BuildingListQueryValidator() : base(BuildingSorts.All) =>
+        RuleFor(x => x.Status).Must(ActiveFilter.IsValid).WithMessage(ActiveFilter.Message);
 }
 
 public class RoomListQueryValidator : ListQueryValidator<RoomListQuery>
 {
     public RoomListQueryValidator() : base(RoomSorts.All)
     {
+        RuleFor(x => x.Status).Must(ActiveFilter.IsValid).WithMessage(ActiveFilter.Message);
         RuleFor(x => x.From).Must((q, from) => from.HasValue == q.To.HasValue)
             .WithMessage("Send both from and to, or neither.");
         RuleFor(x => x.To).Must((q, to) => !q.From.HasValue || !to.HasValue || q.From <= to)
@@ -45,6 +48,22 @@ public class RoomListQueryValidator : ListQueryValidator<RoomListQuery>
         RuleFor(x => x.Available).Must((q, available) => available != true || q.From.HasValue)
             .WithMessage("available=true needs from and to.");
     }
+}
+
+/// <summary>D-102: status cua danh sach Building/Room. Mac dinh Active.</summary>
+public static class ActiveFilter
+{
+    public const string Active = "Active", Inactive = "Inactive", All = "All";
+    private static readonly string[] Names = [Active, Inactive, All];
+
+    public static string? Parse(string? value) =>
+        Names.FirstOrDefault(n => n.Equals(value, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Null hoac rong = mac dinh Active.</summary>
+    public static string Canonical(string? value) => string.IsNullOrWhiteSpace(value) ? Active : Parse(value) ?? Active;
+
+    public static bool IsValid(string? value) => string.IsNullOrWhiteSpace(value) || Parse(value) is not null;
+    public const string Message = "Status must be Active, Inactive or All.";
 }
 
 public static class BuildingSorts

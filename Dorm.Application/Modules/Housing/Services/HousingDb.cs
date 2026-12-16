@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using Dorm.Application.Common;
 using Dorm.Application.Modules.Housing._Temp;
+using Dorm.Application.Modules.Housing.Validators;
 using Dorm.Infrastructure.Common;
 using Dorm.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -59,31 +60,28 @@ internal static class HousingDb
         ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
 
     /// <summary>Bang cua module khac (vd UtilityReading.RoomId) dang tro toi dong bi xoa.</summary>
-    public static bool IsForeignKeyViolation(DbUpdateException ex) =>
-        ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation };
+    public static bool IsForeignKeyViolation(Exception ex) =>
+        (ex as PostgresException ?? ex.InnerException as PostgresException)
+            is { SqlState: PostgresErrorCodes.ForeignKeyViolation or PostgresErrorCodes.RestrictViolation };
 
     /// <summary>Duyet, tu choi, chuyen Inactive; tao hop dong khoa Room truoc, Resident sau (D-99).</summary>
     public static Task LockResidentAsync(this AppDbContext db, int residentId, CancellationToken ct) =>
         db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"Residents\" WHERE \"Id\" = {residentId} FOR UPDATE", ct);
 
     /// <summary>
-    /// Quy uoc xoa (D-05): thu xoa cung; neu bang khac van tham chieu (FK) thi chuyen sang vo hieu hoa.
+    /// D-102: loc danh sach theo trang thai. <c>isActive</c> cu (neu co) thang <c>status</c>; mac dinh chi Active;
+    /// <c>All</c> khong loc. Gia tri da qua validator (<see cref="ActiveFilter"/>).
     /// </summary>
-    public static async Task HardDeleteOrDeactivateAsync<T>(this AppDbContext db, T entity, Action<T> deactivate, CancellationToken ct)
-        where T : class
+    public static IQueryable<T> ByActivity<T>(this IQueryable<T> q, bool? isActive, string? status,
+        System.Linq.Expressions.Expression<Func<T, bool>> isActiveOf, System.Linq.Expressions.Expression<Func<T, bool>> isInactiveOf)
     {
-        db.Remove(entity);
-        try
+        if (isActive is { } flag) return q.Where(flag ? isActiveOf : isInactiveOf);
+        return ActiveFilter.Canonical(status) switch
         {
-            await db.SaveChangesAsync(ct);
-            return;
-        }
-        catch (DbUpdateException ex) when (IsForeignKeyViolation(ex))
-        {
-            db.Entry(entity).State = EntityState.Unchanged;
-        }
-        deactivate(entity);
-        await db.SaveChangesAsync(ct);
+            ActiveFilter.All => q,
+            ActiveFilter.Inactive => q.Where(isInactiveOf),
+            _ => q.Where(isActiveOf),
+        };
     }
 
     public static async Task SaveOrConflictAsync(this AppDbContext db, string duplicateMessage, CancellationToken ct)

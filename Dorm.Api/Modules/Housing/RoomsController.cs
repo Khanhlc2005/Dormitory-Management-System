@@ -16,7 +16,7 @@ namespace Dorm.Api.Modules.Housing;
 public class RoomsController(IRoomService rooms) : ControllerBase
 {
     [EndpointSummary("List rooms")]
-    [EndpointDescription("Roles: DormitoryAdmin, MaintenanceStaff, FinanceOfficer, Manager. Supports search, sort, order, page, pageSize, buildingId, isActive. With from and to (together), each room has isAvailable for that period (room and building active and a free place on every day, D-99); available=true keeps only those rooms.")]
+    [EndpointDescription("Roles: DormitoryAdmin, MaintenanceStaff, FinanceOfficer, Manager. Supports search, sort, order, page, pageSize, buildingId and status (Active by default, Inactive or All; the older isActive wins when sent). With from and to (together), each room has isAvailable for that period (room and building active and a free place on every day, D-99); available=true keeps only those rooms.")]
     [HttpGet]
     [Authorize(Roles = Roles.ReadMasterData)]
     [ProducesResponseType(typeof(PagedResult<RoomDto>), StatusCodes.Status200OK)]
@@ -57,8 +57,8 @@ public class RoomsController(IRoomService rooms) : ControllerBase
     public async Task<ActionResult<RoomDto>> Update(int id, [FromBody] UpdateRoomRequest request, CancellationToken ct) =>
         Ok(await rooms.UpdateAsync(id, request, ct));
 
-    [EndpointSummary("Delete or deactivate a room")]
-    [EndpointDescription("Admin only (DormitoryAdmin). Hard delete without dependent data, otherwise deactivate; 409 while an active contract has not ended (BR-05).")]
+    [EndpointSummary("Delete a room")]
+    [EndpointDescription("Admin only (DormitoryAdmin). Hard delete (with its furniture) only while nothing refers to the room: no contracts, invoices, readings or repair requests. Otherwise 409 (BR-05) asking to set it Inactive via PUT. Never deactivates by itself (D-101).")]
     [HttpDelete("{id:int}")]
     [Authorize(Roles = Roles.DormitoryAdmin)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

@@ -9,6 +9,8 @@ public class RoomListQuery : QueryParams
 {
     public int? BuildingId { get; set; }
     public bool? IsActive { get; set; }
+    /// <summary>Active (mac dinh) | Inactive | All (D-102); <c>IsActive</c> cu thang <c>Status</c>.</summary>
+    public string? Status { get; set; }
     public DateOnly? From { get; set; }
     public DateOnly? To { get; set; }
     public bool? Available { get; set; }

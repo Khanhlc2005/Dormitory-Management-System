@@ -34,7 +34,7 @@ public class RoomService(
 
         var q = db.Rooms.AsNoTracking();
         if (query.BuildingId is { } buildingId) q = q.Where(r => r.BuildingId == buildingId);
-        if (query.IsActive is { } isActive) q = q.Where(r => r.IsActive == isActive);
+        q = q.ByActivity(query.IsActive, query.Status, r => r.IsActive, r => !r.IsActive);
         var search = query.Search?.Trim();
         if (!string.IsNullOrEmpty(search))
         {
@@ -134,29 +134,25 @@ public class RoomService(
         return await GetDtoAsync(id, ct);
     }
 
-    /// <summary>D-05: chua co phong con du lieu -> xoa cung; da co phong -> vo hieu hoa (tuan BR-05).</summary>
+    /// <summary>
+    /// D-101: xoa cung khi phong chua tung duoc dung (khong hop dong, hoa don, chi so, yeu cau bao tri: moi khoa ngoai
+    /// toi Room); nguoc lai 409 BR-05 va huong dan chuyen sang Inactive. Khong tu chuyen Inactive. Noi that di theo phong.
+    /// </summary>
     public async Task DeleteAsync(int id, CancellationToken ct = default)
     {
-        var room = await db.Rooms.FirstOrDefaultAsync(r => r.Id == id, ct) ?? throw NotFound(id);
-
-        if (!await db.Contracts.AnyAsync(c => c.RoomId == id, ct))
-        {
-            // Hop dong tao cung luc giu khoa Room (BR-14) nen DELETE phai cho; khi do FK bao loi -> 409, khong
-            // duoc roi sang nhanh vo hieu hoa khong khoa (se qua mat BR-05).
-            db.Rooms.Remove(room);
-            try { await db.SaveChangesAsync(ct); }
-            catch (DbUpdateException ex) when (HousingDb.IsForeignKeyViolation(ex))
-            {
-                throw HousingException.Rule("BR-05", "The room is referenced by other data and cannot be deleted. Deactivate it instead.");
-            }
-            return;
-        }
-        if (!room.IsActive) return;
+        // Khoa dong Room: hop dong dang duoc tao (cung giu khoa nay, BR-14) xong truoc, khi do khoa ngoai chan xoa.
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         await db.LockRoomAsync(id, ct);
-        await EnsureNoActiveContractsAsync(id, ct);
-        room.IsActive = false;
-        await db.SaveChangesAsync(ct);
+        var number = await db.Rooms.AsNoTracking().Where(r => r.Id == id).Select(r => r.RoomNumber).FirstOrDefaultAsync(ct)
+            ?? throw NotFound(id);
+        // ExecuteDelete: xoa thang trong DB, khong de EF doan quan he tren cac thuc the dang theo doi.
+        try { await db.Rooms.Where(r => r.Id == id).ExecuteDeleteAsync(ct); }
+        catch (Exception ex) when (HousingDb.IsForeignKeyViolation(ex))
+        {
+            throw HousingException.Rule("BR-05",
+                $"Room {number} has contracts, invoices, readings or repair requests, so it cannot be deleted. " +
+                "Set it to Inactive instead.");
+        }
         await tx.CommitAsync(ct);
     }
 

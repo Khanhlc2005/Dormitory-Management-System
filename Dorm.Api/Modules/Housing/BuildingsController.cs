@@ -17,7 +17,7 @@ namespace Dorm.Api.Modules.Housing;
 public class BuildingsController(IBuildingService buildings) : ControllerBase
 {
     [EndpointSummary("List buildings")]
-    [EndpointDescription("Roles: DormitoryAdmin, MaintenanceStaff, FinanceOfficer, Manager. Supports search, sort, order, page, pageSize, isActive; includes total rooms and total capacity.")]
+    [EndpointDescription("Roles: DormitoryAdmin, MaintenanceStaff, FinanceOfficer, Manager. Supports search, sort, order, page, pageSize and status (Active by default, Inactive or All; the older isActive wins when sent); includes total rooms and total capacity.")]
     [HttpGet]
     [Authorize(Roles = Roles.ReadMasterData)]
     [ProducesResponseType(typeof(PagedResult<BuildingDto>), StatusCodes.Status200OK)]
@@ -58,8 +58,8 @@ public class BuildingsController(IBuildingService buildings) : ControllerBase
     public async Task<ActionResult<BuildingDto>> Update(int id, [FromBody] UpdateBuildingRequest request, CancellationToken ct) =>
         Ok(await buildings.UpdateAsync(id, request, ct));
 
-    [EndpointSummary("Delete or deactivate a building")]
-    [EndpointDescription("Admin only (DormitoryAdmin). Hard delete without dependent data, otherwise deactivate; 409 while an active contract has not ended (BR-05).")]
+    [EndpointSummary("Delete a building")]
+    [EndpointDescription("Admin only (DormitoryAdmin). Hard delete only while the building has no rooms; otherwise 409 (BR-05) asking to delete the rooms first or set it Inactive via PUT. Never deactivates by itself (D-101).")]
     [HttpDelete("{id:int}")]
     [Authorize(Roles = Roles.DormitoryAdmin)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

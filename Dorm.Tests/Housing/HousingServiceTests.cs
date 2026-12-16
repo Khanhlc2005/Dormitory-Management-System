@@ -156,15 +156,13 @@ public class HousingServiceTests(PostgresFixture pg) : IClassFixture<PostgresFix
     public async Task BR05_Deactivate_WhenContractsEndedOrTerminated_IsAllowed()
     {
         await using var db = await DbAsync();
-        var (building, room) = await ArrangeRoomAsync(db);
+        var (building, room) = await ArrangeRoomAsync(db, capacity: 2);
         await AddContractAsync(db, room, Today.AddMonths(-2), Today.AddDays(-1));
         await AddContractAsync(db, room, Today.AddMonths(-1), Today.AddDays(-1), ContractStatus.Terminated);
 
         (await Rooms(db).UpdateAsync(room.Id, new UpdateRoomRequest("R101", 1, 4, 1_000_000, false))).IsActive.Should().BeFalse();
-        await Buildings(db).DeleteAsync(building.Id);
-
-        await using var check = pg.NewContext();
-        (await check.Buildings.SingleAsync(b => b.Id == building.Id)).IsActive.Should().BeFalse("toa co phong -> vo hieu hoa, khong xoa cung");
+        (await Buildings(db).UpdateAsync(building.Id, new UpdateBuildingRequest(building.Code, "Toa test", null, false)))
+            .IsActive.Should().BeFalse();
     }
 
     [DockerFact]
@@ -273,7 +271,7 @@ public class HousingServiceTests(PostgresFixture pg) : IClassFixture<PostgresFix
         room.IsActive = false;
         await db.SaveChangesAsync();
 
-        var list = await Rooms(db).ListAsync(new RoomListQuery { BuildingId = building.Id, From = Today, To = Today.AddDays(30) });
+        var list = await Rooms(db).ListAsync(new RoomListQuery { BuildingId = building.Id, Status = "All", From = Today, To = Today.AddDays(30) });
         list.Items.Single().IsAvailable.Should().BeFalse();
     }
 
@@ -292,19 +290,86 @@ public class HousingServiceTests(PostgresFixture pg) : IClassFixture<PostgresFix
     // ---------- Quy uoc xoa (D-05), trung, 404 ----------
 
     [DockerFact]
-    public async Task Delete_RoomWithoutContracts_IsHardDelete_RoomWithContract_IsDeactivated()
+    public async Task D101_Delete_RoomNeverUsed_IsHardDeleted_WithItsFurniture()
     {
         await using var db = await DbAsync();
-        var (_, empty) = await ArrangeRoomAsync(db);
-        var (_, used) = await ArrangeRoomAsync(db);
-        await AddContractAsync(db, used, Today.AddMonths(-3), Today.AddMonths(-2));
+        var (_, room) = await ArrangeRoomAsync(db);
+        db.Add(new RoomFurniture { RoomId = room.Id, Name = "Desk", Quantity = 2, Status = FurnitureStatus.Available });
+        await db.SaveChangesAsync();
 
-        await Rooms(db).DeleteAsync(empty.Id);
-        await Rooms(db).DeleteAsync(used.Id);
+        await Rooms(db).DeleteAsync(room.Id);
 
         await using var check = pg.NewContext();
-        (await check.Rooms.AnyAsync(r => r.Id == empty.Id)).Should().BeFalse();
-        (await check.Rooms.SingleAsync(r => r.Id == used.Id)).IsActive.Should().BeFalse();
+        (await check.Rooms.AnyAsync(r => r.Id == room.Id)).Should().BeFalse();
+        (await check.RoomFurniture.AnyAsync(f => f.RoomId == room.Id)).Should().BeFalse();
+    }
+
+    [DockerFact]
+    public async Task D101_Delete_RoomEverUsed_Returns409_WithInactiveHint_AndStaysActive()
+    {
+        await using var db = await DbAsync();
+        var (_, room) = await ArrangeRoomAsync(db);
+        await AddContractAsync(db, room, Today.AddMonths(-3), Today.AddMonths(-2)); // da het han van chan xoa
+
+        var ex = (await Rooms(db).Invoking(s => s.DeleteAsync(room.Id)).Should().ThrowAsync<HousingException>()).Which;
+        ex.StatusCode.Should().Be(409);
+        ex.RuleCode.Should().Be("BR-05");
+        ex.Message.Should().Contain("BR-05").And.Contain("Inactive");
+
+        await using var check = pg.NewContext();
+        (await check.Rooms.SingleAsync(r => r.Id == room.Id)).IsActive.Should().BeTrue("Delete khong tu chuyen Inactive");
+    }
+
+    [DockerFact]
+    public async Task D101_Delete_BuildingWithRooms_Returns409_EmptyBuilding_IsHardDeleted()
+    {
+        await using var db = await DbAsync();
+        var (withRoom, _) = await ArrangeRoomAsync(db);
+        var empty = new Building { Code = NewCode(), Name = "Toa trong" };
+        db.Add(empty);
+        await db.SaveChangesAsync();
+
+        var ex = (await Buildings(db).Invoking(s => s.DeleteAsync(withRoom.Id)).Should().ThrowAsync<HousingException>()).Which;
+        ex.StatusCode.Should().Be(409);
+        ex.RuleCode.Should().Be("BR-05");
+        ex.Message.Should().Contain("rooms").And.Contain("Inactive");
+        await Buildings(db).DeleteAsync(empty.Id);
+
+        await using var check = pg.NewContext();
+        (await check.Buildings.SingleAsync(b => b.Id == withRoom.Id)).IsActive.Should().BeTrue();
+        (await check.Buildings.AnyAsync(b => b.Id == empty.Id)).Should().BeFalse();
+    }
+
+    // ---------- D-102: mac dinh chi Active ----------
+
+    [DockerFact]
+    public async Task D102_Lists_DefaultToActive_AndStatusSelectsInactiveOrAll()
+    {
+        await using var db = await DbAsync();
+        var (building, active) = await ArrangeRoomAsync(db);
+        var inactive = new Room { BuildingId = building.Id, RoomNumber = "R102", Floor = 1, Capacity = 2, MonthlyRentPerPerson = 1, IsActive = false };
+        var off = new Building { Code = NewCode() + "X", Name = "Toa tat", IsActive = false };
+        db.AddRange(inactive, off);
+        await db.SaveChangesAsync();
+
+        async Task<int[]> RoomIds(string? status, bool? isActive = null) =>
+            (await Rooms(db).ListAsync(new RoomListQuery { BuildingId = building.Id, Status = status, IsActive = isActive }))
+                .Items.Select(r => r.Id).Order().ToArray();
+
+        (await RoomIds(null)).Should().Equal(active.Id);
+        (await RoomIds("active")).Should().Equal(active.Id);
+        (await RoomIds("Inactive")).Should().Equal(inactive.Id);
+        (await RoomIds("All")).Should().Equal(new[] { active.Id, inactive.Id }.Order());
+        (await RoomIds("Active", isActive: false)).Should().Equal(new[] { inactive.Id }, "isActive cu thang status");
+
+        async Task<IEnumerable<int>> BuildingIds(string? status) =>
+            (await Buildings(db).ListAsync(new BuildingListQuery { Search = off.Code, Status = status })).Items.Select(b => b.Id);
+        (await BuildingIds(null)).Should().BeEmpty();
+        (await BuildingIds("Inactive")).Should().Equal(off.Id);
+        (await BuildingIds("All")).Should().Equal(off.Id);
+
+        await ((Func<Task>)(() => Rooms(db).ListAsync(new RoomListQuery { Status = "Deleted" }))).Should().ThrowAsync<ValidationException>();
+        await ((Func<Task>)(() => Buildings(db).ListAsync(new BuildingListQuery { Status = "x" }))).Should().ThrowAsync<ValidationException>();
     }
 
     [DockerFact]

@@ -34,7 +34,7 @@ public class BuildingService(
         await listValidator.ValidateAndThrowAsync(query, ct);
 
         var q = db.Buildings.AsNoTracking();
-        if (query.IsActive is { } isActive) q = q.Where(b => b.IsActive == isActive);
+        q = q.ByActivity(query.IsActive, query.Status, b => b.IsActive, b => !b.IsActive);
         var search = query.Search?.Trim();
         if (!string.IsNullOrEmpty(search))
         {
@@ -95,22 +95,25 @@ public class BuildingService(
         return await GetAsync(id, ct);
     }
 
-    /// <summary>D-05: chua co phong -> xoa cung; da co phong -> vo hieu hoa (tuan BR-05).</summary>
+    /// <summary>
+    /// D-101: chi xoa cung toa chua co phong nao; con phong thi 409 BR-05 va huong dan xoa het phong hoac chuyen Inactive.
+    /// Khong tu chuyen Inactive.
+    /// </summary>
     public async Task DeleteAsync(int id, CancellationToken ct = default)
     {
-        var building = await db.Buildings.FirstOrDefaultAsync(b => b.Id == id, ct) ?? throw NotFound(id);
-
-        if (!await db.Rooms.AnyAsync(r => r.BuildingId == id, ct))
-        {
-            await db.HardDeleteOrDeactivateAsync(building, b => b.IsActive = false, ct);
-            return;
-        }
-        if (!building.IsActive) return;
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         await db.LockBuildingAsync(id, ct);
-        await EnsureNoActiveContractsAsync(id, ct);
-        building.IsActive = false;
-        await db.SaveChangesAsync(ct);
+        var building = await db.Buildings.FirstOrDefaultAsync(b => b.Id == id, ct) ?? throw NotFound(id);
+        if (await db.Rooms.AnyAsync(r => r.BuildingId == id, ct))
+            throw HousingException.Rule("BR-05",
+                $"Building {building.Code} still has rooms, so it cannot be deleted. Delete its rooms first, or set the building to Inactive.");
+
+        try { await db.Buildings.Where(b => b.Id == id).ExecuteDeleteAsync(ct); }
+        catch (Exception ex) when (HousingDb.IsForeignKeyViolation(ex))
+        {
+            throw HousingException.Rule("BR-05",
+                $"Building {building.Code} is referenced by other data, so it cannot be deleted. Set it to Inactive instead.");
+        }
         await tx.CommitAsync(ct);
     }
 
