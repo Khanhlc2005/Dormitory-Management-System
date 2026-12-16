@@ -8,9 +8,10 @@ Lập ngày 2026-12-15, Phase 09; cập nhật 2026-12-16 theo D-98..D-102 (hợ
 
 | BR | Quy tắc tóm tắt | Test (tên, file) | Loại | Kết quả |
 |---|---|---|---|---|
-| BR-01 | Capacity 1..20 (D-98: không còn thêm giường) | `BR01_CreateRoom_WithCapacityZero_Returns400` (HousingApiTests.cs) | integration | 1/1 đạt |
-| BR-01 | Capacity 1..20 (D-98: không còn thêm giường) | `BR01_CreateRoom_WithCapacityZero_IsValidationError` (HousingServiceTests.cs) | integration | 1/1 đạt |
-| BR-01 | Capacity 1..20 (D-98: không còn thêm giường) | `BR01_CreateRoom_CapacityBelowOne_IsInvalid` (HousingValidatorTests.cs) | unit | 2/2 đạt |
+| BR-01 | Capacity 1..20; mỗi phòng giữ dòng nội thất Bed với tổng >= Capacity (D-103) | `BR01_deleting_the_Bed_row_that_keeps_the_total_at_capacity_returns_409` (FurnitureApiTests.cs) | integration | 1/1 đạt |
+| BR-01 | Capacity 1..20; mỗi phòng giữ dòng nội thất Bed với tổng >= Capacity (D-103) | `BR01_CreateRoom_WithCapacityZero_Returns400` (HousingApiTests.cs) | integration | 1/1 đạt |
+| BR-01 | Capacity 1..20; mỗi phòng giữ dòng nội thất Bed với tổng >= Capacity (D-103) | `BR01_CreateRoom_WithCapacityZero_IsValidationError` (HousingServiceTests.cs) | integration | 1/1 đạt |
+| BR-01 | Capacity 1..20; mỗi phòng giữ dòng nội thất Bed với tổng >= Capacity (D-103) | `BR01_CreateRoom_CapacityBelowOne_IsInvalid` (HousingValidatorTests.cs) | unit | 2/2 đạt |
 | BR-02 | Không giảm Capacity xuống dưới số hợp đồng chồng nhau nhiều nhất từ hôm nay | `BR02_capacity_cannot_drop_below_the_peak_of_overlapping_contracts_from_today` (ContractTests.cs) | integration | 1/1 đạt |
 | BR-02 | Không giảm Capacity xuống dưới số hợp đồng chồng nhau nhiều nhất từ hôm nay | `BR02_ReduceCapacity_BelowPeakOfOverlappingContracts_Returns409` (HousingServiceTests.cs) | integration | 1/1 đạt |
 | BR-02 | Không giảm Capacity xuống dưới số hợp đồng chồng nhau nhiều nhất từ hôm nay | `BR02_ReduceCapacity_IgnoresContractsThatAlreadyEnded` (HousingServiceTests.cs) | integration | 1/1 đạt |
@@ -55,7 +56,9 @@ Lập ngày 2026-12-15, Phase 09; cập nhật 2026-12-16 theo D-98..D-102 (hợ
 | D-101 | Xóa cứng chỉ khi chưa từng dùng, ngược lại 409 BR-05 | `D101_Delete_RoomNeverUsed_IsHardDeleted_WithItsFurniture` (HousingServiceTests.cs) | integration | 1/1 đạt |
 | D-101 | Xóa cứng chỉ khi chưa từng dùng, ngược lại 409 BR-05 | `D101_Delete_RoomEverUsed_Returns409_WithInactiveHint_AndStaysActive` (HousingServiceTests.cs) | integration | 1/1 đạt |
 | D-101 | Xóa cứng chỉ khi chưa từng dùng, ngược lại 409 BR-05 | `D101_Delete_BuildingWithRooms_Returns409_EmptyBuilding_IsHardDeleted` (HousingServiceTests.cs) | integration | 1/1 đạt |
-| D-102 | Danh sách mặc định Active; status=Active|Inactive|All | `D102_Lists_DefaultToActive_AndStatusSelectsInactiveOrAll` (HousingServiceTests.cs) | integration | 1/1 đạt |
+| D-102 | Danh sách mặc định Active; status=Active\|Inactive\|All | `D102_Lists_DefaultToActive_AndStatusSelectsInactiveOrAll` (HousingServiceTests.cs) | integration | 1/1 đạt |
+| D-103 | Dòng Bed tự tạo và tự bù theo Capacity, không xóa khi giảm | `D103_new_room_gets_Bed_equal_to_capacity_and_capacity_changes_top_up_but_never_remove` (FurnitureApiTests.cs) | integration | 1/1 đạt |
+| D-103 | Dòng Bed tự tạo và tự bù theo Capacity, không xóa khi giảm | `D103_Bed_can_move_between_available_and_broken_and_manual_add_only_accumulates` (FurnitureApiTests.cs) | integration | 1/1 đạt |
 
 ## Ca biên bắt buộc
 

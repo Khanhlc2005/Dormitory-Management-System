@@ -1826,7 +1826,7 @@
           ]
         },
         {
-          "name": "200 | list furniture",
+          "name": "200 | list furniture (Bed row created with the room)",
           "request": {
             "method": "GET",
             "header": [],
@@ -1860,7 +1860,48 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status 200', () => pm.response.to.have.status(200));",
-                  "pm.test('two rows', () => pm.expect(pm.response.json().length).to.eql(2));"
+                  "pm.test('Bed row plus two desk rows', () => pm.expect(pm.response.json().length).to.eql(3));",
+                  "pm.test('Bed = Capacity (D-103)', () => { const bed = pm.response.json().find(f => f.name === 'Bed'); pm.expect(bed.quantity).to.eql(1); pm.collectionVariables.set('bedFurnitureId', bed.id); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "409 BR-01 | delete the Bed row",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/furniture/{{bedFurnitureId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "furniture",
+                "{{bedFurnitureId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', () => pm.response.to.have.status(409));",
+                  "pm.test('ruleCode BR-01', () => pm.expect(pm.response.json().ruleCode).to.eql('BR-01'));"
                 ]
               }
             }
