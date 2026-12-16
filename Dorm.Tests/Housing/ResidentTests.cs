@@ -119,11 +119,11 @@ public class ResidentApiTests(PostgresFixture pg) : IClassFixture<PostgresFixtur
         var room = new Room
         {
             Building = new Building { Code = "R" + Guid.NewGuid().ToString("N")[..8].ToUpperInvariant(), Name = "Toa test" },
-            RoomNumber = "R101", Floor = 1, Capacity = 2, MonthlyRentPerBed = 1_000_000,
+            RoomNumber = "R101", Floor = 1, Capacity = 2, MonthlyRentPerPerson = 1_000_000,
         };
         return new Contract
         {
-            ResidentId = residentId, Bed = new Bed { Room = room, BedCode = "R101-1" },
+            ResidentId = residentId, Room = room,
             StartDate = start, EndDate = end, MonthlyRent = 1_000_000,
         };
     }

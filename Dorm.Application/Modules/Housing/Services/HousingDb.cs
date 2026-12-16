@@ -8,7 +8,7 @@ using Npgsql;
 
 namespace Dorm.Application.Modules.Housing.Services;
 
-/// <summary>Tien ich chung cua 3 service Building/Room/Bed.</summary>
+/// <summary>Tien ich chung cua cac service Building/Room/Contract.</summary>
 internal static class HousingDb
 {
     /// <summary>Sap xep theo cot da qua whitelist, luon ThenBy(Id) de phan trang on dinh.</summary>
@@ -38,14 +38,11 @@ internal static class HousingDb
     }
 
     /// <summary>
-    /// Khoa dong (SELECT ... FOR UPDATE) trong transaction dang mo. Dung cho Room (BR-01/BR-02: them giuong
-    /// va giam Capacity cung luc) va Bed (BR-04; Phase 06 tao hop dong cung khoa dong Bed, BR-14).
+    /// Khoa dong (SELECT ... FOR UPDATE) trong transaction dang mo. Dung cho Room (D-99: tao hop dong
+    /// va giam Capacity cung luc, BR-14) va noi that (D-100).
     /// </summary>
     public static Task LockRoomAsync(this AppDbContext db, int roomId, CancellationToken ct) =>
         db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"Rooms\" WHERE \"Id\" = {roomId} FOR UPDATE", ct);
-
-    public static Task LockBedAsync(this AppDbContext db, int bedId, CancellationToken ct) =>
-        db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"Beds\" WHERE \"Id\" = {bedId} FOR UPDATE", ct);
 
     /// <summary>
     /// Tao hop dong khoa FOR SHARE dong Room va Building: PUT/DELETE vo hieu hoa (FOR UPDATE) phai cho nhau
@@ -65,7 +62,7 @@ internal static class HousingDb
     public static bool IsForeignKeyViolation(DbUpdateException ex) =>
         ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation };
 
-    /// <summary>Duyet, tu choi, chuyen Inactive; Phase 06 tao hop dong khoa Bed truoc, Resident sau.</summary>
+    /// <summary>Duyet, tu choi, chuyen Inactive; tao hop dong khoa Room truoc, Resident sau (D-99).</summary>
     public static Task LockResidentAsync(this AppDbContext db, int residentId, CancellationToken ct) =>
         db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"Residents\" WHERE \"Id\" = {residentId} FOR UPDATE", ct);
 

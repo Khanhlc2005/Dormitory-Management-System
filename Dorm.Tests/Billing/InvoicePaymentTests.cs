@@ -43,16 +43,15 @@ public class InvoicePaymentTests(PostgresFixture pg) : IClassFixture<PostgresFix
     {
         var k = Key();
         var building = new Building { Code = $"B{k}", Name = "Test" };
-        var room = new Room { Building = building, RoomNumber = "101", Floor = 1, Capacity = 4, MonthlyRentPerBed = 1_000_000 };
+        var room = new Room { Building = building, RoomNumber = "101", Floor = 1, Capacity = 4, MonthlyRentPerPerson = 1_000_000 };
         var user = new AppUser { UserName = $"r{k}@dorm.test", Email = $"r{k}@dorm.test", FullName = $"Resident {k}" };
         var resident = new Resident
         {
             User = user, StudentCode = $"S{k}", FullName = $"Resident {k}", DateOfBirth = new(2005, 1, 1),
             Phone = "0900000000", Email = $"s{k}@dorm.test", Status = ResidentStatus.Approved,
         };
-        var bed = new Bed { Room = room, BedCode = $"B{k}"[..6] };
-        var contract = new Contract { Resident = resident, Bed = bed, StartDate = new(2026, 9, 1), EndDate = new(2027, 6, 30), MonthlyRent = 1_000_000 };
-        c.Db.AddRange(building, room, user, resident, bed, contract);
+        var contract = new Contract { Resident = resident, Room = room, StartDate = new(2026, 9, 1), EndDate = new(2027, 6, 30), MonthlyRent = 1_000_000 };
+        c.Db.AddRange(building, room, user, resident, contract);
         await c.Db.SaveChangesAsync();
 
         var issueDate = issue ?? new DateOnly(2026, 12, 1);

@@ -56,9 +56,9 @@ public static class ServiceSeed
                 c.Status == ContractStatus.Active &&
                 c.StartDate <= today &&
                 today <= c.EndDate &&
-                c.Bed.Room.IsActive &&
-                c.Bed.Room.Building.IsActive)
-            .Select(c => c.Bed.Room)
+                c.Room.IsActive &&
+                c.Room.Building.IsActive)
+            .Select(c => c.Room)
             .FirstOrDefaultAsync();
 
         if (room is null)

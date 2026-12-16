@@ -11,10 +11,10 @@ public class RoomConfiguration : IEntityTypeConfiguration<Room>
         b.ToTable("Rooms", t =>
         {
             t.HasCheckConstraint("ck_room_capacity", "\"Capacity\" >= 1");
-            t.HasCheckConstraint("ck_room_rent", "\"MonthlyRentPerBed\" > 0");
+            t.HasCheckConstraint("ck_room_rent", "\"MonthlyRentPerPerson\" > 0");
         });
         b.Property(x => x.RoomNumber).HasMaxLength(20).IsRequired();
-        b.Property(x => x.MonthlyRentPerBed).HasColumnType("numeric(18,0)");
+        b.Property(x => x.MonthlyRentPerPerson).HasColumnType("numeric(18,0)");
         b.HasIndex(x => new { x.BuildingId, x.RoomNumber }).IsUnique();
         b.HasOne(x => x.Building).WithMany(x => x.Rooms)
             .HasForeignKey(x => x.BuildingId).OnDelete(DeleteBehavior.Restrict);

@@ -58,7 +58,7 @@ public class HousingApiTests(PostgresFixture pg) : IClassFixture<PostgresFixture
         (await staff.GetAsync("/api/buildings")).StatusCode.Should().Be(HttpStatusCode.OK);
 
         var finance = await ClientAsAsync(factory, "finance@dorm.test");
-        (await finance.DeleteAsync("/api/beds/1")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await finance.DeleteAsync("/api/rooms/1")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
     [DockerFact]
@@ -85,35 +85,22 @@ public class HousingApiTests(PostgresFixture pg) : IClassFixture<PostgresFixture
     }
 
     [DockerFact]
-    public async Task BR01_AddBed_WhenAtCapacity_Returns409_ProblemDetails_WithRuleCode()
+    public async Task BR01_CreateRoom_WithCapacityZero_Returns400()
     {
         await using var factory = CreateFactory();
         var admin = await ClientAsAsync(factory, "admin@dorm.test");
 
         var building = await (await admin.PostAsJsonAsync("/api/buildings", new CreateBuildingRequest(NewCode(), "Toa", null)))
             .Content.ReadFromJsonAsync<BuildingDto>();
-        var roomRes = await admin.PostAsJsonAsync("/api/rooms", new CreateRoomRequest(building!.Id, "X101", 1, 1, 1_000_000));
-        roomRes.StatusCode.Should().Be(HttpStatusCode.Created);
-        var room = await roomRes.Content.ReadFromJsonAsync<RoomDto>();
-
-        var bed = await admin.PostAsJsonAsync($"/api/rooms/{room!.Id}/beds", new CreateBedRequest("X101-1"));
-        bed.StatusCode.Should().Be(HttpStatusCode.Created);
-        bed.Headers.Location.Should().NotBeNull();
-
-        var overflow = await admin.PostAsJsonAsync($"/api/rooms/{room.Id}/beds", new CreateBedRequest("X101-2"));
-        overflow.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        overflow.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
-        using var problem = JsonDocument.Parse(await overflow.Content.ReadAsStringAsync());
-        problem.RootElement.GetProperty("ruleCode").GetString().Should().Be("BR-01");
-        problem.RootElement.GetProperty("status").GetInt32().Should().Be(409);
-        problem.RootElement.GetProperty("detail").GetString().Should().StartWith("BR-01");
+        var ok = await admin.PostAsJsonAsync("/api/rooms", new CreateRoomRequest(building!.Id, "X101", 1, 1, 1_000_000));
+        ok.StatusCode.Should().Be(HttpStatusCode.Created);
 
         var badRoom = await admin.PostAsJsonAsync("/api/rooms", new CreateRoomRequest(building.Id, "X102", 1, 0, 1_000_000));
         badRoom.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
     [DockerFact]
-    public async Task HousingSeed_v1_creates_3_buildings_18_rooms_72_beds_and_is_idempotent()
+    public async Task HousingSeed_v1_creates_3_buildings_18_rooms_and_is_idempotent()
     {
         // Khoi dong 2 lan: lan 2 khong them gi (idempotent).
         await using (var first = CreateFactory()) await first.CreateClient().GetAsync("/health");
@@ -125,16 +112,14 @@ public class HousingApiTests(PostgresFixture pg) : IClassFixture<PostgresFixture
         var seededRooms = db.Rooms.Where(r => codes.Contains(r.Building.Code));
         (await db.Buildings.CountAsync(b => codes.Contains(b.Code))).Should().Be(3);
         (await seededRooms.CountAsync()).Should().Be(18);
-        (await db.Beds.CountAsync(b => codes.Contains(b.Room.Building.Code))).Should().Be(72);
-        (await db.Beds.CountAsync(b => codes.Contains(b.Room.Building.Code) && b.Status == BedStatus.Maintenance)).Should().Be(3);
         (await seededRooms.Where(r => !r.IsActive).Select(r => r.RoomNumber).ToListAsync()).Should().Equal("C203");
 
         var a101 = await seededRooms.SingleAsync(r => r.RoomNumber == "A101");
-        a101.MonthlyRentPerBed.Should().Be(1_200_000m);
+        a101.MonthlyRentPerPerson.Should().Be(1_200_000m);
         a101.Capacity.Should().Be(4);
 
-        // Qua API: phong A101 co 4 giuong, chua ai o (chua co hop dong mau o v1).
-        var detail = await admin.GetFromJsonAsync<RoomDetailDto>($"/api/rooms/{a101.Id}");
-        detail!.Beds.Should().HaveCount(4).And.OnlyContain(b => !b.IsOccupied);
+        // Qua API: phong A101 chua ai o (chua co hop dong mau o v1).
+        var detail = await admin.GetFromJsonAsync<RoomDto>($"/api/rooms/{a101.Id}");
+        detail!.Should().Match<RoomDto>(r => r.Capacity == 4 && r.CurrentOccupants == 0 && !r.IsOccupied);
     }
 }

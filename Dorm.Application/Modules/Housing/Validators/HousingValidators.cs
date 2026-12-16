@@ -1,6 +1,5 @@
 using Dorm.Application.Common;
 using Dorm.Application.Modules.Housing.Dtos;
-using Dorm.Infrastructure.Modules.Housing.Entities;
 using FluentValidation;
 
 namespace Dorm.Application.Modules.Housing.Validators;
@@ -35,8 +34,17 @@ public class BuildingListQueryValidator() : ListQueryValidator<BuildingListQuery
 {
 }
 
-public class RoomListQueryValidator() : ListQueryValidator<RoomListQuery>(RoomSorts.All)
+public class RoomListQueryValidator : ListQueryValidator<RoomListQuery>
 {
+    public RoomListQueryValidator() : base(RoomSorts.All)
+    {
+        RuleFor(x => x.From).Must((q, from) => from.HasValue == q.To.HasValue)
+            .WithMessage("Send both from and to, or neither.");
+        RuleFor(x => x.To).Must((q, to) => !q.From.HasValue || !to.HasValue || q.From <= to)
+            .WithMessage("to must be on or after from.");
+        RuleFor(x => x.Available).Must((q, available) => available != true || q.From.HasValue)
+            .WithMessage("available=true needs from and to.");
+    }
 }
 
 public static class BuildingSorts
@@ -48,8 +56,8 @@ public static class BuildingSorts
 public static class RoomSorts
 {
     public const string RoomNumber = "roomNumber", Building = "building", Floor = "floor",
-        Capacity = "capacity", MonthlyRentPerBed = "monthlyRentPerBed";
-    public static readonly string[] All = [RoomNumber, Building, Floor, Capacity, MonthlyRentPerBed];
+        Capacity = "capacity", MonthlyRentPerPerson = "monthlyRentPerPerson";
+    public static readonly string[] All = [RoomNumber, Building, Floor, Capacity, MonthlyRentPerPerson];
 }
 
 public class CreateBuildingRequestValidator : AbstractValidator<CreateBuildingRequest>
@@ -86,7 +94,7 @@ internal static class RoomRules
         v.RuleFor(capacity).InclusiveBetween(1, HousingFormats.MaxCapacity)
             .WithMessage($"BR-01: Capacity phai tu 1 den {HousingFormats.MaxCapacity}.");
         v.RuleFor(rent).GreaterThan(0).LessThanOrEqualTo(HousingFormats.MaxRent)
-            .Must(r => r == decimal.Truncate(r)).WithMessage("MonthlyRentPerBed la so nguyen VND.");
+            .Must(r => r == decimal.Truncate(r)).WithMessage("MonthlyRentPerPerson la so nguyen VND.");
     }
 }
 
@@ -95,48 +103,12 @@ public class CreateRoomRequestValidator : AbstractValidator<CreateRoomRequest>
     public CreateRoomRequestValidator()
     {
         RuleFor(x => x.BuildingId).GreaterThan(0);
-        RoomRules.Apply(this, x => x.RoomNumber, x => x.Floor, x => x.Capacity, x => x.MonthlyRentPerBed);
+        RoomRules.Apply(this, x => x.RoomNumber, x => x.Floor, x => x.Capacity, x => x.MonthlyRentPerPerson);
     }
 }
 
 public class UpdateRoomRequestValidator : AbstractValidator<UpdateRoomRequest>
 {
     public UpdateRoomRequestValidator() =>
-        RoomRules.Apply(this, x => x.RoomNumber, x => x.Floor, x => x.Capacity, x => x.MonthlyRentPerBed);
-}
-
-public class CreateBedRequestValidator : AbstractValidator<CreateBedRequest>
-{
-    public CreateBedRequestValidator() =>
-        RuleFor(x => x.BedCode).NotEmpty().MaximumLength(20).Matches(HousingFormats.CodePattern).WithMessage(HousingFormats.CodeMessage);
-}
-
-public class UpdateBedRequestValidator : AbstractValidator<UpdateBedRequest>
-{
-    public UpdateBedRequestValidator()
-    {
-        RuleFor(x => x.BedCode).NotEmpty().MaximumLength(20).Matches(HousingFormats.CodePattern).WithMessage(HousingFormats.CodeMessage);
-        RuleFor(x => x.Status).Must(BedStatusNames.IsValid).WithMessage("Status chi nhan Available hoac Maintenance.");
-    }
-}
-
-public class BedListQueryValidator : AbstractValidator<BedListQuery>
-{
-    public BedListQueryValidator()
-    {
-        RuleFor(x => x.From).Must((q, from) => from.HasValue == q.To.HasValue)
-            .WithMessage("Phai truyen ca from va to, hoac bo ca hai.");
-        RuleFor(x => x.To).Must((q, to) => !q.From.HasValue || !to.HasValue || q.From <= to)
-            .WithMessage("to phai >= from.");
-    }
-}
-
-/// <summary>So ten enum (khong phan biet hoa thuong), khong dung Enum.TryParse vi no nhan ca so ("1").</summary>
-public static class BedStatusNames
-{
-    public static bool IsValid(string? value) =>
-        value is not null && Enum.GetNames<BedStatus>().Contains(value, StringComparer.OrdinalIgnoreCase);
-
-    public static BedStatus Parse(string value) =>
-        Enum.GetValues<BedStatus>().Single(s => s.ToString().Equals(value, StringComparison.OrdinalIgnoreCase));
+        RoomRules.Apply(this, x => x.RoomNumber, x => x.Floor, x => x.Capacity, x => x.MonthlyRentPerPerson);
 }

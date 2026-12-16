@@ -74,41 +74,35 @@ public class RepairAndAuditApiTests(PostgresFixture pg) : IClassFixture<Postgres
                         && c.Status == ContractStatus.Active
                         && c.StartDate <= today
                         && c.EndDate >= today)
-            .Select(c => (int?)c.Bed.RoomId)
+            .Select(c => (int?)c.RoomId)
             .FirstOrDefaultAsync();
 
         if (activeRoomId is null)
         {
-            var bed = await db.Beds
-                .Include(b => b.Room)
-                .FirstOrDefaultAsync(b => b.Status == BedStatus.Available && b.Room.IsActive);
+            var room = await db.Rooms.FirstOrDefaultAsync(r => r.IsActive && r.Building.IsActive);
 
-            if (bed is null)
+            if (room is null)
             {
                 var bld = new Building { Code = "T1", Name = "Test Hall", Address = "Test St", IsActive = true };
                 db.Buildings.Add(bld);
                 await db.SaveChangesAsync();
 
-                var room = new Room { BuildingId = bld.Id, RoomNumber = "T101", Floor = 1, Capacity = 4, MonthlyRentPerBed = 1_200_000m, IsActive = true };
+                room = new Room { BuildingId = bld.Id, RoomNumber = "T101", Floor = 1, Capacity = 4, MonthlyRentPerPerson = 1_200_000m, IsActive = true };
                 db.Rooms.Add(room);
-                await db.SaveChangesAsync();
-
-                bed = new Bed { RoomId = room.Id, BedCode = "T101-1", Status = BedStatus.Available, Room = room };
-                db.Beds.Add(bed);
                 await db.SaveChangesAsync();
             }
 
             db.Contracts.Add(new Contract
             {
                 ResidentId = resident.Id,
-                BedId = bed.Id,
+                RoomId = room.Id,
                 StartDate = today.AddMonths(-1),
                 EndDate = today.AddMonths(3),
-                MonthlyRent = bed.Room.MonthlyRentPerBed,
+                MonthlyRent = room.MonthlyRentPerPerson,
                 Status = ContractStatus.Active,
             });
             await db.SaveChangesAsync();
-            activeRoomId = bed.RoomId;
+            activeRoomId = room.Id;
         }
 
         await ServiceSeed.SeedAsync(scope.ServiceProvider);
@@ -185,7 +179,7 @@ public class RepairAndAuditApiTests(PostgresFixture pg) : IClassFixture<Postgres
                 RoomNumber = "Z" + Random.Shared.Next(100, 999),
                 Floor = 2,
                 Capacity = 4,
-                MonthlyRentPerBed = 1_200_000m,
+                MonthlyRentPerPerson = 1_200_000m,
                 IsActive = true,
             };
             db.Rooms.Add(otherRoom);
@@ -223,7 +217,7 @@ public class RepairAndAuditApiTests(PostgresFixture pg) : IClassFixture<Postgres
     [InlineData(0, true)]
     [InlineData(10, true)]
     [InlineData(-1, false)]
-    public async Task Repair_BR36_terminated_contract_counts_until_EndDate(int endOffsetDays, bool stillHoldsBed)
+    public async Task Repair_BR36_terminated_contract_counts_until_EndDate(int endOffsetDays, bool stillHoldsRoom)
     {
         await using var factory = CreateFactory();
         await EnsureTestHousingAndServiceSeedAsync(factory);
@@ -242,8 +236,7 @@ public class RepairAndAuditApiTests(PostgresFixture pg) : IClassFixture<Postgres
             (await users.AddToRoleAsync(user, Roles.Resident)).Succeeded.Should().BeTrue();
 
             var building = new Building { Code = "D" + tag, Name = "D-90 Hall", Address = "Test St", IsActive = true };
-            var room = new Room { Building = building, RoomNumber = "D101", Floor = 1, Capacity = 4, MonthlyRentPerBed = 1_200_000m, IsActive = true };
-            var bed = new Bed { Room = room, BedCode = "D101-1", Status = BedStatus.Available };
+            var room = new Room { Building = building, RoomNumber = "D101", Floor = 1, Capacity = 4, MonthlyRentPerPerson = 1_200_000m, IsActive = true };
             var resident = new Resident
             {
                 UserId = user.Id,
@@ -257,7 +250,7 @@ public class RepairAndAuditApiTests(PostgresFixture pg) : IClassFixture<Postgres
             db.Contracts.Add(new Contract
             {
                 Resident = resident,
-                Bed = bed,
+                Room = room,
                 StartDate = today.AddMonths(-1),
                 EndDate = today.AddDays(endOffsetDays),
                 MonthlyRent = 1_200_000m,
@@ -274,7 +267,7 @@ public class RepairAndAuditApiTests(PostgresFixture pg) : IClassFixture<Postgres
         var rooms = await client.GetFromJsonAsync<List<RepairRoomOptionDto>>("/api/repairs/available-rooms");
         var create = await client.PostAsJsonAsync("/api/repairs", new CreateRepairRequest(roomId, "Broken light", "Details"));
 
-        if (stillHoldsBed)
+        if (stillHoldsRoom)
         {
             rooms!.Select(r => r.Id).Should().Equal(roomId);
             create.StatusCode.Should().Be(HttpStatusCode.Created);

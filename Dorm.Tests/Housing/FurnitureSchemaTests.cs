@@ -19,7 +19,7 @@ public class FurnitureSchemaTests(PostgresFixture pg) : IClassFixture<PostgresFi
         var room = new Room
         {
             Building = new Building { Code = ContractData.NewCode(), Name = "Toa test" },
-            RoomNumber = "F101", Floor = 1, Capacity = 4, MonthlyRentPerBed = 1_000_000,
+            RoomNumber = "F101", Floor = 1, Capacity = 4, MonthlyRentPerPerson = 1_000_000,
         };
         db.Add(room);
         await db.SaveChangesAsync();

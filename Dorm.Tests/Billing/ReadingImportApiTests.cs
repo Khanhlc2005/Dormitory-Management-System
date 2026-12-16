@@ -102,7 +102,7 @@ public class ReadingImportApiTests(PostgresFixture pg) : IClassFixture<PostgresF
                 db.Tariffs.Add(new Tariff { Code = "E-API", UtilityType = UtilityType.Electricity, UnitPrice = 3500, EffectiveFrom = new(2026, 1, 1) });
             buildingCode = "B" + Guid.NewGuid().ToString("N")[..8].ToUpperInvariant();
             var building = new Building { Code = buildingCode, Name = "Api test" };
-            db.AddRange(building, new Room { Building = building, RoomNumber = "101", Floor = 1, Capacity = 4, MonthlyRentPerBed = 1_200_000 });
+            db.AddRange(building, new Room { Building = building, RoomNumber = "101", Floor = 1, Capacity = 4, MonthlyRentPerPerson = 1_200_000 });
             await db.SaveChangesAsync();
         }
 

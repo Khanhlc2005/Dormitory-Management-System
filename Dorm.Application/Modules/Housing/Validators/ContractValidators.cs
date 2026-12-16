@@ -35,7 +35,7 @@ public class CreateContractRequestValidator : AbstractValidator<CreateContractRe
     public CreateContractRequestValidator()
     {
         RuleFor(x => x.ResidentId).GreaterThan(0);
-        RuleFor(x => x.BedId).GreaterThan(0);
+        RuleFor(x => x.RoomId).GreaterThan(0);
         RuleFor(x => x.StartDate).InclusiveBetween(MinDate, MaxDate);
         RuleFor(x => x.EndDate).InclusiveBetween(MinDate, MaxDate);
         RuleFor(x => x.EndDate)

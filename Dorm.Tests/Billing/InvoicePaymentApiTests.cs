@@ -75,22 +75,21 @@ public class InvoicePaymentApiTests(PostgresFixture pg) : IClassFixture<Postgres
         var today = VietnamTime.Today(TimeProvider.System);
         var k = Guid.NewGuid().ToString("N")[..8].ToUpperInvariant();
         var building = new Building { Code = $"P{k}", Name = "Api" };
-        var room = new Room { Building = building, RoomNumber = "101", Floor = 1, Capacity = 4, MonthlyRentPerBed = 1_000_000 };
+        var room = new Room { Building = building, RoomNumber = "101", Floor = 1, Capacity = 4, MonthlyRentPerPerson = 1_000_000 };
         var user = new AppUser { UserName = $"p{k}@dorm.test", Email = $"p{k}@dorm.test", FullName = "Resident" };
         var resident = new Resident
         {
             User = user, StudentCode = $"P{k}", FullName = "Resident", DateOfBirth = new(2005, 1, 1),
             Phone = "0900000000", Email = $"pr{k}@dorm.test", Status = ResidentStatus.Approved,
         };
-        var bed = new Bed { Room = room, BedCode = $"B{k}"[..6] };
-        var contract = new Contract { Resident = resident, Bed = bed, StartDate = today.AddMonths(-3), EndDate = today.AddMonths(6), MonthlyRent = 1_000_000 };
+        var contract = new Contract { Resident = resident, Room = room, StartDate = today.AddMonths(-3), EndDate = today.AddMonths(6), MonthlyRent = 1_000_000 };
         var invoice = new Invoice
         {
             InvoiceNo = $"INV-API-{k}", Contract = contract, Resident = resident, Room = room,
             Month = new DateOnly(today.Year, today.Month, 1).AddMonths(-1), IssueDate = today.AddDays(-1), DueDate = today.AddDays(9),
             TotalAmount = 1_000_000,
         };
-        db.AddRange(building, room, user, resident, bed, contract, invoice);
+        db.AddRange(building, room, user, resident, contract, invoice);
         await db.SaveChangesAsync();
         return invoice.Id;
     }

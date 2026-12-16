@@ -27,11 +27,9 @@ public class ContractService(
     IValidator<CreateContractRequest> createValidator,
     IValidator<TerminateContractRequest> terminateValidator) : IContractService
 {
-    /// <summary>Ten exclusion constraint trong migration M1_ContractNoOverlap.</summary>
-    public const string BedPeriodConstraint = "ex_contracts_bed_period";
+    /// <summary>Ten exclusion constraint trong migration M1_ContractNoOverlap (D-99: chi con constraint theo cu dan).</summary>
     public const string ResidentPeriodConstraint = "ex_contracts_resident_period";
 
-    private const string BedOverlapMessage = "The bed already has a contract that overlaps this period.";
     private const string ResidentOverlapMessage = "The resident already has a contract that overlaps this period.";
 
     public async Task<PagedResult<ContractDto>> ListAsync(ContractListQuery query, ResidentCaller caller, CancellationToken ct = default)
@@ -42,8 +40,7 @@ public class ContractService(
         var q = db.Contracts.AsNoTracking();
         if (caller.OwnUserId is { } own) q = q.Where(c => c.Resident.UserId == own);
         if (query.ResidentId is { } residentId) q = q.Where(c => c.ResidentId == residentId);
-        if (query.BedId is { } bedId) q = q.Where(c => c.BedId == bedId);
-        if (query.RoomId is { } roomId) q = q.Where(c => c.Bed.RoomId == roomId);
+        if (query.RoomId is { } roomId) q = q.Where(c => c.RoomId == roomId);
 
         // BR-16: Expired khong duoc luu, tinh tu EndDate.
         if (query.Status is { } status)
@@ -60,8 +57,7 @@ public class ContractService(
             var pattern = HousingDb.ContainsPattern(search);
             q = q.Where(c => EF.Functions.ILike(c.Resident.FullName, pattern, HousingDb.LikeEscapeCharacter)
                 || EF.Functions.ILike(c.Resident.StudentCode, pattern, HousingDb.LikeEscapeCharacter)
-                || EF.Functions.ILike(c.Bed.BedCode, pattern, HousingDb.LikeEscapeCharacter)
-                || EF.Functions.ILike(c.Bed.Room.RoomNumber, pattern, HousingDb.LikeEscapeCharacter));
+                || EF.Functions.ILike(c.Room.RoomNumber, pattern, HousingDb.LikeEscapeCharacter));
         }
 
         // Mac dinh: hop dong moi nhat truoc.
@@ -88,8 +84,9 @@ public class ContractService(
     }
 
     /// <summary>
-    /// BR-14: mot transaction, khoa dong Bed truoc roi Resident (thu tu co dinh, tranh deadlock), sau do moi
-    /// kiem trung va insert. Exclusion constraint trong DB la lop chan thu hai.
+    /// BR-14 (D-99): mot transaction, khoa dong Room (FOR UPDATE) roi Resident (FOR UPDATE) roi Building (FOR SHARE)
+    /// theo thu tu co dinh de tranh deadlock, sau do moi dem cho o theo ngay va insert. Khoa Room la lop chan duy nhat
+    /// cho BR-11; constraint theo cu dan trong DB la lop chan thu hai cho BR-12.
     /// </summary>
     public async Task<ContractDto> CreateAsync(CreateContractRequest request, CancellationToken ct = default)
     {
@@ -99,45 +96,37 @@ public class ContractService(
         try
         {
             await using var tx = await db.Database.BeginTransactionAsync(ct);
-            await db.LockBedAsync(request.BedId, ct);
+            await db.LockRoomAsync(request.RoomId, ct);
             await db.LockResidentAsync(request.ResidentId, ct);
+            await db.ShareLockRoomAndBuildingAsync(request.RoomId, ct);
 
-            var roomId = await db.Beds.Where(b => b.Id == request.BedId).Select(b => (int?)b.RoomId).FirstOrDefaultAsync(ct)
-                ?? throw new NotFoundException($"Bed {request.BedId} was not found.");
-            await db.ShareLockRoomAndBuildingAsync(roomId, ct);
-
-            var bed = await db.Beds.AsNoTracking().Where(b => b.Id == request.BedId)
-                .Select(b => new
-                {
-                    b.Status,
-                    b.Room.MonthlyRentPerBed,
-                    RoomActive = b.Room.IsActive,
-                    BuildingActive = b.Room.Building.IsActive,
-                })
-                .FirstAsync(ct);
+            var room = await db.Rooms.AsNoTracking().Where(r => r.Id == request.RoomId)
+                .Select(r => new { r.Capacity, r.RoomNumber, r.MonthlyRentPerPerson, RoomActive = r.IsActive, BuildingActive = r.Building.IsActive })
+                .FirstOrDefaultAsync(ct) ?? throw new NotFoundException($"Room {request.RoomId} was not found.");
             var resident = await db.Residents.AsNoTracking().FirstOrDefaultAsync(r => r.Id == request.ResidentId, ct)
                 ?? throw new NotFoundException($"Resident {request.ResidentId} was not found.");
 
             ResidentRules.EnsureCanHaveContract(resident.Status);
-            if (bed.Status == BedStatus.Maintenance)
-                throw new BusinessRuleException("BR-04", "The bed is under maintenance.");
-            if (!bed.RoomActive || !bed.BuildingActive)
-                throw new BusinessRuleException("BR-05", "The room or building of this bed is deactivated.");
+            if (!room.RoomActive || !room.BuildingActive)
+                throw new BusinessRuleException("BR-05", "The room or its building is deactivated.");
 
-            var overlapping = db.Contracts.Where(ContractOverlap.Overlapping(request.StartDate, request.EndDate));
-            if (await overlapping.AnyAsync(c => c.BedId == request.BedId, ct))
-                throw new BusinessRuleException("BR-11", BedOverlapMessage);
-            if (await overlapping.AnyAsync(c => c.ResidentId == request.ResidentId, ct))
+            // BR-11 (D-99): tai moi ngay cua khoang moi, so hop dong cua phong (ke ca Terminated) phai < Capacity.
+            var stays = await db.Contracts.AsNoTracking().Where(c => c.RoomId == request.RoomId)
+                .Where(ContractOverlap.Overlapping(request.StartDate, request.EndDate))
+                .Select(c => new { c.StartDate, c.EndDate }).ToListAsync(ct);
+            if (!ContractOverlap.HasRoom(stays.Select(s => (s.StartDate, s.EndDate)), request.StartDate, request.EndDate, room.Capacity))
+                throw new BusinessRuleException("BR-11", FullMessage(room.RoomNumber, room.Capacity));
+            if (await db.Contracts.Where(ContractOverlap.Overlapping(request.StartDate, request.EndDate))
+                    .AnyAsync(c => c.ResidentId == request.ResidentId, ct))
                 throw new BusinessRuleException("BR-12", ResidentOverlapMessage);
 
             var contract = new Contract
             {
                 ResidentId = request.ResidentId,
-                BedId = request.BedId,
-                RoomId = roomId,
+                RoomId = request.RoomId,
                 StartDate = request.StartDate,
                 EndDate = request.EndDate,
-                MonthlyRent = bed.MonthlyRentPerBed, // BR-13: sao chep gia tai thoi diem tao
+                MonthlyRent = room.MonthlyRentPerPerson, // BR-13: sao chep gia tai thoi diem tao
                 Status = ContractStatus.Active,
             };
             db.Contracts.Add(contract);
@@ -153,7 +142,7 @@ public class ContractService(
         return await LoadDtoAsync(contractId, ct);
     }
 
-    /// <summary>BR-15: EndDate = TerminatedAt, giuong trong tu ngay hom sau. Khong co endpoint sua ngay (BR-16, D-06).</summary>
+    /// <summary>BR-15: EndDate = TerminatedAt, cho trong tu ngay hom sau. Khong co endpoint sua ngay (BR-16, D-06).</summary>
     public async Task<ContractDto> TerminateAsync(int id, TerminateContractRequest request, CancellationToken ct = default)
     {
         await terminateValidator.ValidateAndThrowAsync(request, ct);
@@ -186,8 +175,6 @@ public class ContractService(
             ?? ex.InnerException?.InnerException as PostgresException;
         return pg switch
         {
-            { SqlState: PostgresErrorCodes.ExclusionViolation, ConstraintName: BedPeriodConstraint } =>
-                new BusinessRuleException("BR-11", BedOverlapMessage),
             { SqlState: PostgresErrorCodes.ExclusionViolation, ConstraintName: ResidentPeriodConstraint } =>
                 new BusinessRuleException("BR-12", ResidentOverlapMessage),
             { SqlState: PostgresErrorCodes.DeadlockDetected or PostgresErrorCodes.SerializationFailure } =>
@@ -196,6 +183,9 @@ public class ContractService(
         };
     }
 
+    private static string FullMessage(string roomNumber, int capacity) =>
+        $"Room {roomNumber} has no free place on at least one day of this period (capacity {capacity}).";
+
     private async Task<ContractDto> LoadDtoAsync(int id, CancellationToken ct) =>
         await db.Contracts.AsNoTracking().Where(c => c.Id == id).Select(ToDto(HousingTime.Today(clock))).FirstOrDefaultAsync(ct)
         ?? throw NotFound(id);
@@ -203,8 +193,8 @@ public class ContractService(
     private static NotFoundException NotFound(int id) => new($"Contract {id} was not found.");
 
     private static Expression<Func<Contract, ContractDto>> ToDto(DateOnly today) => c =>
-        new ContractDto(c.Id, c.ResidentId, c.Resident.FullName, c.BedId, c.Bed.BedCode,
-            c.Bed.RoomId, c.Bed.Room.RoomNumber, c.Bed.Room.BuildingId, c.Bed.Room.Building.Code,
+        new ContractDto(c.Id, c.ResidentId, c.Resident.FullName,
+            c.RoomId, c.Room.RoomNumber, c.Room.BuildingId, c.Room.Building.Code,
             c.StartDate, c.EndDate, c.MonthlyRent, c.Status.ToString(),
             c.Status == ContractStatus.Terminated ? ContractStatusNames.Terminated
                 : c.EndDate < today ? ContractStatusNames.Expired : ContractStatusNames.Active,

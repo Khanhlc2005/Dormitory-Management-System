@@ -117,7 +117,7 @@ public class BuildingService(
     private async Task EnsureNoActiveContractsAsync(int buildingId, CancellationToken ct)
     {
         var today = HousingTime.Today(clock);
-        if (await db.Contracts.Where(ContractOverlap.NotEnded(today)).AnyAsync(c => c.Bed.Room.BuildingId == buildingId, ct))
+        if (await db.Contracts.Where(ContractOverlap.NotEnded(today)).AnyAsync(c => c.Room.BuildingId == buildingId, ct))
             throw HousingException.Rule("BR-05", "Khong the vo hieu hoa toa khi con hop dong Active co EndDate >= hom nay.");
     }
 
@@ -125,5 +125,5 @@ public class BuildingService(
 
     private static readonly System.Linq.Expressions.Expression<Func<Building, BuildingDto>> ToDto = b =>
         new BuildingDto(b.Id, b.Code, b.Name, b.Address, b.IsActive,
-            b.Rooms.Count, b.Rooms.SelectMany(r => r.Beds).Count());
+            b.Rooms.Count, b.Rooms.Sum(r => r.Capacity));
 }

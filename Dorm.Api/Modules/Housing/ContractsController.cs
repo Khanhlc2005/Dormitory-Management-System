@@ -23,7 +23,7 @@ public class ContractsController(IContractService contracts, ICurrentUserAccesso
         currentUser.UserId is { } id ? new ResidentCaller(id, User.IsInRole(Roles.Resident)) : null;
 
     [EndpointSummary("List contracts")]
-    [EndpointDescription("Roles: DormitoryAdmin, FinanceOfficer, Manager; a Resident sees only their own data. Filter by residentId, bedId, roomId, status (Active, Terminated, Expired). Expired is computed from the end date (BR-16).")]
+    [EndpointDescription("Roles: DormitoryAdmin, FinanceOfficer, Manager; a Resident sees only their own data. Filter by residentId, roomId, status (Active, Terminated, Expired). Expired is computed from the end date (BR-16).")]
     [HttpGet]
     [Authorize(Roles = Roles.ReadPeopleData)]
     [ProducesResponseType(typeof(PagedResult<ContractDto>), StatusCodes.Status200OK)]
@@ -48,8 +48,8 @@ public class ContractsController(IContractService contracts, ICurrentUserAccesso
     }
 
     /// <summary>Tao hop dong. 409: BR-04, BR-05, BR-09, BR-11, BR-12 (ruleCode). 400: BR-13.</summary>
-    [EndpointSummary("Assign a bed (create a contract)")]
-    [EndpointDescription("Admin only (DormitoryAdmin). 409 ruleCode: BR-04, BR-05, BR-09, BR-11, BR-12. 400: BR-13 (at most 12 months). Runs in a locking transaction (BR-14). Example: {\"residentId\":1,\"bedId\":1,\"startDate\":\"2027-01-01\",\"endDate\":\"2027-06-30\"} returns 201; monthlyRent is copied from the room.")]
+    [EndpointSummary("Create a contract for a room")]
+    [EndpointDescription("Admin only (DormitoryAdmin). 409 ruleCode: BR-05, BR-09, BR-11 (the room is full on some day of the period), BR-12. 400: BR-13 (at most 12 months). Runs in a locking transaction (BR-14). Example: {\"residentId\":1,\"roomId\":1,\"startDate\":\"2027-01-01\",\"endDate\":\"2027-06-30\"} returns 201; monthlyRent is copied from the room.")]
     [HttpPost]
     [Authorize(Roles = Roles.DormitoryAdmin)]
     [ProducesResponseType(typeof(ContractDto), StatusCodes.Status201Created)]

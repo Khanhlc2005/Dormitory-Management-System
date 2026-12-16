@@ -81,22 +81,16 @@ public class DashboardApiTests(PostgresFixture pg) : IClassFixture<PostgresFixtu
             var clock = scope.ServiceProvider.GetRequiredService<TimeProvider>();
             var today = Dorm.Application.Common.VietnamTime.Today(clock);
 
-            var bed = await db.Beds
-                .Include(b => b.Room)
-                .FirstOrDefaultAsync(b => b.Status == BedStatus.Available && b.Room.IsActive);
+            var room = await db.Rooms.FirstOrDefaultAsync(r => r.IsActive && r.Building.IsActive);
 
-            if (bed is null)
+            if (room is null)
             {
                 var activeBld = new Building { Code = "D1", Name = "Dash Hall", Address = "Test", IsActive = true };
                 db.Buildings.Add(activeBld);
                 await db.SaveChangesAsync();
 
-                var room = new Room { BuildingId = activeBld.Id, RoomNumber = "D101", Floor = 1, Capacity = 4, MonthlyRentPerBed = 1_200_000m, IsActive = true };
+                room = new Room { BuildingId = activeBld.Id, RoomNumber = "D101", Floor = 1, Capacity = 4, MonthlyRentPerPerson = 1_200_000m, IsActive = true };
                 db.Rooms.Add(room);
-                await db.SaveChangesAsync();
-
-                bed = new Bed { RoomId = room.Id, BedCode = "D101-1", Status = BedStatus.Available, Room = room };
-                db.Beds.Add(bed);
                 await db.SaveChangesAsync();
             }
 
@@ -127,10 +121,10 @@ public class DashboardApiTests(PostgresFixture pg) : IClassFixture<PostgresFixtu
                 db.Contracts.Add(new Contract
                 {
                     ResidentId = resident.Id,
-                    BedId = bed.Id,
+                    RoomId = room.Id,
                     StartDate = today.AddMonths(-1),
                     EndDate = today.AddMonths(3),
-                    MonthlyRent = bed.Room.MonthlyRentPerBed,
+                    MonthlyRent = room.MonthlyRentPerPerson,
                     Status = ContractStatus.Active,
                 });
                 await db.SaveChangesAsync();
@@ -154,7 +148,7 @@ public class DashboardApiTests(PostgresFixture pg) : IClassFixture<PostgresFixtu
         var summaryRes = await manager.GetAsync("/api/dashboard/summary");
         summaryRes.StatusCode.Should().Be(HttpStatusCode.OK);
         var summary = (await summaryRes.Content.ReadFromJsonAsync<DashboardSummaryDto>())!;
-        summary.Beds.TotalBeds.Should().BeGreaterThanOrEqualTo(1);
+        summary.Capacity.TotalCapacity.Should().BeGreaterThanOrEqualTo(1);
         summary.Repairs.OpenRepairs.Should().BeGreaterThanOrEqualTo(3);
         summary.Revenue.Should().Be(0m);
         summary.OverdueInvoiceCount.Should().Be(0);
@@ -162,7 +156,7 @@ public class DashboardApiTests(PostgresFixture pg) : IClassFixture<PostgresFixtu
         // Summary cho toa nha trong -> OccupancyRate = null
         var emptySummary = await manager.GetFromJsonAsync<DashboardSummaryDto>($"/api/dashboard/summary?buildingId={emptyBuildingId}");
         emptySummary.Should().NotBeNull();
-        emptySummary!.Beds.UsableBeds.Should().Be(0);
+        emptySummary!.Capacity.UsableCapacity.Should().Be(0);
         emptySummary.OccupancyRate.Should().BeNull();
 
         // 2. By building

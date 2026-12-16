@@ -23,8 +23,7 @@ public class BillingConstraintTests(PostgresFixture pg) : IClassFixture<Postgres
 
         var user = new AppUser { UserName = $"u{k}@dorm.test", Email = $"u{k}@dorm.test", FullName = "Test", StaffCode = null };
         var building = new Building { Code = $"B{k}", Name = "Test" };
-        var room = new Room { Building = building, RoomNumber = "101", Floor = 1, Capacity = 2, MonthlyRentPerBed = 1_200_000 };
-        var bed = new Bed { Room = room, BedCode = "A" };
+        var room = new Room { Building = building, RoomNumber = "101", Floor = 1, Capacity = 2, MonthlyRentPerPerson = 1_200_000 };
         var resident = new Resident
         {
             User = user, StudentCode = $"S{k}", FullName = "Test", DateOfBirth = new DateOnly(2005, 1, 1),
@@ -32,10 +31,10 @@ public class BillingConstraintTests(PostgresFixture pg) : IClassFixture<Postgres
         };
         var contract = new Contract
         {
-            Resident = resident, Bed = bed, StartDate = Nov, EndDate = Nov.AddMonths(6), MonthlyRent = 1_200_000,
+            Resident = resident, Room = room, StartDate = Nov, EndDate = Nov.AddMonths(6), MonthlyRent = 1_200_000,
         };
         var tariff = new Tariff { Code = $"E{k}", UtilityType = UtilityType.Electricity, UnitPrice = 3000, EffectiveFrom = new DateOnly(2000, 1, 1), EffectiveTo = new DateOnly(2000, 1, 2) };
-        db.AddRange(user, building, room, bed, resident, contract, tariff);
+        db.AddRange(user, building, room, resident, contract, tariff);
         await db.SaveChangesAsync();
         return (db, room, tariff, user, contract);
     }

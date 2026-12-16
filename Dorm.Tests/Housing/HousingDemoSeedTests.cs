@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Dorm.Application.Modules.Access.Dtos;
+using Dorm.Application.Modules.Housing.Services;
 using Dorm.Infrastructure.Modules.Housing;
 using Dorm.Infrastructure.Modules.Housing.Entities;
 using Dorm.Tests.Support;
@@ -38,7 +39,7 @@ public class HousingDemoSeedTests(PostgresFixture pg) : IClassFixture<PostgresFi
         await using var db = pg.NewContext();
         var residents = await db.Residents.AsNoTracking().ToListAsync();
         var contracts = await db.Contracts.AsNoTracking()
-            .Include(c => c.Resident).Include(c => c.Bed).ThenInclude(b => b.Room).ThenInclude(r => r.Building)
+            .Include(c => c.Resident).Include(c => c.Room).ThenInclude(r => r.Building)
             .ToListAsync();
 
         residents.Should().HaveCount(55);
@@ -53,25 +54,28 @@ public class HousingDemoSeedTests(PostgresFixture pg) : IClassFixture<PostgresFi
 
         var overlaps = from a in contracts
                        from b in contracts
-                       where a.Id < b.Id && (a.BedId == b.BedId || a.ResidentId == b.ResidentId)
+                       where a.Id < b.Id && a.ResidentId == b.ResidentId
                            && a.StartDate <= b.EndDate && b.StartDate <= a.EndDate
                        select (a.Id, b.Id);
-        overlaps.Should().BeEmpty("BR-11, BR-12");
+        overlaps.Should().BeEmpty("BR-12");
+        foreach (var room in contracts.GroupBy(c => c.Room))
+            ContractOverlap.MaxConcurrent(room.Select(c => (c.StartDate, c.EndDate)), DateOnly.MinValue, DateOnly.MaxValue)
+                .Should().BeLessThanOrEqualTo(room.Key.Capacity, $"BR-11, room {room.Key.RoomNumber}");
         contracts.Should().OnlyContain(c => c.EndDate >= c.StartDate && c.EndDate <= c.StartDate.AddMonths(12), "BR-13");
-        contracts.Should().OnlyContain(c => c.MonthlyRent == c.Bed.Room.MonthlyRentPerBed, "BR-13");
+        contracts.Should().OnlyContain(c => c.MonthlyRent == c.Room.MonthlyRentPerPerson, "BR-13");
         contracts.Where(c => c.Resident.Status != ResidentStatus.Approved)
             .Should().OnlyContain(c => c.Resident.Status == ResidentStatus.Inactive && c.EndDate < Anchor, "BR-09");
         contracts.Where(c => c.EndDate >= Anchor).Should().OnlyContain(c =>
-            c.Bed.Status != BedStatus.Maintenance && c.Bed.Room.IsActive && c.Bed.Room.Building.IsActive, "BR-04, BR-05");
+            c.Room.IsActive && c.Room.Building.IsActive, "BR-05");
 
         contracts.Should().Contain(c => c.Status == ContractStatus.Terminated);
         contracts.Should().Contain(c => c.Status == ContractStatus.Active && c.EndDate < Anchor);
         contracts.Should().Contain(c => c.StartDate.Day != 1);
         contracts.Should().Contain(c => c.StartDate > Anchor);
-        contracts.Should().NotContain(c => c.Bed.Room.RoomNumber == "C202");
+        contracts.Should().NotContain(c => c.Room.RoomNumber == "C202");
 
         // A101 thang 11/2026: dung X (ca thang) va Y (tu 16/11)
-        var a101 = contracts.Where(c => c.Bed.Room.RoomNumber == "A101").OrderBy(c => c.StartDate).ToList();
+        var a101 = contracts.Where(c => c.Room.RoomNumber == "A101").OrderBy(c => c.StartDate).ToList();
         a101.Select(c => (c.Resident.Email, c.StartDate, c.MonthlyRent)).Should().Equal(
             (HousingSeed.DemoResidentEmail, new DateOnly(2026, 6, 1), 1_200_000m),
             ("billing.y@dorm.test", new DateOnly(2026, 11, 16), 1_200_000m));

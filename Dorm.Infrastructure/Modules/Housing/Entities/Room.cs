@@ -8,7 +8,7 @@ public class Room : BaseEntity
     public string RoomNumber { get; set; } = string.Empty;
     public int Floor { get; set; }
     public int Capacity { get; set; }
-    public decimal MonthlyRentPerBed { get; set; }
+    public decimal MonthlyRentPerPerson { get; set; }
     public bool IsActive { get; set; } = true;
 
     public Building Building { get; set; } = null!;

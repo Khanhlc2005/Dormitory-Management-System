@@ -16,7 +16,7 @@ namespace Dorm.Api.Modules.Housing;
 public class RoomsController(IRoomService rooms) : ControllerBase
 {
     [EndpointSummary("List rooms")]
-    [EndpointDescription("Roles: DormitoryAdmin, MaintenanceStaff, FinanceOfficer, Manager. Supports search, sort, order, page, pageSize, buildingId, isActive.")]
+    [EndpointDescription("Roles: DormitoryAdmin, MaintenanceStaff, FinanceOfficer, Manager. Supports search, sort, order, page, pageSize, buildingId, isActive. With from and to (together), each room has isAvailable for that period (room and building active and a free place on every day, D-99); available=true keeps only those rooms.")]
     [HttpGet]
     [Authorize(Roles = Roles.ReadMasterData)]
     [ProducesResponseType(typeof(PagedResult<RoomDto>), StatusCodes.Status200OK)]
@@ -24,17 +24,17 @@ public class RoomsController(IRoomService rooms) : ControllerBase
     public async Task<ActionResult<PagedResult<RoomDto>>> List([FromQuery] RoomListQuery query, CancellationToken ct) =>
         Ok(await rooms.ListAsync(query, ct));
 
-    [EndpointSummary("Get a room with its beds")]
-    [EndpointDescription("Roles: DormitoryAdmin, MaintenanceStaff, FinanceOfficer, Manager. Each bed has isOccupied computed for today in Asia/Ho_Chi_Minh (BR-06).")]
+    [EndpointSummary("Get a room")]
+    [EndpointDescription("Roles: DormitoryAdmin, MaintenanceStaff, FinanceOfficer, Manager. currentOccupants counts the contracts covering today in Asia/Ho_Chi_Minh and isOccupied means currentOccupants has reached capacity (BR-06, D-99).")]
     [HttpGet("{id:int}")]
     [Authorize(Roles = Roles.ReadMasterData)]
-    [ProducesResponseType(typeof(RoomDetailDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RoomDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<RoomDetailDto>> Get(int id, CancellationToken ct) =>
+    public async Task<ActionResult<RoomDto>> Get(int id, CancellationToken ct) =>
         Ok(await rooms.GetAsync(id, ct));
 
     [EndpointSummary("Create a room")]
-    [EndpointDescription("Admin only (DormitoryAdmin). Capacity is at least 1 (BR-01); RoomNumber is unique within a building; a deactivated building takes no new rooms (BR-05).")]
+    [EndpointDescription("Admin only (DormitoryAdmin). Capacity is between 1 and 20 (BR-01); RoomNumber is unique within a building; a deactivated building takes no new rooms (BR-05).")]
     [HttpPost]
     [Authorize(Roles = Roles.DormitoryAdmin)]
     [ProducesResponseType(typeof(RoomDto), StatusCodes.Status201Created)]
@@ -47,7 +47,7 @@ public class RoomsController(IRoomService rooms) : ControllerBase
     }
 
     [EndpointSummary("Update a room")]
-    [EndpointDescription("Admin only (DormitoryAdmin). Capacity cannot go below the number of beds (BR-02); deactivation is blocked by unfinished contracts (BR-05).")]
+    [EndpointDescription("Admin only (DormitoryAdmin). Capacity cannot go below the largest number of overlapping contracts from today (BR-02); deactivation is blocked by unfinished contracts (BR-05).")]
     [HttpPut("{id:int}")]
     [Authorize(Roles = Roles.DormitoryAdmin)]
     [ProducesResponseType(typeof(RoomDto), StatusCodes.Status200OK)]

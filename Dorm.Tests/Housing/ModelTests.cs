@@ -15,13 +15,12 @@ public class ModelTests
     {
         using var db = NewContext();
         var names = db.Model.GetEntityTypes().Select(e => e.ClrType.Name).ToList();
-        names.Should().Contain(["Building", "Room", "Bed", "Resident", "Contract", "AppUser", "AppRole"]);
+        names.Should().Contain(["Building", "Room", "RoomFurniture", "Resident", "Contract", "AppUser", "AppRole"]);
     }
 
     [Theory]
     [InlineData(typeof(Building), new[] { "Code" })]
     [InlineData(typeof(Room), new[] { "BuildingId", "RoomNumber" })]
-    [InlineData(typeof(Bed), new[] { "RoomId", "BedCode" })]
     [InlineData(typeof(Resident), new[] { "StudentCode" })]
     [InlineData(typeof(Resident), new[] { "UserId" })]
     [InlineData(typeof(Resident), new[] { "Email" })]
@@ -36,9 +35,9 @@ public class ModelTests
     public void Enums_are_stored_as_strings_and_no_occupied_or_expired_state()
     {
         using var db = NewContext();
-        db.Model.FindEntityType(typeof(Bed))!.FindProperty(nameof(Bed.Status))!
+        db.Model.FindEntityType(typeof(RoomFurniture))!.FindProperty(nameof(RoomFurniture.Status))!
             .GetProviderClrType().Should().Be(typeof(string));
-        Enum.GetNames<BedStatus>().Should().BeEquivalentTo("Available", "Maintenance");
+        Enum.GetNames<FurnitureStatus>().Should().BeEquivalentTo("Available", "Broken");
         Enum.GetNames<ContractStatus>().Should().BeEquivalentTo("Active", "Terminated");
     }
 
@@ -46,13 +45,16 @@ public class ModelTests
     public void Money_is_numeric_18_0_and_all_foreign_keys_are_restrict()
     {
         using var db = NewContext();
-        db.Model.FindEntityType(typeof(Room))!.FindProperty(nameof(Room.MonthlyRentPerBed))!
+        db.Model.FindEntityType(typeof(Room))!.FindProperty(nameof(Room.MonthlyRentPerPerson))!
             .GetColumnType().Should().Be("numeric(18,0)");
         db.Model.FindEntityType(typeof(Contract))!.FindProperty(nameof(Contract.MonthlyRent))!
             .GetColumnType().Should().Be("numeric(18,0)");
 
-        var housing = new[] { typeof(Room), typeof(Bed), typeof(Resident), typeof(Contract) };
+        var housing = new[] { typeof(Room), typeof(Resident), typeof(Contract) };
         foreach (var fk in housing.SelectMany(t => db.Model.FindEntityType(t)!.GetForeignKeys()))
             fk.DeleteBehavior.Should().Be(DeleteBehavior.Restrict);
+
+        // Noi that la du lieu con cua Room (D-100): xoa phong xoa luon noi that.
+        db.Model.FindEntityType(typeof(RoomFurniture))!.GetForeignKeys().Single().DeleteBehavior.Should().Be(DeleteBehavior.Cascade);
     }
 }

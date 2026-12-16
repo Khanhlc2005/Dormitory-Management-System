@@ -142,7 +142,7 @@ public sealed class RepairService(
                 c.ResidentId == resident.Id &&
                 c.StartDate <= today &&
                 today <= c.EndDate &&
-                c.Bed.RoomId == request.RoomId, ct);
+                c.RoomId == request.RoomId, ct);
 
             if (!hasActiveContractInRoom)
                 throw new ForbiddenException("BR-36: Residents can only create repair requests for a room with an active contract today.");
@@ -374,14 +374,14 @@ public sealed class RepairService(
                     c.Resident.UserId == userId &&
                     c.StartDate <= today &&
                     today <= c.EndDate &&
-                    c.Bed.Room.IsActive &&
-                    c.Bed.Room.Building.IsActive)
+                    c.Room.IsActive &&
+                    c.Room.Building.IsActive)
                 .Select(c => new RepairRoomOptionDto(
-                    c.Bed.Room.Id,
-                    c.Bed.Room.RoomNumber,
-                    c.Bed.Room.BuildingId,
-                    c.Bed.Room.Building.Code,
-                    c.Bed.Room.Building.Name))
+                    c.Room.Id,
+                    c.Room.RoomNumber,
+                    c.Room.BuildingId,
+                    c.Room.Building.Code,
+                    c.Room.Building.Name))
                 .Distinct()
                 .ToListAsync(ct);
         }

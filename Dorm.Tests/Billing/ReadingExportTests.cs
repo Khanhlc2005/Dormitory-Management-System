@@ -70,7 +70,7 @@ public class ReadingExportTests(PostgresFixture pg) : IClassFixture<PostgresFixt
     private static async Task AddAsync(Ctx c, string roomNumber, UtilityType type, decimal prev, decimal cur)
     {
         var room = await c.Db.Rooms.FirstOrDefaultAsync(r => r.BuildingId == c.Building.Id && r.RoomNumber == roomNumber)
-                   ?? new Room { BuildingId = c.Building.Id, RoomNumber = roomNumber, Floor = 1, Capacity = 4, MonthlyRentPerBed = 1_000_000 };
+                   ?? new Room { BuildingId = c.Building.Id, RoomNumber = roomNumber, Floor = 1, Capacity = 4, MonthlyRentPerPerson = 1_000_000 };
         c.Db.UtilityReadings.Add(new UtilityReading
         {
             Room = room, Month = new(2026, 11, 1), UtilityType = type, PreviousReading = prev, CurrentReading = cur,

@@ -44,7 +44,7 @@ public class ReadingServiceTests(PostgresFixture pg) : IClassFixture<PostgresFix
 
         var k = Key();
         var building = new Building { Code = $"B{k}", Name = "Test" };
-        var room = new Room { Building = building, RoomNumber = "101", Floor = 1, Capacity = 4, MonthlyRentPerBed = 1_200_000 };
+        var room = new Room { Building = building, RoomNumber = "101", Floor = 1, Capacity = 4, MonthlyRentPerPerson = 1_200_000 };
         db.AddRange(building, room);
         await db.SaveChangesAsync();
         var staffId = await UserAsync(db, Roles.MaintenanceStaff);
@@ -334,14 +334,13 @@ public class ReadingServiceTests(PostgresFixture pg) : IClassFixture<PostgresFix
     {
         var k = Key();
         var user = new AppUser { UserName = $"r{k}@dorm.test", Email = $"r{k}@dorm.test", FullName = "Resident" };
-        var bed = new Bed { RoomId = c.Room.Id, BedCode = $"B{k}"[..6] };
         var resident = new Resident
         {
             User = user, StudentCode = $"S{k}", FullName = "Resident", DateOfBirth = new(2005, 1, 1),
             Phone = "0900000000", Email = $"s{k}@dorm.test", Status = ResidentStatus.Approved,
         };
-        var contract = new Contract { Resident = resident, Bed = bed, StartDate = month, EndDate = month.AddMonths(6), MonthlyRent = 1_200_000 };
-        c.Db.AddRange(user, bed, resident, contract);
+        var contract = new Contract { Resident = resident, RoomId = c.Room.Id, StartDate = month, EndDate = month.AddMonths(6), MonthlyRent = 1_200_000 };
+        c.Db.AddRange(user, resident, contract);
         await c.Db.SaveChangesAsync();
         var invoice = new Invoice
         {

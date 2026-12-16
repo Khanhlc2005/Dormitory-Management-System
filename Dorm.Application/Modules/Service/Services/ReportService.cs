@@ -20,38 +20,26 @@ public sealed class ReportService(
         var range = ParseRange(query);
         var todayVn = VietnamTime.Today(timeProvider);
 
-        // 1. Giuong & ty le lap day (BR-06, muc 8.1)
-        var bedsQuery = db.Beds
+        // 1. Cho o & ty le lap day (BR-06, muc 8.1; D-98: theo Capacity cua phong, khong con giuong)
+        var roomsQuery = db.Rooms
             .AsNoTracking()
-            .Where(b => b.Room.IsActive && b.Room.Building.IsActive);
+            .Where(r => r.IsActive && r.Building.IsActive);
 
         if (query.BuildingId.HasValue)
-            bedsQuery = bedsQuery.Where(b => b.Room.BuildingId == query.BuildingId.Value);
+            roomsQuery = roomsQuery.Where(r => r.BuildingId == query.BuildingId.Value);
 
-        var beds = await bedsQuery
-            .Select(b => new { b.Id, b.Status })
-            .ToListAsync(ct);
+        var totalCapacity = await roomsQuery.SumAsync(r => (int?)r.Capacity, ct) ?? 0;
+        var usableCapacity = totalCapacity;
 
-        var totalBeds = beds.Count;
-        var maintenanceBeds = beds.Count(b => b.Status == BedStatus.Maintenance);
-        var usableBedIds = beds.Where(b => b.Status != BedStatus.Maintenance).Select(b => b.Id).ToHashSet();
-        var usableBeds = usableBedIds.Count;
+        var occupiedCapacity = await roomsQuery
+            .SelectMany(r => r.Contracts)
+            .CountAsync(c =>
+                c.Status == ContractStatus.Active &&
+                c.StartDate <= range.ReferenceDate &&
+                range.ReferenceDate <= c.EndDate, ct);
 
-        var occupiedBeds = usableBedIds.Count == 0
-            ? 0
-            : await db.Contracts
-                .AsNoTracking()
-                .Where(c =>
-                    usableBedIds.Contains(c.BedId) &&
-                    c.Status == ContractStatus.Active &&
-                    c.StartDate <= range.ReferenceDate &&
-                    range.ReferenceDate <= c.EndDate)
-                .Select(c => c.BedId)
-                .Distinct()
-                .CountAsync(ct);
-
-        var availableBeds = Math.Max(0, usableBeds - occupiedBeds);
-        var occupancyRate = ReportCalculations.CalculateOccupancyRate(occupiedBeds, usableBeds);
+        var availableCapacity = Math.Max(0, usableCapacity - occupiedCapacity);
+        var occupancyRate = ReportCalculations.CalculateOccupancyRate(occupiedCapacity, usableCapacity);
 
         // 2. Hoa don & thanh toan (Billing — bo hoa don Cancelled, BR-31/32, muc 8.1)
         var invoicesQuery = db.Invoices
@@ -138,7 +126,7 @@ public sealed class ReportService(
             ToMonth: range.ToMonthText,
             ReferenceDate: range.ReferenceDate,
             OccupancyRate: occupancyRate,
-            Beds: new BedStatusSummaryDto(totalBeds, usableBeds, occupiedBeds, availableBeds, maintenanceBeds),
+            Capacity: new CapacitySummaryDto(totalCapacity, usableCapacity, occupiedCapacity, availableCapacity),
             Revenue: revenue,
             TotalBilled: totalBilled,
             OutstandingCharges: outstandingCharges,
@@ -171,26 +159,24 @@ public sealed class ReportService(
             .Select(g => new { BuildingId = g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.BuildingId, x => x.Count, ct);
 
-        var beds = await db.Beds
+        var capacityByBuilding = await db.Rooms
             .AsNoTracking()
-            .Where(b => b.Room.IsActive && buildingIds.Contains(b.Room.BuildingId))
-            .Select(b => new { b.Id, b.Room.BuildingId, b.Status })
-            .ToListAsync(ct);
+            .Where(r => r.IsActive && buildingIds.Contains(r.BuildingId))
+            .GroupBy(r => r.BuildingId)
+            .Select(g => new { BuildingId = g.Key, Capacity = g.Sum(r => r.Capacity) })
+            .ToDictionaryAsync(x => x.BuildingId, x => x.Capacity, ct);
 
-        var usableBedIds = beds.Where(b => b.Status != BedStatus.Maintenance).Select(b => b.Id).ToHashSet();
-
-        var occupiedBedSet = usableBedIds.Count == 0
-            ? new HashSet<int>()
-            : (await db.Contracts
-                .AsNoTracking()
-                .Where(c =>
-                    usableBedIds.Contains(c.BedId) &&
-                    c.Status == ContractStatus.Active &&
-                    c.StartDate <= range.ReferenceDate &&
-                    range.ReferenceDate <= c.EndDate)
-                .Select(c => c.BedId)
-                .Distinct()
-                .ToListAsync(ct)).ToHashSet();
+        var occupiedByBuilding = await db.Contracts
+            .AsNoTracking()
+            .Where(c =>
+                c.Room.IsActive &&
+                buildingIds.Contains(c.Room.BuildingId) &&
+                c.Status == ContractStatus.Active &&
+                c.StartDate <= range.ReferenceDate &&
+                range.ReferenceDate <= c.EndDate)
+            .GroupBy(c => c.Room.BuildingId)
+            .Select(g => new { BuildingId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.BuildingId, x => x.Count, ct);
 
         var readings = await db.UtilityReadings
             .AsNoTracking()
@@ -238,10 +224,9 @@ public sealed class ReportService(
         var rows = new List<BuildingSummaryRowDto>(buildings.Count);
         foreach (var b in buildings)
         {
-            var bBeds = beds.Where(x => x.BuildingId == b.Id).ToList();
-            var totalBeds = bBeds.Count;
-            var usableBeds = bBeds.Count(x => x.Status != BedStatus.Maintenance);
-            var occupiedBeds = bBeds.Count(x => x.Status != BedStatus.Maintenance && occupiedBedSet.Contains(x.Id));
+            var totalCapacity = capacityByBuilding.GetValueOrDefault(b.Id, 0);
+            var usableCapacity = totalCapacity;
+            var occupiedCapacity = occupiedByBuilding.GetValueOrDefault(b.Id, 0);
             var bReadings = readings.Where(r => r.BuildingId == b.Id).ToList();
             var bInvoices = invoices.Where(i => i.BuildingId == b.Id).ToList();
             var bRevenue = payments.Where(p => p.BuildingId == b.Id).Sum(p => p.Amount);
@@ -252,10 +237,10 @@ public sealed class ReportService(
                 BuildingCode: b.Code,
                 BuildingName: b.Name,
                 TotalRooms: roomsByBuilding.GetValueOrDefault(b.Id, 0),
-                TotalBeds: totalBeds,
-                UsableBeds: usableBeds,
-                OccupiedBeds: occupiedBeds,
-                OccupancyRate: ReportCalculations.CalculateOccupancyRate(occupiedBeds, usableBeds),
+                TotalCapacity: totalCapacity,
+                UsableCapacity: usableCapacity,
+                OccupiedCapacity: occupiedCapacity,
+                OccupancyRate: ReportCalculations.CalculateOccupancyRate(occupiedCapacity, usableCapacity),
                 ElectricityKwh: bReadings.Where(r => r.UtilityType == UtilityType.Electricity).Sum(r => r.Consumption),
                 WaterM3: bReadings.Where(r => r.UtilityType == UtilityType.Water).Sum(r => r.Consumption),
                 BilledAmount: bInvoices.Sum(i => i.TotalAmount),
@@ -266,19 +251,19 @@ public sealed class ReportService(
         }
 
         var sumTotalRooms = rows.Sum(x => x.TotalRooms);
-        var sumTotalBeds = rows.Sum(x => x.TotalBeds);
-        var sumUsableBeds = rows.Sum(x => x.UsableBeds);
-        var sumOccupiedBeds = rows.Sum(x => x.OccupiedBeds);
+        var sumTotalCapacity = rows.Sum(x => x.TotalCapacity);
+        var sumUsableCapacity = rows.Sum(x => x.UsableCapacity);
+        var sumOccupiedCapacity = rows.Sum(x => x.OccupiedCapacity);
 
         var totalRow = new BuildingSummaryRowDto(
             BuildingId: null,
             BuildingCode: "TOTAL",
             BuildingName: "Total",
             TotalRooms: sumTotalRooms,
-            TotalBeds: sumTotalBeds,
-            UsableBeds: sumUsableBeds,
-            OccupiedBeds: sumOccupiedBeds,
-            OccupancyRate: ReportCalculations.CalculateOccupancyRate(sumOccupiedBeds, sumUsableBeds),
+            TotalCapacity: sumTotalCapacity,
+            UsableCapacity: sumUsableCapacity,
+            OccupiedCapacity: sumOccupiedCapacity,
+            OccupancyRate: ReportCalculations.CalculateOccupancyRate(sumOccupiedCapacity, sumUsableCapacity),
             ElectricityKwh: rows.Sum(x => x.ElectricityKwh),
             WaterM3: rows.Sum(x => x.WaterM3),
             BilledAmount: rows.Sum(x => x.BilledAmount),
@@ -409,11 +394,11 @@ public sealed class ReportService(
         var occupiedRoomIds = (await db.Contracts
             .AsNoTracking()
             .Where(c =>
-                roomIds.Contains(c.Bed.RoomId) &&
+                roomIds.Contains(c.RoomId) &&
                 c.Status == ContractStatus.Active &&
                 c.StartDate <= targetMonthEnd &&
                 c.EndDate >= targetMonth)
-            .Select(c => c.Bed.RoomId)
+            .Select(c => c.RoomId)
             .Distinct()
             .ToListAsync(ct)).ToHashSet();
 

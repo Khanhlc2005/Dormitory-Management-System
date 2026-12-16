@@ -7,10 +7,10 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Dorm.Infrastructure.Modules.Housing;
 
 /// <summary>
-/// HousingSeed v1 (chay sau AccessSeed, khi Seed:Enabled=true): 3 toa (A, B, C) x 6 phong x 4 giuong = 72 giuong.
-/// Du lieu gia. Idempotent: chi them dong con thieu, khoa theo Code / (Toa, RoomNumber) / (Phong, BedCode);
+/// HousingSeed v1 (chay sau AccessSeed, khi Seed:Enabled=true): 3 toa (A, B, C) x 6 phong, moi phong Capacity 4.
+/// Du lieu gia. Idempotent: chi them dong con thieu, khoa theo Code / (Toa, RoomNumber);
 /// khong ghi de dong da co (Admin co the da sua).
-/// Ca dac biet cho Dashboard: 3 giuong Maintenance, phong C203 vo hieu hoa (khong co hop dong).
+/// Ca dac biet cho Dashboard: phong C203 vo hieu hoa (khong co hop dong).
 /// Kem ho so Resident Approved cho resident@dorm.test.
 /// Cu dan va hop dong demo (HousingSeed.Demo.cs) bat rieng bang Seed:HousingDemo (D-94).
 /// </summary>
@@ -25,7 +25,7 @@ public static partial class HousingSeed
         ("C", "Toa C", "Khu ky tuc xa demo, day C"),
     ];
 
-    /// <summary>Gia/giuong/thang (VND) theo toa va tang. A101 = 1.200.000 (khop vi du hoa don cua M2).</summary>
+    /// <summary>Gia/nguoi/thang (VND) theo toa va tang. A101 = 1.200.000 (khop vi du hoa don cua M2).</summary>
     public static decimal RentFor(string building, int floor) => (building, floor) switch
     {
         ("A", 1) => 1_200_000m,
@@ -35,7 +35,6 @@ public static partial class HousingSeed
         _ => 1_500_000m,
     };
 
-    public static readonly IReadOnlySet<string> MaintenanceBeds = new HashSet<string> { "A103-4", "B202-2", "C101-1" };
     public static readonly IReadOnlySet<string> InactiveRooms = new HashSet<string> { "C203" };
 
     public static IEnumerable<(int Floor, string RoomNumber)> RoomsOf(string building) =>
@@ -49,7 +48,7 @@ public static partial class HousingSeed
         if (!config.GetValue<bool>("Seed:Enabled")) return;
 
         var db = services.GetRequiredService<AppDbContext>();
-        var existing = await db.Buildings.Include(b => b.Rooms).ThenInclude(r => r.Beds).ToListAsync(ct);
+        var existing = await db.Buildings.Include(b => b.Rooms).ToListAsync(ct);
 
         foreach (var (code, name, address) in Buildings)
         {
@@ -68,22 +67,11 @@ public static partial class HousingSeed
                     room = new Room
                     {
                         RoomNumber = number, Floor = floor, Capacity = Capacity,
-                        MonthlyRentPerBed = RentFor(code, floor), IsActive = !InactiveRooms.Contains(number),
+                        MonthlyRentPerPerson = RentFor(code, floor), IsActive = !InactiveRooms.Contains(number),
                     };
                     building.Rooms.Add(room);
                 }
 
-                for (var i = 1; i <= Capacity; i++)
-                {
-                    var bedCode = $"{number}-{i}";
-                    // Phong da co (Admin co the da giam Capacity): khong them vuot Capacity (BR-01).
-                    if (room.Beds.Any(b => b.BedCode == bedCode) || room.Beds.Count >= room.Capacity) continue;
-                    room.Beds.Add(new Bed
-                    {
-                        BedCode = bedCode,
-                        Status = MaintenanceBeds.Contains(bedCode) ? BedStatus.Maintenance : BedStatus.Available,
-                    });
-                }
             }
         }
         await db.SaveChangesAsync(ct);

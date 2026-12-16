@@ -518,7 +518,7 @@ namespace Dorm.Infrastructure.Persistence.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("BedId")
+                    b.Property<int?>("BedId")
                         .HasColumnType("integer");
 
                     b.Property<DateTime>("CreatedAt")
@@ -533,7 +533,7 @@ namespace Dorm.Infrastructure.Persistence.Migrations
                     b.Property<int>("ResidentId")
                         .HasColumnType("integer");
 
-                    b.Property<int?>("RoomId")
+                    b.Property<int>("RoomId")
                         .HasColumnType("integer");
 
                     b.Property<DateOnly>("StartDate")
@@ -556,7 +556,7 @@ namespace Dorm.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("BedId", "StartDate", "EndDate");
+                    b.HasIndex("BedId");
 
                     b.HasIndex("ResidentId", "StartDate", "EndDate");
 
@@ -662,7 +662,7 @@ namespace Dorm.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 
-                    b.Property<decimal>("MonthlyRentPerBed")
+                    b.Property<decimal>("MonthlyRentPerPerson")
                         .HasColumnType("numeric(18,0)");
 
                     b.Property<string>("RoomNumber")
@@ -682,7 +682,7 @@ namespace Dorm.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_room_capacity", "\"Capacity\" >= 1");
 
-                            t.HasCheckConstraint("ck_room_rent", "\"MonthlyRentPerBed\" > 0");
+                            t.HasCheckConstraint("ck_room_rent", "\"MonthlyRentPerPerson\" > 0");
                         });
                 });
 
@@ -1152,8 +1152,7 @@ namespace Dorm.Infrastructure.Persistence.Migrations
                     b.HasOne("Dorm.Infrastructure.Modules.Housing.Entities.Bed", "Bed")
                         .WithMany("Contracts")
                         .HasForeignKey("BedId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Dorm.Infrastructure.Modules.Housing.Entities.Resident", "Resident")
                         .WithMany("Contracts")
@@ -1164,7 +1163,8 @@ namespace Dorm.Infrastructure.Persistence.Migrations
                     b.HasOne("Dorm.Infrastructure.Modules.Housing.Entities.Room", "Room")
                         .WithMany("Contracts")
                         .HasForeignKey("RoomId")
-                        .OnDelete(DeleteBehavior.Restrict);
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.Navigation("Bed");
 

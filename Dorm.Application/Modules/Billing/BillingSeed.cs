@@ -89,7 +89,7 @@ public static class BillingSeed
         var water = await EnsureTariffAsync(db, WaterCode, UtilityType.Water, 15000, ct);
         var reader = await db.Users.FirstOrDefaultAsync(u => u.StaffCode == "ST001", ct);
         var finance = await db.Users.FirstOrDefaultAsync(u => u.Email == "finance@dorm.test", ct);
-        var rooms = await db.Rooms.Include(r => r.Building).Include(r => r.Beds)
+        var rooms = await db.Rooms.Include(r => r.Building)
             .Where(r => Usage.Keys.Contains(r.RoomNumber)).ToDictionaryAsync(r => r.RoomNumber, ct);
         if (reader is null || finance is null || rooms.Count < Usage.Count || elec is null || water is null)
         {
@@ -158,20 +158,19 @@ public static class BillingSeed
             }
             if (await db.Contracts.AnyAsync(c => c.ResidentId == resident.Id, ct)) continue;
 
-            // Giuong trong (Available, chua tung co hop dong) dau tien cua phong
+            // Phong con cho o: so hop dong hien co < Capacity (D-99). Seed chi them hop dong bat dau tu `start`.
             var room = rooms[roomNumber];
-            var usedBeds = await db.Contracts.Where(c => c.Bed.RoomId == room.Id).Select(c => c.BedId).ToListAsync(ct);
-            var bed = room.Beds.Where(b => b.Status == BedStatus.Available && !usedBeds.Contains(b.Id))
-                .OrderBy(b => b.BedCode).FirstOrDefault();
-            if (bed is null)
+            var taken = await db.Contracts.CountAsync(c => c.RoomId == room.Id && c.StartDate <= new DateOnly(2027, 5, 31)
+                && start <= c.EndDate, ct);
+            if (taken >= room.Capacity)
             {
-                logger.LogWarning("BillingSeed: phong {Room} het giuong trong cho {Email}.", roomNumber, email);
+                logger.LogWarning("BillingSeed: phong {Room} het cho cho {Email}.", roomNumber, email);
                 continue;
             }
             db.Contracts.Add(new Contract
             {
-                ResidentId = resident.Id, BedId = bed.Id, RoomId = room.Id, StartDate = start, EndDate = new(2027, 5, 31),
-                MonthlyRent = room.MonthlyRentPerBed, Status = ContractStatus.Active,
+                ResidentId = resident.Id, RoomId = room.Id, StartDate = start, EndDate = new(2027, 5, 31),
+                MonthlyRent = room.MonthlyRentPerPerson, Status = ContractStatus.Active,
             });
             await db.SaveChangesAsync(ct);
         }

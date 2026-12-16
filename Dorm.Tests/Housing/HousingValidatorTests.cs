@@ -31,15 +31,15 @@ public class HousingValidatorTests
     [InlineData("-A")]
     [InlineData("")]
     public void Codes_must_be_uppercase_letters_digits_dash(string code) =>
-        new CreateBedRequestValidator().Validate(new CreateBedRequest(code)).IsValid.Should().BeFalse();
+        new UpdateRoomRequestValidator().Validate(new UpdateRoomRequest(code, 1, 4, 1_000_000, true)).IsValid.Should().BeFalse();
 
     [Theory]
-    [InlineData("Maintenance", true)]
-    [InlineData("available", true)]
-    [InlineData("Occupied", false)] // khong co trang thai Occupied (BR-06)
+    [InlineData("Available", true)]
+    [InlineData("broken", true)]
+    [InlineData("Lost", false)]
     [InlineData("1", false)]
-    public void Bed_status_accepts_enum_names_only(string status, bool valid) =>
-        new UpdateBedRequestValidator().Validate(new UpdateBedRequest("A101-1", status)).IsValid.Should().Be(valid);
+    public void Furniture_status_accepts_enum_names_only(string status, bool valid) =>
+        new ChangeFurnitureStatusRequestValidator().Validate(new ChangeFurnitureStatusRequest(status, 1)).IsValid.Should().Be(valid);
 
     [Theory]
     [InlineData("code", "asc", true)]
@@ -51,12 +51,13 @@ public class HousingValidatorTests
         new BuildingListQueryValidator().Validate(new BuildingListQuery { Sort = sort, Order = order }).IsValid.Should().Be(valid);
 
     [Fact]
-    public void Bed_list_needs_both_from_and_to_in_order()
+    public void Room_list_needs_both_from_and_to_in_order()
     {
-        var v = new BedListQueryValidator();
-        v.Validate(new BedListQuery()).IsValid.Should().BeTrue();
-        v.Validate(new BedListQuery { From = new(2026, 12, 1) }).IsValid.Should().BeFalse();
-        v.Validate(new BedListQuery { From = new(2026, 12, 2), To = new(2026, 12, 1) }).IsValid.Should().BeFalse();
-        v.Validate(new BedListQuery { From = new(2026, 12, 1), To = new(2026, 12, 1) }).IsValid.Should().BeTrue();
+        var v = new RoomListQueryValidator();
+        v.Validate(new RoomListQuery()).IsValid.Should().BeTrue();
+        v.Validate(new RoomListQuery { From = new(2026, 12, 1) }).IsValid.Should().BeFalse();
+        v.Validate(new RoomListQuery { From = new(2026, 12, 2), To = new(2026, 12, 1) }).IsValid.Should().BeFalse();
+        v.Validate(new RoomListQuery { From = new(2026, 12, 1), To = new(2026, 12, 1) }).IsValid.Should().BeTrue();
+        v.Validate(new RoomListQuery { Available = true }).IsValid.Should().BeFalse("available needs a period");
     }
 }

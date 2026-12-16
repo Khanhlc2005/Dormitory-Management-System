@@ -17,7 +17,7 @@ namespace Dorm.Api.Modules.Housing;
 public class BuildingsController(IBuildingService buildings) : ControllerBase
 {
     [EndpointSummary("List buildings")]
-    [EndpointDescription("Roles: DormitoryAdmin, MaintenanceStaff, FinanceOfficer, Manager. Supports search, sort, order, page, pageSize, isActive; includes total rooms and beds.")]
+    [EndpointDescription("Roles: DormitoryAdmin, MaintenanceStaff, FinanceOfficer, Manager. Supports search, sort, order, page, pageSize, isActive; includes total rooms and total capacity.")]
     [HttpGet]
     [Authorize(Roles = Roles.ReadMasterData)]
     [ProducesResponseType(typeof(PagedResult<BuildingDto>), StatusCodes.Status200OK)]

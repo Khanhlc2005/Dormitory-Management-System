@@ -10,10 +10,7 @@ using Microsoft.Extensions.Logging;
 namespace Dorm.Infrastructure.Modules.Housing;
 
 /// <summary>Mot hop dong trong bang seed; TerminatedAt != null thi EndDate bi cat ve ngay do (BR-15).</summary>
-public record SeedStay(string Room, int Bed, DateOnly Start, DateOnly End, DateOnly? TerminatedAt = null)
-{
-    public string BedCode => $"{Room}-{Bed}";
-}
+public record SeedStay(string Room, DateOnly Start, DateOnly End, DateOnly? TerminatedAt = null);
 
 public record SeedResident(string Email, string FullName, string StudentCode, ResidentStatus Status, params SeedStay[] Stays);
 
@@ -37,22 +34,22 @@ public static partial class HousingSeed
     private static List<SeedResident> BuildDemoResidents()
     {
         static DateOnly D(int month, int day, int year = 2026) => new(year, month, day);
-        static SeedStay Long(string room, int bed, DateOnly? start = null) => new(room, bed, start ?? TermStart, TermEnd);
-        static SeedStay Ended(string room, int bed, DateOnly start, DateOnly end) => new(room, bed, start, end);
-        static SeedStay Cut(string room, int bed, DateOnly start, DateOnly at) => new(room, bed, start, at, at);
+        static SeedStay Long(string room, DateOnly? start = null) => new(room, start ?? TermStart, TermEnd);
+        static SeedStay Ended(string room, DateOnly start, DateOnly end) => new(room, start, end);
+        static SeedStay Cut(string room, DateOnly start, DateOnly at) => new(room, start, at, at);
 
         var list = new List<SeedResident>
         {
             // X: ca thang 11/2026 o A101; Y: vao 16/11/2026 (kiem tay hoa don cua M2).
-            new(DemoResidentEmail, "Demo Resident", DemoStudentCode, ResidentStatus.Approved, Long("A101", 1)),
-            new("billing.y@dorm.test", "Demo Resident Y", "SVB00002", ResidentStatus.Approved, Long("A101", 2, D(11, 16))),
-            new("billing.r3@dorm.test", "Demo Resident 3", "SVB00003", ResidentStatus.Approved, Long("A102", 1)),
-            new("billing.r4@dorm.test", "Demo Resident 4", "SVB00004", ResidentStatus.Approved, Long("A103", 1)),
+            new(DemoResidentEmail, "Demo Resident", DemoStudentCode, ResidentStatus.Approved, Long("A101")),
+            new("billing.y@dorm.test", "Demo Resident Y", "SVB00002", ResidentStatus.Approved, Long("A101", D(11, 16))),
+            new("billing.r3@dorm.test", "Demo Resident 3", "SVB00003", ResidentStatus.Approved, Long("A102")),
+            new("billing.r4@dorm.test", "Demo Resident 4", "SVB00004", ResidentStatus.Approved, Long("A103")),
             new("billing.r5@dorm.test", "Demo Resident 5", "SVB00005", ResidentStatus.Approved,
-                Cut("C101", 2, D(1, 5), D(4, 30)), Long("B101", 1)),
-            new("billing.r6@dorm.test", "Demo Resident 6", "SVB00006", ResidentStatus.Approved, Long("B101", 2)),
-            new("billing.r7@dorm.test", "Demo Resident 7", "SVB00007", ResidentStatus.Approved, Long("B102", 1)),
-            new("billing.r8@dorm.test", "Demo Resident 8", "SVB00008", ResidentStatus.Approved, Long("A201", 1)),
+                Cut("C101", D(1, 5), D(4, 30)), Long("B101")),
+            new("billing.r6@dorm.test", "Demo Resident 6", "SVB00006", ResidentStatus.Approved, Long("B101")),
+            new("billing.r7@dorm.test", "Demo Resident 7", "SVB00007", ResidentStatus.Approved, Long("B102")),
+            new("billing.r8@dorm.test", "Demo Resident 8", "SVB00008", ResidentStatus.Approved, Long("A201")),
         };
 
         void Add(ResidentStatus status, params SeedStay[] stays)
@@ -63,42 +60,42 @@ public static partial class HousingSeed
         void Approved(params SeedStay[] stays) => Add(ResidentStatus.Approved, stays);
 
         // 26 hop dong con hieu luc: A202, B103, C201 day; A203, B202, C102 gan day; B201, B203, C103 mot nguoi.
-        for (var bed = 1; bed <= 4; bed++) Approved(Long("A202", bed));
-        Approved(Long("A203", 1));
-        Approved(Long("A203", 2));
-        Approved(Long("A203", 3, D(9, 15)));
-        for (var bed = 1; bed <= 3; bed++) Approved(Long("B103", bed));
-        Approved(Long("B103", 4, D(6, 15)));
-        Approved(Long("B201", 1));
-        Approved(Long("B202", 1));
-        Approved(Long("B202", 3));
-        Approved(Long("B202", 4, D(10, 20)));
-        Approved(Long("B203", 1));
-        Approved(Long("C101", 2));
-        Approved(Long("C101", 3, D(11, 16)));
-        for (var bed = 1; bed <= 3; bed++) Approved(Long("C102", bed));
-        Approved(Long("C103", 1));
-        for (var bed = 1; bed <= 4; bed++) Approved(Long("C201", bed));
+        for (var n = 1; n <= 4; n++) Approved(Long("A202"));
+        Approved(Long("A203"));
+        Approved(Long("A203"));
+        Approved(Long("A203", D(9, 15)));
+        for (var n = 1; n <= 3; n++) Approved(Long("B103"));
+        Approved(Long("B103", D(6, 15)));
+        Approved(Long("B201"));
+        Approved(Long("B202"));
+        Approved(Long("B202"));
+        Approved(Long("B202", D(10, 20)));
+        Approved(Long("B203"));
+        Approved(Long("C101"));
+        Approved(Long("C101", D(11, 16)));
+        for (var n = 1; n <= 3; n++) Approved(Long("C102"));
+        Approved(Long("C103"));
+        for (var n = 1; n <= 4; n++) Approved(Long("C201"));
 
         // Het han
-        Approved(Ended("C102", 4, D(6, 1), D(10, 31)));
-        Approved(Ended("A203", 4, D(7, 1), D(9, 30)));
-        Approved(Ended("B201", 2, D(6, 1), D(11, 30)));
-        Approved(Ended("B203", 2, D(6, 10), D(8, 31)));
+        Approved(Ended("C102", D(6, 1), D(10, 31)));
+        Approved(Ended("A203", D(7, 1), D(9, 30)));
+        Approved(Ended("B201", D(6, 1), D(11, 30)));
+        Approved(Ended("B203", D(6, 10), D(8, 31)));
         // Cham dut giua ky
-        Approved(Cut("B201", 3, D(6, 1), D(9, 15)));
-        Approved(Cut("B203", 3, D(6, 1), D(8, 20)));
-        Approved(Cut("C103", 2, D(7, 1), D(10, 10)));
+        Approved(Cut("B201", D(6, 1), D(9, 15)));
+        Approved(Cut("B203", D(6, 1), D(8, 20)));
+        Approved(Cut("C103", D(7, 1), D(10, 10)));
         // Tuong lai va chua co hop dong
-        Approved(new SeedStay("C103", 3, D(1, 1, 2027), D(12, 31, 2027)));
+        Approved(new SeedStay("C103", D(1, 1, 2027), D(12, 31, 2027)));
         Approved();
         Approved();
 
         for (var i = 0; i < 5; i++) Add(ResidentStatus.Pending);
         for (var i = 0; i < 3; i++) Add(ResidentStatus.Rejected);
-        Add(ResidentStatus.Inactive, Ended("B201", 4, D(6, 1), D(7, 31)));
-        Add(ResidentStatus.Inactive, Ended("B203", 4, D(6, 1), D(9, 30)));
-        Add(ResidentStatus.Inactive, Cut("C103", 4, D(6, 1), D(6, 30)));
+        Add(ResidentStatus.Inactive, Ended("B201", D(6, 1), D(7, 31)));
+        Add(ResidentStatus.Inactive, Ended("B203", D(6, 1), D(9, 30)));
+        Add(ResidentStatus.Inactive, Cut("C103", D(6, 1), D(6, 30)));
         return list;
     }
 
@@ -130,14 +127,14 @@ public static partial class HousingSeed
         ILogger logger, CancellationToken ct)
     {
         var adminId = (await users.FindByEmailAsync("admin@dorm.test"))?.Id;
-        var beds = await db.Beds.AsNoTracking()
-            .Select(b => new
+        var rooms = await db.Rooms.AsNoTracking()
+            .Select(r => new
             {
-                b.Id, b.RoomId, b.BedCode, b.Status, b.Room.MonthlyRentPerBed, b.Room.Building.Code,
-                Active = b.Room.IsActive && b.Room.Building.IsActive,
+                r.Id, r.RoomNumber, r.Capacity, r.MonthlyRentPerPerson, BuildingCode = r.Building.Code,
+                Active = r.IsActive && r.Building.IsActive,
             })
             .ToListAsync(ct);
-        var bedByCode = beds.Where(b => Buildings.Any(x => x.Code == b.Code)).ToDictionary(b => b.BedCode);
+        var roomByNumber = rooms.Where(r => Buildings.Any(x => x.Code == r.BuildingCode)).ToDictionary(r => r.RoomNumber);
 
         for (var i = 0; i < DemoResidents.Count; i++)
         {
@@ -182,21 +179,26 @@ public static partial class HousingSeed
 
             foreach (var stay in seed.Stays)
             {
-                // Admin da doi du lieu (giuong bao tri, phong vo hieu hoa, ho so khong con Approved) thi khong chen.
-                if (!bedByCode.TryGetValue(stay.BedCode, out var bed) || !bed.Active || bed.Status == BedStatus.Maintenance)
-                    continue;
+                // Admin da doi du lieu (phong vo hieu hoa, ho so khong con Approved) thi khong chen.
+                if (!roomByNumber.TryGetValue(stay.Room, out var room) || !room.Active) continue;
                 if (resident.Status != seed.Status) continue;
-                // BR-11, BR-12 (D-90: moi trang thai deu giu cho). Cung ngay bat dau = da seed, ke ca khi da Terminate.
+                // BR-12 (D-90: moi trang thai deu giu cho). Cung ngay bat dau = da seed, ke ca khi da Terminate.
                 var taken = await db.Contracts.AnyAsync(c =>
                     (c.ResidentId == resident.Id && c.StartDate == stay.Start)
-                    || ((c.ResidentId == resident.Id || c.BedId == bed.Id)
-                        && c.StartDate <= stay.End && stay.Start <= c.EndDate), ct);
+                    || (c.ResidentId == resident.Id && c.StartDate <= stay.End && stay.Start <= c.EndDate), ct);
                 if (taken) continue;
+                // BR-11 (D-99): moi ngay cua khoang moi phong phai con cho. Lap lai phep quet cua ContractOverlap
+                // (Application) vi Infrastructure khong tham chieu duoc Application.
+                var others = await db.Contracts.AsNoTracking()
+                    .Where(c => c.RoomId == room.Id && c.StartDate <= stay.End && stay.Start <= c.EndDate)
+                    .Select(c => new { c.StartDate, c.EndDate }).ToListAsync(ct);
+                var days = others.Select(o => o.StartDate).Where(d => d > stay.Start).Append(stay.Start);
+                if (days.Any(day => others.Count(o => o.StartDate <= day && day <= o.EndDate) >= room.Capacity)) continue;
 
                 db.Contracts.Add(new Contract
                 {
-                    ResidentId = resident.Id, BedId = bed.Id, RoomId = bed.RoomId, StartDate = stay.Start, EndDate = stay.End,
-                    MonthlyRent = bed.MonthlyRentPerBed,
+                    ResidentId = resident.Id, RoomId = room.Id, StartDate = stay.Start, EndDate = stay.End,
+                    MonthlyRent = room.MonthlyRentPerPerson,
                     Status = stay.TerminatedAt is null ? ContractStatus.Active : ContractStatus.Terminated,
                     TerminatedAt = stay.TerminatedAt,
                     TerminationReason = stay.TerminatedAt is null ? null : TerminationReason,

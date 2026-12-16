@@ -39,7 +39,7 @@ public class ContractOverlapTests
     [InlineData("2026-11-16", "2026-12-31", false)] // phan da cat: trong
     [InlineData("2026-11-15", "2026-12-31", true)]  // dung ngay terminatedAt: con o
     [InlineData("2026-11-10", "2026-11-12", true)]
-    public void BR15_Terminated_contract_keeps_the_bed_until_its_cut_end_date(string start, string end, bool expected)
+    public void BR15_Terminated_contract_keeps_the_place_until_its_cut_end_date(string start, string end, bool expected)
     {
         // Terminate ngay 15/11 -> EndDate = 15/11, Status = Terminated (D-90).
         var terminated = new Contract { StartDate = S, EndDate = new(2026, 11, 15), Status = ContractStatus.Terminated };

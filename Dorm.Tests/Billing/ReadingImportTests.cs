@@ -48,8 +48,8 @@ public class ReadingImportTests(PostgresFixture pg) : IClassFixture<PostgresFixt
         var k = Guid.NewGuid().ToString("N")[..8].ToUpperInvariant();
         var building = new Building { Code = $"B{k}", Name = "Test" };
         db.AddRange(building,
-            new Room { Building = building, RoomNumber = "101", Floor = 1, Capacity = 4, MonthlyRentPerBed = 1_200_000 },
-            new Room { Building = building, RoomNumber = "102", Floor = 1, Capacity = 4, MonthlyRentPerBed = 1_200_000 });
+            new Room { Building = building, RoomNumber = "101", Floor = 1, Capacity = 4, MonthlyRentPerPerson = 1_200_000 },
+            new Room { Building = building, RoomNumber = "102", Floor = 1, Capacity = 4, MonthlyRentPerPerson = 1_200_000 });
 
         var staffCode = $"ST{Interlocked.Increment(ref _staffNo)}";
         var user = new AppUser { UserName = $"s{k}@dorm.test", Email = $"s{k}@dorm.test", FullName = $"Staff {k}", StaffCode = staffCode, IsActive = true };
@@ -255,15 +255,14 @@ public class ReadingImportTests(PostgresFixture pg) : IClassFixture<PostgresFixt
         var c = await NewCtxAsync(); await using var _ = c.Db;
         var k = Guid.NewGuid().ToString("N")[..8].ToUpperInvariant();
         var user = new AppUser { UserName = $"v{k}@dorm.test", Email = $"v{k}@dorm.test", FullName = "Resident" };
-        var bed = new Bed { RoomId = c.Room101Id, BedCode = $"B{k}"[..6] };
         var resident = new Resident
         {
             User = user, StudentCode = $"S{k}", FullName = "Resident", DateOfBirth = new(2005, 1, 1),
             Phone = "0900000000", Email = $"s{k}@dorm.test", Status = ResidentStatus.Approved,
         };
         var month = new DateOnly(2026, 10, 1);
-        var contract = new Contract { Resident = resident, Bed = bed, StartDate = month, EndDate = month.AddMonths(6), MonthlyRent = 1_200_000 };
-        c.Db.AddRange(user, bed, resident, contract);
+        var contract = new Contract { Resident = resident, RoomId = c.Room101Id, StartDate = month, EndDate = month.AddMonths(6), MonthlyRent = 1_200_000 };
+        c.Db.AddRange(user, resident, contract);
         await c.Db.SaveChangesAsync();
         c.Db.Invoices.Add(new Invoice
         {

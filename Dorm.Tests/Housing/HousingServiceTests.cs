@@ -20,7 +20,7 @@ public sealed class HousingTestClock : TimeProvider
 }
 
 /// <summary>
-/// BR-01, 02, 04, 05, 06 tren PostgreSQL that (Testcontainers). Moi test tu tao toa/phong rieng (ma ngau nhien)
+/// BR-01, 02, 05, 06 (D-99) tren PostgreSQL that (Testcontainers). Moi test tu tao toa/phong rieng (ma ngau nhien)
 /// nen khong phu thuoc thu tu chay va khong phu thuoc du lieu cua module khac.
 /// </summary>
 public class HousingServiceTests(PostgresFixture pg) : IClassFixture<PostgresFixture>
@@ -39,25 +39,20 @@ public class HousingServiceTests(PostgresFixture pg) : IClassFixture<PostgresFix
         new BuildingListQueryValidator(), new CreateBuildingRequestValidator(), new UpdateBuildingRequestValidator());
     private static RoomService Rooms(AppDbContext db) => new(db, Clock,
         new RoomListQueryValidator(), new CreateRoomRequestValidator(), new UpdateRoomRequestValidator());
-    private static BedService Beds(AppDbContext db) => new(db, Clock,
-        new BedListQueryValidator(), new CreateBedRequestValidator(), new UpdateBedRequestValidator());
 
     private static string NewCode() => "T" + Guid.NewGuid().ToString("N")[..8].ToUpperInvariant();
 
-    /// <summary>Tao 1 toa + 1 phong (Capacity) + so giuong cho truoc.</summary>
-    private static async Task<(Building Building, Room Room, List<Bed> Beds)> ArrangeRoomAsync(
-        AppDbContext db, int capacity = 4, int beds = 0)
+    /// <summary>Tao 1 toa + 1 phong voi Capacity cho truoc.</summary>
+    private static async Task<(Building Building, Room Room)> ArrangeRoomAsync(AppDbContext db, int capacity = 4)
     {
         var building = new Building { Code = NewCode(), Name = "Toa test" };
-        var room = new Room { Building = building, RoomNumber = "R101", Floor = 1, Capacity = capacity, MonthlyRentPerBed = 1_000_000 };
-        var bedList = Enumerable.Range(1, beds).Select(i => new Bed { Room = room, BedCode = $"R101-{i}" }).ToList();
-        db.AddRange(bedList);
+        var room = new Room { Building = building, RoomNumber = "R101", Floor = 1, Capacity = capacity, MonthlyRentPerPerson = 1_000_000 };
         db.Add(room);
         await db.SaveChangesAsync();
-        return (building, room, bedList);
+        return (building, room);
     }
 
-    private static async Task<Contract> AddContractAsync(AppDbContext db, Bed bed, DateOnly start, DateOnly end,
+    private static async Task<Contract> AddContractAsync(AppDbContext db, Room room, DateOnly start, DateOnly end,
         ContractStatus status = ContractStatus.Active)
     {
         var code = NewCode();
@@ -69,7 +64,7 @@ public class HousingServiceTests(PostgresFixture pg) : IClassFixture<PostgresFix
         };
         var contract = new Contract
         {
-            Resident = resident, BedId = bed.Id, StartDate = start, EndDate = end,
+            Resident = resident, RoomId = room.Id, StartDate = start, EndDate = end,
             MonthlyRent = 1_000_000, Status = status,
             TerminatedAt = status == ContractStatus.Terminated ? end : null,
         };
@@ -88,75 +83,39 @@ public class HousingServiceTests(PostgresFixture pg) : IClassFixture<PostgresFix
     // ---------- BR-01 ----------
 
     [DockerFact]
-    public async Task BR01_AddBed_WhenAtCapacity_Returns409()
-    {
-        await using var db = await DbAsync();
-        var (_, room, _) = await ArrangeRoomAsync(db, capacity: 2, beds: 1);
-
-        var second = await Beds(db).CreateAsync(room.Id, new CreateBedRequest("R101-2"));
-        second.IsOccupied.Should().BeFalse();
-
-        await ShouldViolate(() => Beds(db).CreateAsync(room.Id, new CreateBedRequest("R101-3")), "BR-01");
-        (await db.Beds.CountAsync(b => b.RoomId == room.Id)).Should().Be(2);
-    }
-
-    [DockerFact]
     public async Task BR01_CreateRoom_WithCapacityZero_IsValidationError()
     {
         await using var db = await DbAsync();
-        var (building, _, _) = await ArrangeRoomAsync(db);
+        var (building, _) = await ArrangeRoomAsync(db);
 
         await Rooms(db).Invoking(s => s.CreateAsync(new CreateRoomRequest(building.Id, "R999", 9, 0, 1_000_000)))
             .Should().ThrowAsync<ValidationException>();
     }
 
-    // ---------- BR-02 ----------
+    // ---------- BR-02 (D-99) ----------
 
     [DockerFact]
-    public async Task BR02_ReduceCapacity_BelowBedCount_Returns409()
+    public async Task BR02_ReduceCapacity_BelowPeakOfOverlappingContracts_Returns409()
     {
         await using var db = await DbAsync();
-        var (_, room, _) = await ArrangeRoomAsync(db, capacity: 4, beds: 3);
+        var (_, room) = await ArrangeRoomAsync(db, capacity: 4);
+        for (var i = 0; i < 3; i++) await AddContractAsync(db, room, Today.AddDays(-10), Today.AddMonths(2));
 
         await ShouldViolate(() => Rooms(db).UpdateAsync(room.Id, new UpdateRoomRequest("R101", 1, 2, 1_000_000, true)), "BR-02");
 
-        // Bang dung so giuong thi duoc.
+        // Bang dung dinh chong nhau thi duoc.
         await using var db2 = pg.NewContext();
         (await Rooms(db2).UpdateAsync(room.Id, new UpdateRoomRequest("R101", 1, 3, 1_000_000, true))).Capacity.Should().Be(3);
     }
 
-    // ---------- BR-04 ----------
-
     [DockerFact]
-    public async Task BR04_SetMaintenance_WhenContractCoversToday_Returns409()
+    public async Task BR02_ReduceCapacity_IgnoresContractsThatAlreadyEnded()
     {
         await using var db = await DbAsync();
-        var (_, _, beds) = await ArrangeRoomAsync(db, beds: 1);
-        await AddContractAsync(db, beds[0], Today.AddMonths(-1), Today); // ngay cuoi = hom nay
+        var (_, room) = await ArrangeRoomAsync(db, capacity: 4);
+        for (var i = 0; i < 3; i++) await AddContractAsync(db, room, Today.AddMonths(-3), Today.AddDays(-1));
 
-        await ShouldViolate(() => Beds(db).UpdateAsync(beds[0].Id, new UpdateBedRequest("R101-1", "Maintenance")), "BR-04");
-    }
-
-    [DockerFact]
-    public async Task BR04_SetMaintenance_WhenContractStartsInFuture_Returns409()
-    {
-        await using var db = await DbAsync();
-        var (_, _, beds) = await ArrangeRoomAsync(db, beds: 1);
-        await AddContractAsync(db, beds[0], Today.AddDays(1), Today.AddMonths(3));
-
-        await ShouldViolate(() => Beds(db).UpdateAsync(beds[0].Id, new UpdateBedRequest("R101-1", "Maintenance")), "BR-04");
-    }
-
-    [DockerFact]
-    public async Task BR04_SetMaintenance_WhenContractEndedOrTerminated_IsAllowed()
-    {
-        await using var db = await DbAsync();
-        var (_, _, beds) = await ArrangeRoomAsync(db, beds: 1);
-        await AddContractAsync(db, beds[0], Today.AddMonths(-3), Today.AddMonths(-2));
-        await AddContractAsync(db, beds[0], Today.AddMonths(-1), Today.AddDays(-1), ContractStatus.Terminated);
-
-        var dto = await Beds(db).UpdateAsync(beds[0].Id, new UpdateBedRequest("R101-1", "Maintenance"));
-        dto.Status.Should().Be("Maintenance");
+        (await Rooms(db).UpdateAsync(room.Id, new UpdateRoomRequest("R101", 1, 1, 1_000_000, true))).Capacity.Should().Be(1);
     }
 
     // ---------- BR-05 (ca PUT va DELETE, bay so 5) ----------
@@ -165,8 +124,8 @@ public class HousingServiceTests(PostgresFixture pg) : IClassFixture<PostgresFix
     public async Task BR05_DeactivateRoom_ViaPut_WithActiveContract_Returns409()
     {
         await using var db = await DbAsync();
-        var (_, room, beds) = await ArrangeRoomAsync(db, beds: 1);
-        await AddContractAsync(db, beds[0], Today.AddMonths(1), Today.AddMonths(2)); // tuong lai: EndDate >= hom nay
+        var (_, room) = await ArrangeRoomAsync(db);
+        await AddContractAsync(db, room, Today.AddMonths(1), Today.AddMonths(2)); // tuong lai: EndDate >= hom nay
 
         await ShouldViolate(() => Rooms(db).UpdateAsync(room.Id, new UpdateRoomRequest("R101", 1, 4, 1_000_000, false)), "BR-05");
     }
@@ -175,8 +134,8 @@ public class HousingServiceTests(PostgresFixture pg) : IClassFixture<PostgresFix
     public async Task BR05_DeleteRoom_WithActiveContract_Returns409()
     {
         await using var db = await DbAsync();
-        var (_, room, beds) = await ArrangeRoomAsync(db, beds: 1);
-        await AddContractAsync(db, beds[0], Today.AddMonths(-1), Today);
+        var (_, room) = await ArrangeRoomAsync(db);
+        await AddContractAsync(db, room, Today.AddMonths(-1), Today);
 
         await ShouldViolate(() => Rooms(db).DeleteAsync(room.Id), "BR-05");
     }
@@ -185,8 +144,8 @@ public class HousingServiceTests(PostgresFixture pg) : IClassFixture<PostgresFix
     public async Task BR05_DeactivateBuilding_ViaPut_And_Delete_WithActiveContract_Returns409()
     {
         await using var db = await DbAsync();
-        var (building, _, beds) = await ArrangeRoomAsync(db, beds: 1);
-        await AddContractAsync(db, beds[0], Today.AddMonths(-1), Today.AddMonths(1));
+        var (building, room) = await ArrangeRoomAsync(db);
+        await AddContractAsync(db, room, Today.AddMonths(-1), Today.AddMonths(1));
 
         await ShouldViolate(() => Buildings(db).UpdateAsync(building.Id,
             new UpdateBuildingRequest(building.Code, "Toa test", null, false)), "BR-05");
@@ -197,9 +156,9 @@ public class HousingServiceTests(PostgresFixture pg) : IClassFixture<PostgresFix
     public async Task BR05_Deactivate_WhenContractsEndedOrTerminated_IsAllowed()
     {
         await using var db = await DbAsync();
-        var (building, room, beds) = await ArrangeRoomAsync(db, beds: 2);
-        await AddContractAsync(db, beds[0], Today.AddMonths(-2), Today.AddDays(-1));
-        await AddContractAsync(db, beds[1], Today.AddMonths(-1), Today.AddDays(-1), ContractStatus.Terminated);
+        var (building, room) = await ArrangeRoomAsync(db);
+        await AddContractAsync(db, room, Today.AddMonths(-2), Today.AddDays(-1));
+        await AddContractAsync(db, room, Today.AddMonths(-1), Today.AddDays(-1), ContractStatus.Terminated);
 
         (await Rooms(db).UpdateAsync(room.Id, new UpdateRoomRequest("R101", 1, 4, 1_000_000, false))).IsActive.Should().BeFalse();
         await Buildings(db).DeleteAsync(building.Id);
@@ -212,7 +171,7 @@ public class HousingServiceTests(PostgresFixture pg) : IClassFixture<PostgresFix
     public async Task BR05_CreateRoom_InDeactivatedBuilding_Returns409()
     {
         await using var db = await DbAsync();
-        var (building, _, _) = await ArrangeRoomAsync(db);
+        var (building, _) = await ArrangeRoomAsync(db);
         building.IsActive = false;
         await db.SaveChangesAsync();
 
@@ -228,110 +187,138 @@ public class HousingServiceTests(PostgresFixture pg) : IClassFixture<PostgresFix
     [InlineData(-30, 0, true)]    // hom nay la ngay cuoi
     [InlineData(1, 30, false)]    // chua bat dau
     [InlineData(-30, -1, false)]  // da het han hom qua
-    public async Task BR06_IsOccupied_ComputedFromContractToday(int startOffset, int endOffset, bool expected)
+    public async Task BR06_IsOccupied_ComputedFromContractsToday(int startOffset, int endOffset, bool expected)
     {
         await using var db = await DbAsync();
-        var (_, room, beds) = await ArrangeRoomAsync(db, beds: 2);
-        await AddContractAsync(db, beds[0], Today.AddDays(startOffset), Today.AddDays(endOffset));
+        var (_, room) = await ArrangeRoomAsync(db, capacity: 1);
+        await AddContractAsync(db, room, Today.AddDays(startOffset), Today.AddDays(endOffset));
 
-        var detail = await Rooms(db).GetAsync(room.Id);
-        detail.Beds.Single(b => b.Id == beds[0].Id).IsOccupied.Should().Be(expected);
-        detail.Beds.Single(b => b.Id == beds[1].Id).IsOccupied.Should().BeFalse();
+        var dto = await Rooms(db).GetAsync(room.Id);
+        dto.IsOccupied.Should().Be(expected);
+        dto.CurrentOccupants.Should().Be(expected ? 1 : 0);
+    }
+
+    [DockerFact]
+    public async Task BR06_IsOccupied_MeansFull_NotJustAnyContract()
+    {
+        await using var db = await DbAsync();
+        var (_, room) = await ArrangeRoomAsync(db, capacity: 3);
+        await AddContractAsync(db, room, Today.AddDays(-5), Today.AddDays(5));
+        await AddContractAsync(db, room, Today.AddDays(-5), Today.AddDays(5));
+
+        (await Rooms(db).GetAsync(room.Id)).Should().Match<RoomDto>(r => r.CurrentOccupants == 2 && !r.IsOccupied);
+
+        await AddContractAsync(db, room, Today, Today.AddDays(5));
+        (await Rooms(db).GetAsync(room.Id)).Should().Match<RoomDto>(r => r.CurrentOccupants == 3 && r.IsOccupied);
     }
 
     [DockerTheory]
     [InlineData(-1, false)] // cham dut hom qua
-    [InlineData(0, true)]   // ngay terminatedAt van con o (BR-15, D-90)
-    public async Task BR06_TerminatedContract_OccupiesBedOnlyUntilItsCutEndDate(int endOffset, bool expected)
+    [InlineData(0, true)]   // ngay terminatedAt van con o (BR-15, D-99)
+    public async Task BR06_TerminatedContract_HoldsAPlaceOnlyUntilItsCutEndDate(int endOffset, bool expected)
     {
         await using var db = await DbAsync();
-        var (_, room, beds) = await ArrangeRoomAsync(db, beds: 1);
-        await AddContractAsync(db, beds[0], Today.AddDays(-10), Today.AddDays(endOffset), ContractStatus.Terminated);
+        var (_, room) = await ArrangeRoomAsync(db, capacity: 1);
+        await AddContractAsync(db, room, Today.AddDays(-10), Today.AddDays(endOffset), ContractStatus.Terminated);
 
-        (await Rooms(db).GetAsync(room.Id)).Beds.Single().IsOccupied.Should().Be(expected);
+        (await Rooms(db).GetAsync(room.Id)).IsOccupied.Should().Be(expected);
     }
 
-    // ---------- isAvailable (D-07, BR-11) ----------
+    // ---------- isAvailable (D-99, BR-11) ----------
 
     [DockerFact]
-    public async Task BedList_IsAvailable_UsesInclusiveOverlap_AndMaintenance()
+    public async Task RoomList_IsAvailable_UsesInclusiveOverlapAndPerDayCapacity()
     {
         await using var db = await DbAsync();
-        var (_, room, beds) = await ArrangeRoomAsync(db, beds: 3);
-        await AddContractAsync(db, beds[0], new(2027, 1, 1), new(2027, 1, 31));
-        beds[2].Status = BedStatus.Maintenance;
+        var (building, room) = await ArrangeRoomAsync(db, capacity: 2);
+        await AddContractAsync(db, room, new(2027, 1, 1), new(2027, 1, 31));
+        await AddContractAsync(db, room, new(2027, 1, 15), new(2027, 2, 10));
+
+        async Task<RoomDto> Query(DateOnly from, DateOnly to) =>
+            (await Rooms(db).ListAsync(new RoomListQuery { BuildingId = building.Id, From = from, To = to })).Items.Single();
+
+        (await Query(new(2027, 1, 20), new(2027, 1, 25))).IsAvailable.Should().BeFalse("hai nguoi o chong nhau, het cho");
+        (await Query(new(2027, 1, 1), new(2027, 1, 14))).IsAvailable.Should().BeTrue("moi ngay chi co mot nguoi");
+        (await Query(new(2027, 1, 31), new(2027, 2, 5))).IsAvailable.Should().BeFalse("ngay 31/01 con hai nguoi, tinh ca ngay cuoi");
+        (await Query(new(2027, 2, 1), new(2027, 2, 28))).IsAvailable.Should().BeTrue("tu 01/02 chi con mot nguoi");
+
+        var noRange = await Rooms(db).ListAsync(new RoomListQuery { BuildingId = building.Id });
+        noRange.Items.Should().OnlyContain(r => r.IsAvailable == null);
+    }
+
+    [DockerFact]
+    public async Task RoomList_AvailableFilter_KeepsOnlyRoomsWithAPlace()
+    {
+        await using var db = await DbAsync();
+        var (building, full) = await ArrangeRoomAsync(db, capacity: 1);
+        var free = new Room { BuildingId = building.Id, RoomNumber = "R102", Floor = 1, Capacity = 2, MonthlyRentPerPerson = 1_000_000 };
+        db.Add(free);
         await db.SaveChangesAsync();
+        await AddContractAsync(db, full, Today, Today.AddMonths(2));
 
-        var sameLastDay = await Beds(db).ListAsync(room.Id, new BedListQuery { From = new(2027, 1, 31), To = new(2027, 2, 28) });
-        sameLastDay.Single(b => b.Id == beds[0].Id).IsAvailable.Should().BeFalse("trung dung ngay cuoi la trung");
-        sameLastDay.Single(b => b.Id == beds[1].Id).IsAvailable.Should().BeTrue();
-        sameLastDay.Single(b => b.Id == beds[2].Id).IsAvailable.Should().BeFalse("giuong Maintenance");
+        var result = await Rooms(db).ListAsync(new RoomListQuery
+        {
+            BuildingId = building.Id, From = Today, To = Today.AddMonths(1), Available = true,
+        });
 
-        var adjacent = await Beds(db).ListAsync(room.Id, new BedListQuery { From = new(2027, 2, 1), To = new(2027, 2, 28) });
-        adjacent.Single(b => b.Id == beds[0].Id).IsAvailable.Should().BeTrue("ke sau khong trung");
-
-        var noRange = await Beds(db).ListAsync(room.Id, new BedListQuery());
-        noRange.Should().OnlyContain(b => b.IsAvailable == null);
+        result.Items.Should().ContainSingle().Which.Id.Should().Be(free.Id);
+        result.TotalCount.Should().Be(1);
     }
 
     [DockerFact]
-    public async Task BedList_InactiveRoom_IsNeverAvailable()
+    public async Task RoomList_InactiveRoom_IsNeverAvailable()
     {
         await using var db = await DbAsync();
-        var (_, room, _) = await ArrangeRoomAsync(db, beds: 1);
+        var (building, room) = await ArrangeRoomAsync(db);
         room.IsActive = false;
         await db.SaveChangesAsync();
 
-        var list = await Beds(db).ListAsync(room.Id, new BedListQuery { From = Today, To = Today.AddDays(30) });
-        list.Single().IsAvailable.Should().BeFalse();
+        var list = await Rooms(db).ListAsync(new RoomListQuery { BuildingId = building.Id, From = Today, To = Today.AddDays(30) });
+        list.Items.Single().IsAvailable.Should().BeFalse();
+    }
+
+    [DockerTheory]
+    [InlineData(true, false, false)]  // chi co from
+    [InlineData(false, true, false)]  // chi co to
+    public async Task RoomList_FromAndTo_MustComeTogether(bool hasFrom, bool hasTo, bool valid)
+    {
+        await using var db = await DbAsync();
+        var query = new RoomListQuery { From = hasFrom ? Today : null, To = hasTo ? Today : null };
+
+        (await ((Func<Task>)(() => Rooms(db).ListAsync(query))).Should().ThrowAsync<ValidationException>()).Which.Should().NotBeNull();
+        valid.Should().BeFalse();
     }
 
     // ---------- Quy uoc xoa (D-05), trung, 404 ----------
 
     [DockerFact]
-    public async Task Delete_RoomWithoutBeds_IsHardDelete_RoomWithBeds_IsDeactivated()
+    public async Task Delete_RoomWithoutContracts_IsHardDelete_RoomWithContract_IsDeactivated()
     {
         await using var db = await DbAsync();
-        var (_, empty, _) = await ArrangeRoomAsync(db);
-        var (_, withBeds, _) = await ArrangeRoomAsync(db, beds: 1);
+        var (_, empty) = await ArrangeRoomAsync(db);
+        var (_, used) = await ArrangeRoomAsync(db);
+        await AddContractAsync(db, used, Today.AddMonths(-3), Today.AddMonths(-2));
 
         await Rooms(db).DeleteAsync(empty.Id);
-        await Rooms(db).DeleteAsync(withBeds.Id);
+        await Rooms(db).DeleteAsync(used.Id);
 
         await using var check = pg.NewContext();
         (await check.Rooms.AnyAsync(r => r.Id == empty.Id)).Should().BeFalse();
-        (await check.Rooms.SingleAsync(r => r.Id == withBeds.Id)).IsActive.Should().BeFalse();
-    }
-
-    [DockerFact]
-    public async Task Delete_BedWithAnyContract_Returns409_WithoutContract_Deletes()
-    {
-        await using var db = await DbAsync();
-        var (_, _, beds) = await ArrangeRoomAsync(db, beds: 2);
-        await AddContractAsync(db, beds[0], Today.AddMonths(-3), Today.AddMonths(-2)); // da het han van chan xoa
-
-        var ex = (await Beds(db).Invoking(s => s.DeleteAsync(beds[0].Id)).Should().ThrowAsync<HousingException>()).Which;
-        ex.StatusCode.Should().Be(409);
-        await Beds(db).DeleteAsync(beds[1].Id);
-        (await db.Beds.AnyAsync(b => b.Id == beds[1].Id)).Should().BeFalse();
+        (await check.Rooms.SingleAsync(r => r.Id == used.Id)).IsActive.Should().BeFalse();
     }
 
     [DockerFact]
     public async Task Duplicate_codes_return_409_and_missing_ids_return_404()
     {
         await using var db = await DbAsync();
-        var (building, room, _) = await ArrangeRoomAsync(db, beds: 1);
+        var (building, room) = await ArrangeRoomAsync(db);
 
         (await Buildings(db).Invoking(s => s.CreateAsync(new CreateBuildingRequest(building.Code, "Trung", null)))
             .Should().ThrowAsync<HousingException>()).Which.StatusCode.Should().Be(409);
         (await Rooms(db).Invoking(s => s.CreateAsync(new CreateRoomRequest(building.Id, "R101", 1, 4, 1_000_000)))
             .Should().ThrowAsync<HousingException>()).Which.StatusCode.Should().Be(409);
-        (await Beds(db).Invoking(s => s.CreateAsync(room.Id, new CreateBedRequest("R101-1")))
-            .Should().ThrowAsync<HousingException>()).Which.StatusCode.Should().Be(409);
 
         (await Rooms(db).Invoking(s => s.GetAsync(int.MaxValue)).Should().ThrowAsync<HousingException>())
-            .Which.StatusCode.Should().Be(404);
-        (await Beds(db).Invoking(s => s.ListAsync(int.MaxValue, new BedListQuery())).Should().ThrowAsync<HousingException>())
             .Which.StatusCode.Should().Be(404);
     }
 
@@ -367,8 +354,8 @@ public class HousingServiceTests(PostgresFixture pg) : IClassFixture<PostgresFix
         var other = new Building { Code = $"{prefix}-2", Name = $"{prefix}ZX" };
         db.AddRange(match, other);
         db.AddRange(
-            new Room { Building = match, RoomNumber = $"R{wildcard}1", Floor = 1, Capacity = 1, MonthlyRentPerBed = 1_000_000 },
-            new Room { Building = match, RoomNumber = "RZ1", Floor = 1, Capacity = 1, MonthlyRentPerBed = 1_000_000 });
+            new Room { Building = match, RoomNumber = $"R{wildcard}1", Floor = 1, Capacity = 1, MonthlyRentPerPerson = 1_000_000 },
+            new Room { Building = match, RoomNumber = "RZ1", Floor = 1, Capacity = 1, MonthlyRentPerPerson = 1_000_000 });
         await db.SaveChangesAsync();
 
         var buildings = await Buildings(db).ListAsync(new BuildingListQuery { Search = $"{prefix}{wildcard}" });
@@ -379,15 +366,16 @@ public class HousingServiceTests(PostgresFixture pg) : IClassFixture<PostgresFix
     }
 
     [DockerFact]
-    public async Task RoomList_FiltersByBuilding_AndCountsBeds()
+    public async Task RoomList_FiltersByBuilding_AndSumsCapacity()
     {
         await using var db = await DbAsync();
-        var (building, room, _) = await ArrangeRoomAsync(db, beds: 3);
+        var (building, room) = await ArrangeRoomAsync(db, capacity: 3);
+        await AddContractAsync(db, room, Today.AddDays(-1), Today.AddDays(30));
 
         var result = await Rooms(db).ListAsync(new RoomListQuery { BuildingId = building.Id });
-        result.Items.Should().ContainSingle().Which.Should().Match<RoomDto>(r => r.Id == room.Id && r.BedCount == 3);
+        result.Items.Should().ContainSingle().Which.Should().Match<RoomDto>(r => r.Id == room.Id && r.CurrentOccupants == 1 && !r.IsOccupied);
 
         var b = await Buildings(db).GetAsync(building.Id);
-        (b.TotalRooms, b.TotalBeds).Should().Be((1, 3));
+        (b.TotalRooms, b.TotalCapacity).Should().Be((1, 3));
     }
 }

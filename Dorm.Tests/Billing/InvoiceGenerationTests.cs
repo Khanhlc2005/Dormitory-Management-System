@@ -53,7 +53,7 @@ public class InvoiceGenerationTests(PostgresFixture pg) : IClassFixture<Postgres
     private static async Task<Room> RoomAsync(Ctx c)
     {
         var building = new Building { Code = $"B{Key()}", Name = "Test" };
-        var room = new Room { Building = building, RoomNumber = "A101", Floor = 1, Capacity = 4, MonthlyRentPerBed = 1_200_000 };
+        var room = new Room { Building = building, RoomNumber = "A101", Floor = 1, Capacity = 4, MonthlyRentPerPerson = 1_200_000 };
         c.Db.AddRange(building, room);
         await c.Db.SaveChangesAsync();
         return room;
@@ -69,13 +69,12 @@ public class InvoiceGenerationTests(PostgresFixture pg) : IClassFixture<Postgres
             User = user, StudentCode = $"S{k}", FullName = $"Resident {k}", DateOfBirth = new(2005, 1, 1),
             Phone = "0900000000", Email = $"s{k}@dorm.test", Status = ResidentStatus.Approved,
         };
-        var bed = new Bed { RoomId = room.Id, BedCode = $"B{k}"[..6] };
         var contract = new Contract
         {
-            Resident = resident, Bed = bed, StartDate = start, EndDate = end, MonthlyRent = 1_200_000,
+            Resident = resident, RoomId = room.Id, StartDate = start, EndDate = end, MonthlyRent = 1_200_000,
             Status = status, TerminatedAt = terminatedAt, TerminationReason = terminatedAt is null ? null : "test",
         };
-        c.Db.AddRange(user, resident, bed, contract);
+        c.Db.AddRange(user, resident, contract);
         await c.Db.SaveChangesAsync();
         return contract;
     }

@@ -38,13 +38,13 @@ public partial class InvoiceService(AppDbContext db, TimeProvider clock) : IInvo
                 $"Invoices can only be generated for months that have ended (before {today:yyyy-MM}) (BR-25).", "BR-25");
 
         // BR-25: hop dong co >= 1 ngay trong M. Hop dong da cham dut tinh den ngay TerminatedAt (D-73).
-        var contracts = await db.Contracts.AsNoTracking().Include(c => c.Bed)
+        var contracts = await db.Contracts.AsNoTracking()
             .Where(c => c.StartDate <= monthEnd && c.EndDate >= month
                         && (c.Status == ContractStatus.Active
                             || (c.Status == ContractStatus.Terminated && c.TerminatedAt != null && c.TerminatedAt >= month)))
             .ToListAsync(ct);
         var stays = contracts
-            .Select(c => new Stay(c, c.Bed.RoomId, DaysIn(c, month, monthEnd)))
+            .Select(c => new Stay(c, c.RoomId, DaysIn(c, month, monthEnd)))
             .Where(s => s.Days > 0)
             .ToList();
 

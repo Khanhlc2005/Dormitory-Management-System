@@ -14,12 +14,12 @@ public class DashboardQuery
     public string? UtilityType { get; set; }
 }
 
-public record BedStatusSummaryDto(
-    int TotalBeds,
-    int UsableBeds,
-    int OccupiedBeds,
-    int AvailableBeds,
-    int MaintenanceBeds);
+/// <summary>D-98: cho o tinh theo Capacity cua phong (khong con giuong, khong con trang thai bao tri).</summary>
+public record CapacitySummaryDto(
+    int TotalCapacity,
+    int UsableCapacity,
+    int OccupiedCapacity,
+    int AvailableCapacity);
 
 public record RepairStatusSummaryDto(
     int OpenRepairs,
@@ -35,7 +35,7 @@ public record DashboardSummaryDto(
     string ToMonth,
     DateOnly ReferenceDate,
     decimal? OccupancyRate,
-    BedStatusSummaryDto Beds,
+    CapacitySummaryDto Capacity,
     decimal Revenue,
     decimal TotalBilled,
     decimal OutstandingCharges,
@@ -50,9 +50,9 @@ public record BuildingSummaryRowDto(
     string BuildingCode,
     string BuildingName,
     int TotalRooms,
-    int TotalBeds,
-    int UsableBeds,
-    int OccupiedBeds,
+    int TotalCapacity,
+    int UsableCapacity,
+    int OccupiedCapacity,
     decimal? OccupancyRate,
     decimal ElectricityKwh,
     decimal WaterM3,

@@ -14,10 +14,10 @@ public static class ReportCalculations
     /// <summary>
     /// Tinh ty le lap day (%). Neu so giuong kha dung = 0 thi tra null (FE hien thi "N/A", muc 8.1).
     /// </summary>
-    public static decimal? CalculateOccupancyRate(int occupiedBeds, int usableBeds)
+    public static decimal? CalculateOccupancyRate(int occupied, int usable)
     {
-        if (usableBeds <= 0) return null;
-        return Math.Round((decimal)occupiedBeds / usableBeds * 100m, 1, MidpointRounding.AwayFromZero);
+        if (usable <= 0) return null;
+        return Math.Round((decimal)occupied / usable * 100m, 1, MidpointRounding.AwayFromZero);
     }
 
     public static bool IsOpenRepair(RepairStatus status) => OpenRepairStatuses.Contains(status);
