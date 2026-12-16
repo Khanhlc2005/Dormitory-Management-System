@@ -7,13 +7,12 @@ type Schemas = components['schemas'];
 // Swagger đánh dấu mọi trường là optional; server luôn trả đủ, trừ hai trường chấm dứt.
 export type Contract = Required<Schemas['ContractDto']> & {
   residentName: string;
-  bedCode: string;
   roomNumber: string;
   buildingCode: string;
   displayStatus: string;
 };
 
-export type ContractQuery = QueryParams & { status?: string; residentId?: number; bedId?: number; roomId?: number };
+export type ContractQuery = QueryParams & { status?: string; residentId?: number; roomId?: number };
 
 export const contractApi = {
   list: async (params: ContractQuery) =>

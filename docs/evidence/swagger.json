@@ -362,453 +362,26 @@
         }
       }
     },
-    "/api/rooms/{roomId}/beds": {
-      "get": {
-        "tags": [
-          "Beds"
-        ],
-        "summary": "List the beds of a room",
-        "description": "Roles: DormitoryAdmin, MaintenanceStaff, FinanceOfficer, Manager. With from and to, isAvailable tells whether the bed is free in that period (BR-06, BR-11).",
-        "parameters": [
-          {
-            "name": "roomId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          },
-          {
-            "name": "From",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            }
-          },
-          {
-            "name": "To",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            }
-          }
-        ],
-        "responses": {
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/BedDto"
-                  }
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/BedDto"
-                  }
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/BedDto"
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "Beds"
-        ],
-        "summary": "Add a bed to a room",
-        "description": "Admin only (DormitoryAdmin). Rejected when the room already has Capacity beds (BR-01, BR-03).",
-        "parameters": [
-          {
-            "name": "roomId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateBedRequest"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateBedRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateBedRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "201": {
-            "description": "Created",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/BedDto"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BedDto"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BedDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/beds/{id}": {
-      "put": {
-        "tags": [
-          "Beds"
-        ],
-        "summary": "Update a bed",
-        "description": "Admin only (DormitoryAdmin). A bed with a current or future contract cannot be set to Maintenance (BR-04).",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateBedRequest"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateBedRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateBedRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/BedDto"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BedDto"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BedDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "Beds"
-        ],
-        "summary": "Delete a bed",
-        "description": "Admin only (DormitoryAdmin). A bed that has any contract cannot be deleted (409).",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
-        "responses": {
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "204": {
-            "description": "No Content"
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/buildings": {
       "get": {
         "tags": [
           "Buildings"
         ],
         "summary": "List buildings",
-        "description": "Roles: DormitoryAdmin, MaintenanceStaff, FinanceOfficer, Manager. Supports search, sort, order, page, pageSize, isActive; includes total rooms and beds.",
+        "description": "Roles: DormitoryAdmin, MaintenanceStaff, FinanceOfficer, Manager. Supports search, sort, order, page, pageSize and status (Active by default, Inactive or All; the older isActive wins when sent); includes total rooms and total capacity.",
         "parameters": [
           {
             "name": "IsActive",
             "in": "query",
             "schema": {
               "type": "boolean"
+            }
+          },
+          {
+            "name": "Status",
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           },
           {
@@ -1220,8 +793,8 @@
         "tags": [
           "Buildings"
         ],
-        "summary": "Delete or deactivate a building",
-        "description": "Admin only (DormitoryAdmin). Hard delete without dependent data, otherwise deactivate; 409 while an active contract has not ended (BR-05).",
+        "summary": "Delete a building",
+        "description": "Admin only (DormitoryAdmin). Hard delete only while the building has no rooms; otherwise 409 (BR-05) asking to delete the rooms first or set it Inactive via PUT. Never deactivates by itself (D-101).",
         "parameters": [
           {
             "name": "id",
@@ -1292,18 +865,10 @@
           "Contracts"
         ],
         "summary": "List contracts",
-        "description": "Roles: DormitoryAdmin, FinanceOfficer, Manager; a Resident sees only their own data. Filter by residentId, bedId, roomId, status (Active, Terminated, Expired). Expired is computed from the end date (BR-16).",
+        "description": "Roles: DormitoryAdmin, FinanceOfficer, Manager; a Resident sees only their own data. Filter by residentId, roomId, status (Active, Terminated, Expired). Expired is computed from the end date (BR-16).",
         "parameters": [
           {
             "name": "ResidentId",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          },
-          {
-            "name": "BedId",
             "in": "query",
             "schema": {
               "type": "integer",
@@ -1447,8 +1012,8 @@
         "tags": [
           "Contracts"
         ],
-        "summary": "Assign a bed (create a contract)",
-        "description": "Admin only (DormitoryAdmin). 409 ruleCode: BR-04, BR-05, BR-09, BR-11, BR-12. 400: BR-13 (at most 12 months). Runs in a locking transaction (BR-14). Example: {\"residentId\":1,\"bedId\":1,\"startDate\":\"2027-01-01\",\"endDate\":\"2027-06-30\"} returns 201; monthlyRent is copied from the room.",
+        "summary": "Create a contract for a room",
+        "description": "Admin only (DormitoryAdmin). 409 ruleCode: BR-05, BR-09, BR-11 (the room is full on some day of the period), BR-12. 400: BR-13 (at most 12 months). Runs in a locking transaction (BR-14). Example: {\"residentId\":1,\"roomId\":1,\"startDate\":\"2027-01-01\",\"endDate\":\"2027-06-30\"} returns 201; monthlyRent is copied from the room.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -2247,6 +1812,386 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rooms/{roomId}/furniture": {
+      "get": {
+        "tags": [
+          "Furniture"
+        ],
+        "summary": "List the furniture of a room",
+        "description": "Roles: DormitoryAdmin, MaintenanceStaff, FinanceOfficer, Manager. One row per item name and status (Available or Broken).",
+        "parameters": [
+          {
+            "name": "roomId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FurnitureDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FurnitureDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FurnitureDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Furniture"
+        ],
+        "summary": "Add furniture to a room",
+        "description": "Admin only (DormitoryAdmin). Status defaults to Available. The same name (case-insensitive) and status adds to the existing row; 409 when a row would pass 999 (D-100).",
+        "parameters": [
+          {
+            "name": "roomId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddFurnitureRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddFurnitureRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddFurnitureRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/FurnitureDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FurnitureDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FurnitureDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/furniture/{id}/status": {
+      "post": {
+        "tags": [
+          "Furniture"
+        ],
+        "summary": "Move furniture to another status",
+        "description": "Admin only (DormitoryAdmin). Moves quantity items to status: a partial move splits the row, a full move changes it or merges into the row that already has that status. 409 when quantity exceeds the row, the status is unchanged, or a merge would pass 999.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeFurnitureStatusRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeFurnitureStatusRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeFurnitureStatusRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/FurnitureDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FurnitureDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FurnitureDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/furniture/{id}": {
+      "delete": {
+        "tags": [
+          "Furniture"
+        ],
+        "summary": "Delete a furniture row",
+        "description": "Admin only (DormitoryAdmin). Removes the whole row.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
             "content": {
               "text/plain": {
                 "schema": {
@@ -4800,7 +4745,7 @@
           "Rooms"
         ],
         "summary": "List rooms",
-        "description": "Roles: DormitoryAdmin, MaintenanceStaff, FinanceOfficer, Manager. Supports search, sort, order, page, pageSize, buildingId, isActive.",
+        "description": "Roles: DormitoryAdmin, MaintenanceStaff, FinanceOfficer, Manager. Supports search, sort, order, page, pageSize, buildingId and status (Active by default, Inactive or All; the older isActive wins when sent). With from and to (together), each room has isAvailable for that period (room and building active and a free place on every day, D-99); available=true keeps only those rooms.",
         "parameters": [
           {
             "name": "BuildingId",
@@ -4812,6 +4757,36 @@
           },
           {
             "name": "IsActive",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "Status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "From",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "To",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "Available",
             "in": "query",
             "schema": {
               "type": "boolean"
@@ -4940,7 +4915,7 @@
           "Rooms"
         ],
         "summary": "Create a room",
-        "description": "Admin only (DormitoryAdmin). Capacity is at least 1 (BR-01); RoomNumber is unique within a building; a deactivated building takes no new rooms (BR-05).",
+        "description": "Admin only (DormitoryAdmin). Capacity is between 1 and 20 (BR-01); RoomNumber is unique within a building; a deactivated building takes no new rooms (BR-05).",
         "requestBody": {
           "content": {
             "application/json": {
@@ -5035,8 +5010,8 @@
         "tags": [
           "Rooms"
         ],
-        "summary": "Get a room with its beds",
-        "description": "Roles: DormitoryAdmin, MaintenanceStaff, FinanceOfficer, Manager. Each bed has isOccupied computed for today in Asia/Ho_Chi_Minh (BR-06).",
+        "summary": "Get a room",
+        "description": "Roles: DormitoryAdmin, MaintenanceStaff, FinanceOfficer, Manager. currentOccupants counts the contracts covering today in Asia/Ho_Chi_Minh and isOccupied means currentOccupants has reached capacity (BR-06, D-99).",
         "parameters": [
           {
             "name": "id",
@@ -5060,17 +5035,17 @@
             "content": {
               "text/plain": {
                 "schema": {
-                  "$ref": "#/components/schemas/RoomDetailDto"
+                  "$ref": "#/components/schemas/RoomDto"
                 }
               },
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RoomDetailDto"
+                  "$ref": "#/components/schemas/RoomDto"
                 }
               },
               "text/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RoomDetailDto"
+                  "$ref": "#/components/schemas/RoomDto"
                 }
               }
             }
@@ -5102,7 +5077,7 @@
           "Rooms"
         ],
         "summary": "Update a room",
-        "description": "Admin only (DormitoryAdmin). Capacity cannot go below the number of beds (BR-02); deactivation is blocked by unfinished contracts (BR-05).",
+        "description": "Admin only (DormitoryAdmin). Capacity cannot go below the largest number of overlapping contracts from today (BR-02); deactivation is blocked by unfinished contracts (BR-05).",
         "parameters": [
           {
             "name": "id",
@@ -5226,8 +5201,8 @@
         "tags": [
           "Rooms"
         ],
-        "summary": "Delete or deactivate a room",
-        "description": "Admin only (DormitoryAdmin). Hard delete without dependent data, otherwise deactivate; 409 while an active contract has not ended (BR-05).",
+        "summary": "Delete a room",
+        "description": "Admin only (DormitoryAdmin). Hard delete (with its furniture) only while nothing refers to the room: no contracts, invoices, readings or repair requests. Otherwise 409 (BR-05) asking to set it Inactive via PUT. Never deactivates by itself (D-101).",
         "parameters": [
           {
             "name": "id",
@@ -5734,6 +5709,24 @@
         },
         "additionalProperties": false
       },
+      "AddFurnitureRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "ApproveResidentRequest": {
         "type": "object",
         "properties": {
@@ -5860,61 +5853,6 @@
         },
         "additionalProperties": false
       },
-      "BedDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "roomId": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "bedCode": {
-            "type": "string",
-            "nullable": true
-          },
-          "status": {
-            "type": "string",
-            "nullable": true
-          },
-          "isOccupied": {
-            "type": "boolean"
-          },
-          "isAvailable": {
-            "type": "boolean",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
-      "BedStatusSummaryDto": {
-        "type": "object",
-        "properties": {
-          "totalBeds": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "usableBeds": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "occupiedBeds": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "availableBeds": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "maintenanceBeds": {
-            "type": "integer",
-            "format": "int32"
-          }
-        },
-        "additionalProperties": false
-      },
       "BuildingDto": {
         "type": "object",
         "properties": {
@@ -5941,7 +5879,7 @@
             "type": "integer",
             "format": "int32"
           },
-          "totalBeds": {
+          "totalCapacity": {
             "type": "integer",
             "format": "int32"
           }
@@ -5993,15 +5931,15 @@
             "type": "integer",
             "format": "int32"
           },
-          "totalBeds": {
+          "totalCapacity": {
             "type": "integer",
             "format": "int32"
           },
-          "usableBeds": {
+          "usableCapacity": {
             "type": "integer",
             "format": "int32"
           },
-          "occupiedBeds": {
+          "occupiedCapacity": {
             "type": "integer",
             "format": "int32"
           },
@@ -6051,6 +5989,42 @@
         },
         "additionalProperties": false
       },
+      "CapacitySummaryDto": {
+        "type": "object",
+        "properties": {
+          "totalCapacity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "usableCapacity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "occupiedCapacity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "availableCapacity": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ChangeFurnitureStatusRequest": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
       "ChangeRepairStatusRequest": {
         "type": "object",
         "properties": {
@@ -6081,14 +6055,6 @@
             "format": "int32"
           },
           "residentName": {
-            "type": "string",
-            "nullable": true
-          },
-          "bedId": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "bedCode": {
             "type": "string",
             "nullable": true
           },
@@ -6165,16 +6131,6 @@
         },
         "additionalProperties": false
       },
-      "CreateBedRequest": {
-        "type": "object",
-        "properties": {
-          "bedCode": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
       "CreateBuildingRequest": {
         "type": "object",
         "properties": {
@@ -6200,7 +6156,7 @@
             "type": "integer",
             "format": "int32"
           },
-          "bedId": {
+          "roomId": {
             "type": "integer",
             "format": "int32"
           },
@@ -6306,7 +6262,7 @@
             "type": "integer",
             "format": "int32"
           },
-          "monthlyRentPerBed": {
+          "monthlyRentPerPerson": {
             "type": "number",
             "format": "double"
           }
@@ -6379,8 +6335,8 @@
             "format": "double",
             "nullable": true
           },
-          "beds": {
-            "$ref": "#/components/schemas/BedStatusSummaryDto"
+          "capacity": {
+            "$ref": "#/components/schemas/CapacitySummaryDto"
           },
           "revenue": {
             "type": "number",
@@ -6412,6 +6368,32 @@
           },
           "repairs": {
             "$ref": "#/components/schemas/RepairStatusSummaryDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "FurnitureDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "roomId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -7365,50 +7347,6 @@
         },
         "additionalProperties": false
       },
-      "RoomDetailDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "buildingId": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "buildingCode": {
-            "type": "string",
-            "nullable": true
-          },
-          "roomNumber": {
-            "type": "string",
-            "nullable": true
-          },
-          "floor": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "capacity": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "monthlyRentPerBed": {
-            "type": "number",
-            "format": "double"
-          },
-          "isActive": {
-            "type": "boolean"
-          },
-          "beds": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/BedDto"
-            },
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
       "RoomDto": {
         "type": "object",
         "properties": {
@@ -7436,16 +7374,23 @@
             "type": "integer",
             "format": "int32"
           },
-          "monthlyRentPerBed": {
+          "monthlyRentPerPerson": {
             "type": "number",
             "format": "double"
           },
           "isActive": {
             "type": "boolean"
           },
-          "bedCount": {
+          "currentOccupants": {
             "type": "integer",
             "format": "int32"
+          },
+          "isOccupied": {
+            "type": "boolean"
+          },
+          "isAvailable": {
+            "type": "boolean",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -7548,20 +7493,6 @@
         },
         "additionalProperties": false
       },
-      "UpdateBedRequest": {
-        "type": "object",
-        "properties": {
-          "bedCode": {
-            "type": "string",
-            "nullable": true
-          },
-          "status": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
       "UpdateBuildingRequest": {
         "type": "object",
         "properties": {
@@ -7638,7 +7569,7 @@
             "type": "integer",
             "format": "int32"
           },
-          "monthlyRentPerBed": {
+          "monthlyRentPerPerson": {
             "type": "number",
             "format": "double"
           },
@@ -7760,7 +7691,7 @@
     "securitySchemes": {
       "Bearer": {
         "type": "http",
-        "description": "Đăng nhập qua /api/auth/login rồi dán JWT token vào đây.",
+        "description": "Log in via /api/auth/login and paste the JWT token here.",
         "scheme": "bearer",
         "bearerFormat": "JWT"
       }
@@ -7779,9 +7710,6 @@
       "name": "Auth"
     },
     {
-      "name": "Beds"
-    },
-    {
       "name": "Buildings"
     },
     {
@@ -7789,6 +7717,9 @@
     },
     {
       "name": "Dashboard"
+    },
+    {
+      "name": "Furniture"
     },
     {
       "name": "Invoices"

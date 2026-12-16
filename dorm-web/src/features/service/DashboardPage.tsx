@@ -160,9 +160,9 @@ export const DashboardPage: React.FC = () => {
       'Building Code',
       'Building Name',
       'Total Rooms',
-      'Total Beds',
-      'Usable Beds',
-      'Occupied Beds',
+      'Total Capacity',
+      'Usable Capacity',
+      'Occupied Capacity',
       'Occupancy Rate (%)',
       'Electricity (kWh)',
       'Water (m3)',
@@ -177,9 +177,9 @@ export const DashboardPage: React.FC = () => {
       row.buildingCode,
       row.buildingName,
       row.totalRooms,
-      row.totalBeds,
-      row.usableBeds,
-      row.occupiedBeds,
+      row.totalCapacity,
+      row.usableCapacity,
+      row.occupiedCapacity,
       row.occupancyRate ?? 'N/A',
       row.electricityKwh,
       row.waterM3,
@@ -210,20 +210,20 @@ export const DashboardPage: React.FC = () => {
       render: (v: number) => <span className="tabular-nums">{v}</span>,
     },
     {
-      title: 'BEDS',
-      dataIndex: 'totalBeds',
+      title: 'CAPACITY',
+      dataIndex: 'totalCapacity',
       align: 'right',
       render: (v: number) => <span className="tabular-nums">{v}</span>,
     },
     {
       title: 'USABLE',
-      dataIndex: 'usableBeds',
+      dataIndex: 'usableCapacity',
       align: 'right',
       render: (v: number) => <span className="tabular-nums">{v}</span>,
     },
     {
       title: 'OCCUPIED',
-      dataIndex: 'occupiedBeds',
+      dataIndex: 'occupiedCapacity',
       align: 'right',
       render: (v: number) => <span className="tabular-nums">{v}</span>,
     },
@@ -403,8 +403,8 @@ export const DashboardPage: React.FC = () => {
                   {summary.occupancyRate === null ? 'N/A' : `${summary.occupancyRate.toFixed(1)}%`}
                 </div>
                 <div style={{ fontSize: 12, color: '#64748B' }}>
-                  {summary.beds.occupiedBeds} of {summary.beds.usableBeds} usable beds ·{' '}
-                  {summary.beds.maintenanceBeds} maintenance · as of {summary.referenceDate}
+                  {summary.capacity.occupiedCapacity} of {summary.capacity.usableCapacity} places taken · as of{' '}
+                  {summary.referenceDate}
                 </div>
               </Card>
             </Col>
@@ -507,8 +507,8 @@ export const DashboardPage: React.FC = () => {
                       <YAxis fontSize={12} />
                       <Tooltip />
                       <Legend wrapperStyle={{ fontSize: 12 }} />
-                      <Bar dataKey="usableBeds" name="Usable beds" fill="#94A3B8" radius={[4, 4, 0, 0]} />
-                      <Bar dataKey="occupiedBeds" name="Occupied" fill="#2563EB" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="usableCapacity" name="Capacity" fill="#94A3B8" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="occupiedCapacity" name="Occupied" fill="#2563EB" radius={[4, 4, 0, 0]} />
                       <Bar dataKey="openRepairs" name="Open repairs" fill="#0D9488" radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
@@ -617,13 +617,13 @@ export const DashboardPage: React.FC = () => {
                       <span className="tabular-nums">{byBuilding.total.totalRooms}</span>
                     </Table.Summary.Cell>
                     <Table.Summary.Cell index={2} align="right">
-                      <span className="tabular-nums">{byBuilding.total.totalBeds}</span>
+                      <span className="tabular-nums">{byBuilding.total.totalCapacity}</span>
                     </Table.Summary.Cell>
                     <Table.Summary.Cell index={3} align="right">
-                      <span className="tabular-nums">{byBuilding.total.usableBeds}</span>
+                      <span className="tabular-nums">{byBuilding.total.usableCapacity}</span>
                     </Table.Summary.Cell>
                     <Table.Summary.Cell index={4} align="right">
-                      <span className="tabular-nums">{byBuilding.total.occupiedBeds}</span>
+                      <span className="tabular-nums">{byBuilding.total.occupiedCapacity}</span>
                     </Table.Summary.Cell>
                     <Table.Summary.Cell index={5} align="right">
                       <span className="tabular-nums">

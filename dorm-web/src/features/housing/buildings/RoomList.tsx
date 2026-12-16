@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Button, Space, Tag, Tooltip } from 'antd';
 import { Link } from 'react-router-dom';
 import { ListPage, MoneyText, StatusTag } from '../../../components/common';
-import { housingApi, useHousingMutation, type Room } from './api';
+import { housingApi, useHousingMutation, type ActivityStatus, type Room } from './api';
 import { EntityFormModal } from './EntityFormModal';
 import { ListFilters, RowActions } from './listControls';
 import { useClampPage, useConfirmDelete, useListState } from './listHooks';
@@ -17,8 +17,8 @@ interface RoomListProps {
 }
 
 export function RoomList({ buildingId, canWrite, onOpen }: RoomListProps) {
-  const list = useListState('roomNumber:asc');
-  const params = { ...list.query, buildingId, isActive: list.status ? list.status === 'Active' : undefined };
+  const list = useListState('roomNumber:asc', 'Active');
+  const params = { ...list.query, buildingId, status: list.status as ActivityStatus };
   const building = useQuery({
     queryKey: ['housing', 'building', buildingId],
     queryFn: () => housingApi.building(buildingId),
@@ -62,13 +62,14 @@ export function RoomList({ buildingId, canWrite, onOpen }: RoomListProps) {
             <ListFilters
               list={list}
               searchPlaceholder="Room number"
-              statuses={['Active', 'Inactive']}
+              statuses={['Active', 'Inactive', 'All']}
+              allowClear={false}
               sorts={[
                 { value: 'roomNumber:asc', label: 'Room A → Z' },
                 { value: 'roomNumber:desc', label: 'Room Z → A' },
                 { value: 'floor:asc', label: 'Floor low → high' },
                 { value: 'capacity:desc', label: 'Capacity high → low' },
-                { value: 'monthlyRentPerBed:asc', label: 'Rent low → high' },
+                { value: 'monthlyRentPerPerson:asc', label: 'Rent low → high' },
               ]}
             />
           </>
@@ -86,7 +87,12 @@ export function RoomList({ buildingId, canWrite, onOpen }: RoomListProps) {
         pageSize={list.pageSize}
         onPageChange={list.setPage}
         onRowClick={(room) => onOpen(room.id)}
-        emptyTitle="No rooms found"
+        emptyTitle={list.status === 'Active' && !list.search ? 'No active rooms' : 'No rooms found'}
+        emptyDescription={
+          list.status === 'Active'
+            ? 'Only Active rooms are shown. Change the status filter to Inactive or All to see the others.'
+            : undefined
+        }
         columns={[
           {
             title: 'Room',
@@ -99,15 +105,15 @@ export function RoomList({ buildingId, canWrite, onOpen }: RoomListProps) {
           },
           { title: 'Floor', dataIndex: 'floor', align: 'right' },
           {
-            title: 'Beds / Capacity',
+            title: 'Places taken / Capacity',
             render: (_, room) => (
               <Space>
-                <span className="tabular-nums">{`${room.bedCount} / ${room.capacity}`}</span>
-                {room.bedCount >= room.capacity && <Tag color="warning">Full</Tag>}
+                <span className="tabular-nums">{`${room.currentOccupants} / ${room.capacity}`}</span>
+                {room.isOccupied && <Tag color="warning">Full</Tag>}
               </Space>
             ),
           },
-          { title: 'Rent per bed', align: 'right', render: (_, room) => <MoneyText amount={room.monthlyRentPerBed} /> },
+          { title: 'Rent per person', align: 'right', render: (_, room) => <MoneyText amount={room.monthlyRentPerPerson} /> },
           { title: 'Status', render: (_, room) => <StatusTag status={room.isActive ? 'Active' : 'Inactive'} /> },
           ...(canWrite
             ? [
@@ -117,14 +123,12 @@ export function RoomList({ buildingId, canWrite, onOpen }: RoomListProps) {
                     <RowActions
                       name={`room ${room.roomNumber}`}
                       onEdit={() => setEditing(room)}
-                      deleteDisabledReason={!room.isActive && room.bedCount > 0 ? 'The room is already Inactive.' : undefined}
                       onDelete={() =>
                         remove.ask({
                           title: `Delete room ${room.roomNumber}?`,
                           description:
-                            room.bedCount === 0
-                              ? 'The room has no beds, so it will be permanently deleted (or set to Inactive if other data refers to it).'
-                              : 'The room has beds, so it will be set to Inactive. This is not allowed while there are active contracts (BR-05).',
+                            'A room that has never had a contract, invoice, reading or repair request is deleted permanently, ' +
+                            'together with its furniture. Otherwise the server refuses (BR-05): edit the room and turn Active off instead.',
                           run: () => housingApi.deleteRoom(room.id),
                         })
                       }
@@ -139,12 +143,12 @@ export function RoomList({ buildingId, canWrite, onOpen }: RoomListProps) {
       {editing && (
         <EntityFormModal<RoomValues>
           title={current ? `Edit room ${current.roomNumber}` : `New room in building ${code}`}
-          schema={roomSchema(current?.bedCount ?? 0)}
+          schema={roomSchema()}
           initialValues={{
             roomNumber: current?.roomNumber ?? '',
             floor: current?.floor ?? 1,
             capacity: current?.capacity ?? 4,
-            monthlyRentPerBed: current?.monthlyRentPerBed,
+            monthlyRentPerPerson: current?.monthlyRentPerPerson,
             isActive: current?.isActive ?? true,
           }}
           fields={[
@@ -152,11 +156,13 @@ export function RoomList({ buildingId, canWrite, onOpen }: RoomListProps) {
             { name: 'floor', label: 'Floor', kind: 'number' },
             {
               name: 'capacity',
-              label: 'Capacity (beds)',
+              label: 'Capacity (people)',
               kind: 'number',
-              hint: current ? `Beds currently in this room: ${current.bedCount} (BR-02).` : undefined,
+              hint: current
+                ? `People in this room today: ${current.currentOccupants}. Capacity cannot go below the most overlapping contracts from today (BR-02).`
+                : undefined,
             },
-            { name: 'monthlyRentPerBed', label: 'Monthly rent per bed (VND)', kind: 'number' },
+            { name: 'monthlyRentPerPerson', label: 'Monthly rent per person (VND)', kind: 'number' },
             ...(current ? [{ name: 'isActive' as const, label: 'Active', kind: 'switch' as const }] : []),
           ]}
           onSubmit={save.mutateAsync}

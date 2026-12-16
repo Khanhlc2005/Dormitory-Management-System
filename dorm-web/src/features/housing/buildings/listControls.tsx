@@ -7,9 +7,11 @@ interface ListFiltersProps {
   searchPlaceholder: string;
   statuses: string[];
   sorts: { value: string; label: string }[];
+  /** false: ô trạng thái luôn có giá trị (Building/Room mặc định Active, D-102). */
+  allowClear?: boolean;
 }
 
-export function ListFilters({ list, searchPlaceholder, statuses, sorts }: ListFiltersProps) {
+export function ListFilters({ list, searchPlaceholder, statuses, sorts, allowClear = true }: ListFiltersProps) {
   return (
     <Space wrap>
       <Input.Search
@@ -21,7 +23,7 @@ export function ListFilters({ list, searchPlaceholder, statuses, sorts }: ListFi
         style={{ width: 260 }}
       />
       <Select
-        allowClear
+        allowClear={allowClear}
         placeholder="All statuses"
         aria-label="Status"
         value={list.status}
@@ -42,7 +44,7 @@ export function ListFilters({ list, searchPlaceholder, statuses, sorts }: ListFi
 
 interface RowActionsProps {
   name: string;
-  onEdit: () => void;
+  onEdit?: () => void;
   onDelete: () => void;
   deleteDisabledReason?: string;
 }
@@ -51,7 +53,7 @@ export function RowActions({ name, onEdit, onDelete, deleteDisabledReason }: Row
   return (
     // Chặn click lan lên dòng (click dòng là mở cấp dưới).
     <Space onClick={(event) => event.stopPropagation()}>
-      <Button size="small" icon={<EditOutlined />} aria-label={`Edit ${name}`} onClick={onEdit} />
+      {onEdit && <Button size="small" icon={<EditOutlined />} aria-label={`Edit ${name}`} onClick={onEdit} />}
       <Tooltip title={deleteDisabledReason}>
         <Button
           size="small"

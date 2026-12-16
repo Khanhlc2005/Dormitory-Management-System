@@ -39,7 +39,7 @@ export function TerminateContractModal({ contract, onClose }: { contract: Contra
       <Alert
         type="warning"
         showIcon
-        title={`Bed ${contract.bedCode} becomes free from the day after the termination date.`}
+        title={`The place in room ${contract.roomNumber} becomes free from the day after the termination date.`}
         style={{ marginBottom: 16 }}
       />
       {terminate.isError && <Alert type="error" showIcon title={errorText(terminate.error)} style={{ marginBottom: 16 }} />}

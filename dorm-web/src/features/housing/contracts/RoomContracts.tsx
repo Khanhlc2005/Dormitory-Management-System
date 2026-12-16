@@ -5,7 +5,7 @@ import { useClampPage, useListState } from '../buildings/listHooks';
 import { contractApi, type Contract } from './api';
 import { contractColumns } from './columns';
 
-/** Chi tiết phòng (drill-down): hợp đồng của các giường trong phòng, GET /api/contracts?roomId=. */
+/** Chi tiết phòng (drill-down): hợp đồng của phòng, GET /api/contracts?roomId=. */
 export function RoomContracts({ roomId }: { roomId: number }) {
   const list = useListState('startDate:desc');
   const query = { ...list.query, roomId };

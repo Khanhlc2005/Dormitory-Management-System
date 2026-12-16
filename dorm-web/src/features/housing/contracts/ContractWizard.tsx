@@ -1,68 +1,71 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Descriptions, Input, Modal, Radio, Select, Space, Steps } from 'antd';
-import { ErrorState, LoadingState, MoneyText } from '../../../components/common';
+import { Alert, Button, Descriptions, Input, Modal, Select, Space, Steps } from 'antd';
+import { ErrorState, MoneyText } from '../../../components/common';
 import { parseApiError } from '../../../api/client';
-import { errorText, housingApi, useHousingMutation, type Bed, type Building, type Room } from '../buildings/api';
+import { errorText, housingApi, useHousingMutation, type Building, type Room } from '../buildings/api';
 import type { Resident } from '../residents/api';
 import { contractApi } from './api';
 import { ResidentSelect } from './ResidentSelect';
 import { periodSchema } from './schemas';
 
-const PERIOD_STEP = 2;
+const PERIOD_STEP = 1;
+const ROOM_STEP = 2;
 
-function unavailableReason(bed: Bed): string | undefined {
-  if (bed.status === 'Maintenance') return 'Under maintenance (BR-04)';
-  if (bed.isAvailable === false) return 'Assigned during this period (BR-11)';
-  return undefined;
-}
-
-/** Tạo hợp đồng: cư dân Approved → phòng → khoảng ngày và giường trống → xác nhận. Chỉ mount khi đang mở. */
+/**
+ * Tạo hợp đồng (D-98, D-99): cư dân Approved → khoảng ngày → phòng còn chỗ ở mọi ngày của khoảng → xác nhận.
+ * Không còn bước chọn giường. Chỉ mount khi đang mở.
+ */
 export function ContractWizard({ onClose }: { onClose: () => void }) {
   const [step, setStep] = useState(0);
   const [resident, setResident] = useState<Resident>();
-  const [building, setBuilding] = useState<Building>();
-  const [room, setRoom] = useState<Room>();
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
-  const [bedId, setBedId] = useState<number>();
-
-  const buildings = useQuery({
-    queryKey: ['housing', 'building-options'],
-    queryFn: () => housingApi.buildings({ isActive: true, pageSize: 100, sort: 'code', order: 'asc' }),
-  });
-  const rooms = useQuery({
-    queryKey: ['housing', 'room-options', building?.id],
-    queryFn: () => housingApi.rooms({ buildingId: building!.id!, isActive: true, pageSize: 100, sort: 'roomNumber', order: 'asc' }),
-    enabled: Boolean(building),
-  });
+  const [building, setBuilding] = useState<Building>();
+  const [roomId, setRoomId] = useState<number>();
 
   const period = periodSchema.safeParse({ startDate, endDate });
   const periodError = startDate && endDate ? period.error?.issues[0]?.message : undefined;
-  const beds = useQuery({
-    queryKey: ['housing', 'bed-availability', room?.id, startDate, endDate],
-    queryFn: () => housingApi.beds(room!.id!, startDate, endDate),
-    enabled: Boolean(room) && period.success,
+
+  const buildings = useQuery({
+    queryKey: ['housing', 'building-options'],
+    queryFn: () => housingApi.buildings({ status: 'Active', pageSize: 100, sort: 'code', order: 'asc' }),
   });
-  const bed = beds.data?.find((b) => b.id === bedId && !unavailableReason(b));
+  // Server chỉ trả phòng Active còn chỗ trong cả khoảng ngày (isAvailable, D-99).
+  const rooms = useQuery({
+    queryKey: ['housing', 'room-availability', building?.id, startDate, endDate],
+    queryFn: () =>
+      housingApi.rooms({
+        buildingId: building!.id!,
+        status: 'Active',
+        from: startDate,
+        to: endDate,
+        available: true,
+        pageSize: 100,
+        sort: 'roomNumber',
+        order: 'asc',
+      }),
+    enabled: Boolean(building) && period.success,
+  });
+  const room: Room | undefined = rooms.data?.items.find((r) => r.id === roomId);
 
   const create = useHousingMutation(() =>
-    contractApi.create({ residentId: resident!.id, bedId: bed!.id, startDate, endDate }),
+    contractApi.create({ residentId: resident!.id, roomId: room!.id, startDate, endDate }),
   );
 
   const submit = () =>
     create.mutate(undefined, {
       onSuccess: onClose,
       onError: (error) => {
-        // Giường có thể vừa bị người khác lấy: quay lại bước chọn giường, danh sách đã được tải lại.
+        // Phòng có thể vừa đầy do người khác: quay lại bước chọn phòng, danh sách đã được tải lại.
         if (parseApiError(error).status === 409) {
-          setBedId(undefined);
-          setStep(PERIOD_STEP);
+          setRoomId(undefined);
+          setStep(ROOM_STEP);
         }
       },
     });
 
-  const ready = [Boolean(resident), Boolean(room), Boolean(bed), Boolean(resident && bed && period.success)];
+  const ready = [Boolean(resident), period.success, Boolean(room), Boolean(resident && room && period.success)];
   const last = ready.length - 1;
 
   return (
@@ -92,7 +95,7 @@ export function ContractWizard({ onClose }: { onClose: () => void }) {
         <Steps
           size="small"
           current={step}
-          items={[{ title: 'Resident' }, { title: 'Room' }, { title: 'Period & bed' }, { title: 'Confirm' }]}
+          items={[{ title: 'Resident' }, { title: 'Period' }, { title: 'Room' }, { title: 'Confirm' }]}
         />
         {create.isError && <Alert type="error" showIcon title={errorText(create.error)} />}
 
@@ -109,7 +112,22 @@ export function ContractWizard({ onClose }: { onClose: () => void }) {
           </>
         )}
 
-        {step === 1 && (
+        {step === PERIOD_STEP && (
+          <>
+            <Space wrap>
+              <label>
+                Start date <Input type="date" value={startDate} onChange={(e) => { setStartDate(e.target.value); setRoomId(undefined); }} />
+              </label>
+              <label>
+                End date <Input type="date" value={endDate} min={startDate} onChange={(e) => { setEndDate(e.target.value); setRoomId(undefined); }} />
+              </label>
+            </Space>
+            {periodError && <Alert type="warning" showIcon title={periodError} />}
+            <div style={{ color: '#64748B', fontSize: 13 }}>A contract lasts at most 12 months (BR-13).</div>
+          </>
+        )}
+
+        {step === ROOM_STEP && (
           <>
             {(buildings.isError || rooms.isError) && <ErrorState error={buildings.error ?? rooms.error} />}
             <Select
@@ -119,77 +137,49 @@ export function ContractWizard({ onClose }: { onClose: () => void }) {
               value={building?.id}
               onChange={(id) => {
                 setBuilding(buildings.data?.items.find((b) => b.id === id));
-                setRoom(undefined);
-                setBedId(undefined);
+                setRoomId(undefined);
               }}
               options={buildings.data?.items.map((b) => ({ value: b.id, label: `${b.code} · ${b.name}` }))}
               style={{ width: '100%' }}
             />
             <Select
               aria-label="Room"
-              placeholder="Room"
+              placeholder="Room with a free place"
               disabled={!building}
               loading={rooms.isFetching}
               value={room?.id}
-              onChange={(id) => {
-                setRoom(rooms.data?.items.find((r) => r.id === id));
-                setBedId(undefined);
-              }}
-              options={rooms.data?.items.map((r) => ({ value: r.id, label: r.roomNumber }))}
+              onChange={setRoomId}
+              options={rooms.data?.items.map((r) => ({
+                value: r.id,
+                label: `${r.roomNumber} · ${r.currentOccupants} / ${r.capacity} places taken today`,
+              }))}
               style={{ width: '100%' }}
             />
-          </>
-        )}
-
-        {step === PERIOD_STEP && (
-          <>
-            <Space wrap>
-              <label>
-                Start date <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-              </label>
-              <label>
-                End date <Input type="date" value={endDate} min={startDate} onChange={(e) => setEndDate(e.target.value)} />
-              </label>
-            </Space>
-            {periodError && <Alert type="warning" showIcon title={periodError} />}
-            {!period.success ? (
-              <div style={{ color: '#64748B' }}>Choose a valid period to see the free beds.</div>
-            ) : beds.isLoading ? (
-              <LoadingState rows={2} />
-            ) : beds.isError ? (
-              <ErrorState error={beds.error} onRetry={() => void beds.refetch()} />
-            ) : beds.data?.length === 0 ? (
-              <Alert type="info" showIcon title="This room has no beds." />
-            ) : (
-              <Radio.Group value={bed?.id} onChange={(e) => setBedId(e.target.value)}>
-                <Space orientation="vertical">
-                  {beds.data?.map((b) => (
-                    <Radio key={b.id} value={b.id} disabled={Boolean(unavailableReason(b))}>
-                      {b.bedCode}
-                      {unavailableReason(b) && <span style={{ color: '#64748B' }}> — {unavailableReason(b)}</span>}
-                    </Radio>
-                  ))}
-                </Space>
-              </Radio.Group>
+            {building && rooms.data?.items.length === 0 && (
+              <Alert
+                type="info"
+                showIcon
+                title={`No room in building ${building.code} has a free place from ${startDate} to ${endDate} (BR-11). Try another building or period.`}
+              />
             )}
           </>
         )}
 
-        {step === last && resident && room && bed && (
+        {step === last && resident && room && (
           <Descriptions
             bordered
             size="small"
             column={1}
             items={[
               { key: 'resident', label: 'Resident', children: `${resident.fullName} (${resident.studentCode})` },
-              { key: 'bed', label: 'Bed', children: `${building?.code} · ${bed.bedCode}` },
+              { key: 'room', label: 'Room', children: `${building?.code} · ${room.roomNumber}` },
               { key: 'period', label: 'Period', children: `${startDate} → ${endDate}` },
               {
                 key: 'rent',
                 label: 'Monthly rent',
                 children: (
                   <>
-                    <MoneyText amount={room.monthlyRentPerBed} /> (copied from the room price)
+                    <MoneyText amount={room.monthlyRentPerPerson} /> (copied from the room price)
                   </>
                 ),
               },

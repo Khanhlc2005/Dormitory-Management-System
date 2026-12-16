@@ -142,12 +142,12 @@ export interface DashboardQuery {
   utilityType?: string;
 }
 
-export interface BedStatusSummaryDto {
-  totalBeds: number;
-  usableBeds: number;
-  occupiedBeds: number;
-  availableBeds: number;
-  maintenanceBeds: number;
+/** D-98: chỗ ở tính theo Capacity của phòng. */
+export interface CapacitySummaryDto {
+  totalCapacity: number;
+  usableCapacity: number;
+  occupiedCapacity: number;
+  availableCapacity: number;
 }
 
 export interface RepairStatusSummaryDto {
@@ -165,7 +165,7 @@ export interface DashboardSummaryDto {
   toMonth: string;
   referenceDate: string;
   occupancyRate: number | null;
-  beds: BedStatusSummaryDto;
+  capacity: CapacitySummaryDto;
   revenue: number;
   totalBilled: number;
   outstandingCharges: number;
@@ -181,9 +181,9 @@ export interface BuildingSummaryRowDto {
   buildingCode: string;
   buildingName: string;
   totalRooms: number;
-  totalBeds: number;
-  usableBeds: number;
-  occupiedBeds: number;
+  totalCapacity: number;
+  usableCapacity: number;
+  occupiedCapacity: number;
   occupancyRate: number | null;
   electricityKwh: number;
   waterM3: number;

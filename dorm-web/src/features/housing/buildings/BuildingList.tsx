@@ -3,15 +3,15 @@ import { PlusOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from 'antd';
 import { ListPage, StatusTag } from '../../../components/common';
-import { housingApi, useHousingMutation, type Building } from './api';
+import { housingApi, useHousingMutation, type ActivityStatus, type Building } from './api';
 import { EntityFormModal } from './EntityFormModal';
 import { ListFilters, RowActions } from './listControls';
 import { useClampPage, useConfirmDelete, useListState } from './listHooks';
 import { buildingSchema, type BuildingValues } from './schemas';
 
 export function BuildingList({ canWrite, onOpen }: { canWrite: boolean; onOpen: (id: number) => void }) {
-  const list = useListState('code:asc');
-  const params = { ...list.query, isActive: list.status ? list.status === 'Active' : undefined };
+  const list = useListState('code:asc', 'Active');
+  const params = { ...list.query, status: list.status as ActivityStatus };
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['housing', 'buildings', params],
     queryFn: () => housingApi.buildings(params),
@@ -32,7 +32,7 @@ export function BuildingList({ canWrite, onOpen }: { canWrite: boolean; onOpen: 
         header={{
           eyebrow: 'HOUSING',
           title: 'Buildings & rooms',
-          subtitle: 'Select a building to view its rooms and beds.',
+          subtitle: 'Select a building to view its rooms.',
           actions: canWrite && (
             <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing('new')}>
               New building
@@ -45,7 +45,8 @@ export function BuildingList({ canWrite, onOpen }: { canWrite: boolean; onOpen: 
             <ListFilters
               list={list}
               searchPlaceholder="Code or name"
-              statuses={['Active', 'Inactive']}
+              statuses={['Active', 'Inactive', 'All']}
+              allowClear={false}
               sorts={[
                 { value: 'code:asc', label: 'Code A → Z' },
                 { value: 'code:desc', label: 'Code Z → A' },
@@ -65,7 +66,12 @@ export function BuildingList({ canWrite, onOpen }: { canWrite: boolean; onOpen: 
         pageSize={list.pageSize}
         onPageChange={list.setPage}
         onRowClick={(building) => onOpen(building.id)}
-        emptyTitle="No buildings found"
+        emptyTitle={list.status === 'Active' && !list.search ? 'No active buildings' : 'No buildings found'}
+        emptyDescription={
+          list.status === 'Active'
+            ? 'Only Active buildings are shown. Change the status filter to Inactive or All to see the others.'
+            : undefined
+        }
         columns={[
           {
             title: 'Code',
@@ -79,7 +85,7 @@ export function BuildingList({ canWrite, onOpen }: { canWrite: boolean; onOpen: 
           { title: 'Name', dataIndex: 'name' },
           { title: 'Address', dataIndex: 'address', render: (value) => value || '—' },
           { title: 'Rooms', dataIndex: 'totalRooms', align: 'right' },
-          { title: 'Beds', dataIndex: 'totalBeds', align: 'right' },
+          { title: 'Capacity', dataIndex: 'totalCapacity', align: 'right' },
           { title: 'Status', render: (_, b) => <StatusTag status={b.isActive ? 'Active' : 'Inactive'} /> },
           ...(canWrite
             ? [
@@ -89,14 +95,12 @@ export function BuildingList({ canWrite, onOpen }: { canWrite: boolean; onOpen: 
                     <RowActions
                       name={`building ${b.code}`}
                       onEdit={() => setEditing(b)}
-                      deleteDisabledReason={!b.isActive && b.totalRooms > 0 ? 'The building is already Inactive.' : undefined}
                       onDelete={() =>
                         remove.ask({
                           title: `Delete building ${b.code}?`,
                           description:
-                            b.totalRooms === 0
-                              ? 'The building has no rooms, so it will be permanently deleted.'
-                              : 'The building has rooms, so it will be set to Inactive. This is not allowed while there are active contracts (BR-05).',
+                            'A building can only be deleted while it has no rooms, and it is then deleted permanently. ' +
+                            'To hide a building that is in use, edit it and turn Active off instead (BR-05).',
                           run: () => housingApi.deleteBuilding(b.id),
                         })
                       }

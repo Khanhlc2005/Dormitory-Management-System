@@ -12,7 +12,7 @@ const ENTITY_OPTIONS = [
   'RequestStatusHistory',
   'Building',
   'Room',
-  'Bed',
+  'RoomFurniture',
   'Resident',
   'Contract',
   'Tariff',

@@ -23,7 +23,7 @@ interface EntityFormModalProps<T extends FieldValues> {
   onClose: () => void;
 }
 
-/** Form thêm/sửa dùng chung cho Building, Room, Bed. Chỉ mount khi đang mở nên state tự reset. */
+/** Form thêm/sửa dùng chung cho Building, Room, nội thất. Chỉ mount khi đang mở nên state tự reset. */
 export function EntityFormModal<T extends FieldValues>({
   title,
   schema,
@@ -46,7 +46,7 @@ export function EntityFormModal<T extends FieldValues>({
       await onSubmit(values);
       onClose();
     } catch (error) {
-      // Server trả tên trường kiểu PascalCase ("BedCode"), form dùng camelCase.
+      // Server trả tên trường kiểu PascalCase ("RoomNumber"), form dùng camelCase.
       let shownOnField = false;
       for (const [key, messages] of Object.entries(parseApiError(error).fieldErrors ?? {})) {
         const field = fields.find((f) => f.name.toLowerCase() === key.toLowerCase());

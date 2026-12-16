@@ -119,7 +119,7 @@ export const LoginPage: React.FC = () => {
               marginBottom: 16,
             }}
           >
-            3 BUILDINGS · 18 ROOMS · 72 BEDS
+            3 BUILDINGS · 18 ROOMS
           </div>
           <h1
             style={{
@@ -150,7 +150,7 @@ export const LoginPage: React.FC = () => {
           }}
         >
           {[
-            { num: '01', label: 'Assign beds' },
+            { num: '01', label: 'Assign rooms' },
             { num: '02', label: 'Bill monthly' },
             { num: '03', label: 'Fix what breaks' },
           ].map((step) => (

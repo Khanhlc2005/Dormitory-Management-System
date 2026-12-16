@@ -15,7 +15,7 @@ export function MyContracts() {
 
   return (
     <ListPage<Contract>
-      header={{ eyebrow: 'MY ACCOUNT', title: 'My contracts', subtitle: 'Your bed rental contracts.' }}
+      header={{ eyebrow: 'MY ACCOUNT', title: 'My contracts', subtitle: 'Your room rental contracts.' }}
       rowKey="id"
       data={data}
       isLoading={isLoading}

@@ -20,13 +20,13 @@ interface ContractListProps {
   tabs: React.ReactNode;
 }
 
-/** Drill-down: ?residentId=, ?bedId=, ?status=. Không có nút sửa ngày (BR-16). */
+/** Drill-down: ?residentId=, ?roomId=, ?status=. Không có nút sửa ngày (BR-16). */
 export function ContractList({ canWrite, tabs }: ContractListProps) {
   const [params, setParams] = useSearchParams();
   const residentId = toId(params.get('residentId'));
-  const bedId = toId(params.get('bedId'));
+  const roomId = toId(params.get('roomId'));
   const list = useListState('startDate:desc', STATUSES.find((s) => s === params.get('status')));
-  const query = { ...list.query, status: list.status, residentId, bedId };
+  const query = { ...list.query, status: list.status, residentId, roomId };
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['housing', 'contracts', query],
     queryFn: () => contractApi.list(query),
@@ -50,7 +50,7 @@ export function ContractList({ canWrite, tabs }: ContractListProps) {
         header={{
           eyebrow: 'HOUSING',
           title: 'Residents & contracts',
-          subtitle: 'Manage bed rental contracts.',
+          subtitle: 'Manage room rental contracts.',
           actions: canWrite && (
             <Button type="primary" onClick={() => setCreating(true)}>
               New contract
@@ -62,7 +62,7 @@ export function ContractList({ canWrite, tabs }: ContractListProps) {
             {tabs}
             <ListFilters
               list={list}
-              searchPlaceholder="Name, student code, room or bed"
+              searchPlaceholder="Name, student code or room"
               statuses={STATUSES}
               sorts={[
                 { value: 'startDate:desc', label: 'Latest start first' },
@@ -77,9 +77,9 @@ export function ContractList({ canWrite, tabs }: ContractListProps) {
               onChange={(resident) => setUrlFilter('residentId', resident?.id)}
               style={{ width: 260 }}
             />
-            {bedId && (
-              <Tag closable onClose={() => setUrlFilter('bedId')}>
-                Bed: {data?.items[0]?.bedCode ?? `#${bedId}`}
+            {roomId && (
+              <Tag closable onClose={() => setUrlFilter('roomId')}>
+                Room: {data?.items[0]?.roomNumber ?? `#${roomId}`}
               </Tag>
             )}
           </>

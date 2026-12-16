@@ -87,6 +87,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Register a resident account
+         * @description Public. Creates the user (role Resident) and a Pending resident profile in one transaction (BR-07). StudentCode and Email are unique; phone has 10 digits starting with 0; age 16 or older (BR-10). Example: {"studentCode":"SV001","fullName":"Demo Student","dateOfBirth":"2005-01-31","phone":"0900000000","email":"sv001@dorm.test","password":"<password>"} returns 201 with the profile, status Pending.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -152,6 +156,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Log in and get a JWT
+         * @description Public. Pending residents can log in but only see their own profile (BR-07). Example: {"email":"admin@dorm.test","password":"<password>"} returns 200 {"token":"<jwt>","expiresAt":"...","user":{"id":1,"fullName":"Demo Admin","email":"admin@dorm.test","role":"DormitoryAdmin"}}.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -208,251 +216,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/rooms/{roomId}/beds": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: {
-                    From?: string;
-                    To?: string;
-                };
-                header?: never;
-                path: {
-                    roomId: number;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["BedDto"][];
-                        "application/json": components["schemas"]["BedDto"][];
-                        "text/json": components["schemas"]["BedDto"][];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["ValidationProblemDetails"];
-                        "application/json": components["schemas"]["ValidationProblemDetails"];
-                        "text/json": components["schemas"]["ValidationProblemDetails"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["ProblemDetails"];
-                        "application/json": components["schemas"]["ProblemDetails"];
-                        "text/json": components["schemas"]["ProblemDetails"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    roomId: number;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["CreateBedRequest"];
-                    "text/json": components["schemas"]["CreateBedRequest"];
-                    "application/*+json": components["schemas"]["CreateBedRequest"];
-                };
-            };
-            responses: {
-                /** @description Created */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["BedDto"];
-                        "application/json": components["schemas"]["BedDto"];
-                        "text/json": components["schemas"]["BedDto"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["ValidationProblemDetails"];
-                        "application/json": components["schemas"]["ValidationProblemDetails"];
-                        "text/json": components["schemas"]["ValidationProblemDetails"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["ProblemDetails"];
-                        "application/json": components["schemas"]["ProblemDetails"];
-                        "text/json": components["schemas"]["ProblemDetails"];
-                    };
-                };
-                /** @description Conflict */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["ProblemDetails"];
-                        "application/json": components["schemas"]["ProblemDetails"];
-                        "text/json": components["schemas"]["ProblemDetails"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/beds/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: number;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["UpdateBedRequest"];
-                    "text/json": components["schemas"]["UpdateBedRequest"];
-                    "application/*+json": components["schemas"]["UpdateBedRequest"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["BedDto"];
-                        "application/json": components["schemas"]["BedDto"];
-                        "text/json": components["schemas"]["BedDto"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["ValidationProblemDetails"];
-                        "application/json": components["schemas"]["ValidationProblemDetails"];
-                        "text/json": components["schemas"]["ValidationProblemDetails"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["ProblemDetails"];
-                        "application/json": components["schemas"]["ProblemDetails"];
-                        "text/json": components["schemas"]["ProblemDetails"];
-                    };
-                };
-                /** @description Conflict */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["ProblemDetails"];
-                        "application/json": components["schemas"]["ProblemDetails"];
-                        "text/json": components["schemas"]["ProblemDetails"];
-                    };
-                };
-            };
-        };
-        post?: never;
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: number;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description No Content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["ProblemDetails"];
-                        "application/json": components["schemas"]["ProblemDetails"];
-                        "text/json": components["schemas"]["ProblemDetails"];
-                    };
-                };
-                /** @description Conflict */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["ProblemDetails"];
-                        "application/json": components["schemas"]["ProblemDetails"];
-                        "text/json": components["schemas"]["ProblemDetails"];
-                    };
-                };
-            };
-        };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/buildings": {
         parameters: {
             query?: never;
@@ -460,10 +223,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * List buildings
+         * @description Roles: DormitoryAdmin, MaintenanceStaff, FinanceOfficer, Manager. Supports search, sort, order, page, pageSize and status (Active by default, Inactive or All; the older isActive wins when sent); includes total rooms and total capacity.
+         */
         get: {
             parameters: {
                 query?: {
                     IsActive?: boolean;
+                    Status?: string;
                     Search?: string;
                     Sort?: string;
                     Order?: string;
@@ -502,9 +270,27 @@ export interface paths {
                         "text/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
             };
         };
         put?: never;
+        /**
+         * Create a building
+         * @description Admin only (DormitoryAdmin). Code is unique (409).
+         */
         post: {
             parameters: {
                 query?: never;
@@ -542,6 +328,20 @@ export interface paths {
                         "text/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
                 /** @description Conflict */
                 409: {
                     headers: {
@@ -568,6 +368,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Get a building
+         * @description Roles: DormitoryAdmin, MaintenanceStaff, FinanceOfficer, Manager.
+         */
         get: {
             parameters: {
                 query?: never;
@@ -590,6 +394,20 @@ export interface paths {
                         "text/json": components["schemas"]["BuildingDto"];
                     };
                 };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
                 /** @description Not Found */
                 404: {
                     headers: {
@@ -603,6 +421,10 @@ export interface paths {
                 };
             };
         };
+        /**
+         * Update a building
+         * @description Admin only (DormitoryAdmin). Setting isActive=false is rejected while an active contract has not ended (BR-05).
+         */
         put: {
             parameters: {
                 query?: never;
@@ -642,6 +464,20 @@ export interface paths {
                         "text/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
                 /** @description Not Found */
                 404: {
                     headers: {
@@ -667,6 +503,10 @@ export interface paths {
             };
         };
         post?: never;
+        /**
+         * Delete a building
+         * @description Admin only (DormitoryAdmin). Hard delete only while the building has no rooms; otherwise 409 (BR-05) asking to delete the rooms first or set it Inactive via PUT. Never deactivates by itself (D-101).
+         */
         delete: {
             parameters: {
                 query?: never;
@@ -680,6 +520,20 @@ export interface paths {
             responses: {
                 /** @description No Content */
                 204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -721,11 +575,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * List contracts
+         * @description Roles: DormitoryAdmin, FinanceOfficer, Manager; a Resident sees only their own data. Filter by residentId, roomId, status (Active, Terminated, Expired). Expired is computed from the end date (BR-16).
+         */
         get: {
             parameters: {
                 query?: {
                     ResidentId?: number;
-                    BedId?: number;
+                    RoomId?: number;
                     Status?: string;
                     Search?: string;
                     Sort?: string;
@@ -765,9 +623,27 @@ export interface paths {
                         "text/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
             };
         };
         put?: never;
+        /**
+         * Create a contract for a room
+         * @description Admin only (DormitoryAdmin). 409 ruleCode: BR-05, BR-09, BR-11 (the room is full on some day of the period), BR-12. 400: BR-13 (at most 12 months). Runs in a locking transaction (BR-14). Example: {"residentId":1,"roomId":1,"startDate":"2027-01-01","endDate":"2027-06-30"} returns 201; monthlyRent is copied from the room.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -804,6 +680,20 @@ export interface paths {
                         "application/json": components["schemas"]["ValidationProblemDetails"];
                         "text/json": components["schemas"]["ValidationProblemDetails"];
                     };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
                 /** @description Not Found */
                 404: {
@@ -842,6 +732,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Get a contract
+         * @description Roles: DormitoryAdmin, FinanceOfficer, Manager; a Resident sees only their own data. A Resident asking for another contract gets 403.
+         */
         get: {
             parameters: {
                 query?: never;
@@ -863,6 +757,13 @@ export interface paths {
                         "application/json": components["schemas"]["ContractDto"];
                         "text/json": components["schemas"]["ContractDto"];
                     };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
                 /** @description Forbidden */
                 403: {
@@ -905,6 +806,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Terminate a contract
+         * @description Admin only (DormitoryAdmin). terminatedAt within [startDate, endDate] and reason required (BR-15). Contract dates cannot be edited otherwise (BR-16). Example: {"terminatedAt":"2027-03-31","reason":"Moving out"} returns 200 with status Terminated.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -943,6 +848,20 @@ export interface paths {
                         "application/json": components["schemas"]["ValidationProblemDetails"];
                         "text/json": components["schemas"]["ValidationProblemDetails"];
                     };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
                 /** @description Not Found */
                 404: {
@@ -1269,6 +1188,314 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rooms/{roomId}/furniture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the furniture of a room
+         * @description Roles: DormitoryAdmin, MaintenanceStaff, FinanceOfficer, Manager. One row per item name and status (Available or Broken).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    roomId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FurnitureDto"][];
+                        "application/json": components["schemas"]["FurnitureDto"][];
+                        "text/json": components["schemas"]["FurnitureDto"][];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Add furniture to a room
+         * @description Admin only (DormitoryAdmin). Status defaults to Available. The same name (case-insensitive) and status adds to the existing row; 409 when a row would pass 999 (D-100).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    roomId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["AddFurnitureRequest"];
+                    "text/json": components["schemas"]["AddFurnitureRequest"];
+                    "application/*+json": components["schemas"]["AddFurnitureRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FurnitureDto"];
+                        "application/json": components["schemas"]["FurnitureDto"];
+                        "text/json": components["schemas"]["FurnitureDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/furniture/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move furniture to another status
+         * @description Admin only (DormitoryAdmin). Moves quantity items to status: a partial move splits the row, a full move changes it or merges into the row that already has that status. 409 when quantity exceeds the row, the status is unchanged, or a merge would pass 999.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ChangeFurnitureStatusRequest"];
+                    "text/json": components["schemas"]["ChangeFurnitureStatusRequest"];
+                    "application/*+json": components["schemas"]["ChangeFurnitureStatusRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FurnitureDto"];
+                        "application/json": components["schemas"]["FurnitureDto"];
+                        "text/json": components["schemas"]["FurnitureDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/furniture/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a furniture row
+         * @description Admin only (DormitoryAdmin). Removes the whole row.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -1963,6 +2190,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/readings/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    Month?: string;
+                    BuildingId?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/xml": string;
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/repairs": {
         parameters: {
             query?: never;
@@ -2382,6 +2680,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * List resident profiles
+         * @description Roles: DormitoryAdmin, FinanceOfficer, Manager; a Resident sees only their own data. Search by name, student code or email; filter by status.
+         */
         get: {
             parameters: {
                 query?: {
@@ -2424,6 +2726,20 @@ export interface paths {
                         "text/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
             };
         };
         put?: never;
@@ -2441,6 +2757,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Get a resident profile
+         * @description Roles: DormitoryAdmin, FinanceOfficer, Manager; a Resident sees only their own data. A Resident asking for another profile gets 403.
+         */
         get: {
             parameters: {
                 query?: never;
@@ -2462,6 +2782,13 @@ export interface paths {
                         "application/json": components["schemas"]["ResidentDto"];
                         "text/json": components["schemas"]["ResidentDto"];
                     };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
                 /** @description Forbidden */
                 403: {
@@ -2487,6 +2814,10 @@ export interface paths {
                 };
             };
         };
+        /**
+         * Update a resident profile
+         * @description Roles: DormitoryAdmin, Resident (own profile only, status and student code unchanged). BR-10 validation. Status can only move Approved to Inactive, and not while a contract has not ended (BR-09).
+         */
         put: {
             parameters: {
                 query?: never;
@@ -2525,6 +2856,13 @@ export interface paths {
                         "application/json": components["schemas"]["ValidationProblemDetails"];
                         "text/json": components["schemas"]["ValidationProblemDetails"];
                     };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
                 /** @description Forbidden */
                 403: {
@@ -2577,6 +2915,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Approve a pending resident
+         * @description Admin only (DormitoryAdmin). Only from Pending (BR-08); written to the audit log.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -2615,6 +2957,20 @@ export interface paths {
                         "application/json": components["schemas"]["ValidationProblemDetails"];
                         "text/json": components["schemas"]["ValidationProblemDetails"];
                     };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
                 /** @description Not Found */
                 404: {
@@ -2655,6 +3011,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Reject a pending resident
+         * @description Admin only (DormitoryAdmin). Only from Pending, reviewNote is required, Rejected is final (BR-08). Example: {"reviewNote":"Student code does not match"} returns 200 with status Rejected.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -2694,6 +3054,20 @@ export interface paths {
                         "text/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
                 /** @description Not Found */
                 404: {
                     headers: {
@@ -2731,11 +3105,19 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * List rooms
+         * @description Roles: DormitoryAdmin, MaintenanceStaff, FinanceOfficer, Manager. Supports search, sort, order, page, pageSize, buildingId and status (Active by default, Inactive or All; the older isActive wins when sent). With from and to (together), each room has isAvailable for that period (room and building active and a free place on every day, D-99); available=true keeps only those rooms.
+         */
         get: {
             parameters: {
                 query?: {
                     BuildingId?: number;
                     IsActive?: boolean;
+                    Status?: string;
+                    From?: string;
+                    To?: string;
+                    Available?: boolean;
                     Search?: string;
                     Sort?: string;
                     Order?: string;
@@ -2774,9 +3156,27 @@ export interface paths {
                         "text/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
             };
         };
         put?: never;
+        /**
+         * Create a room
+         * @description Admin only (DormitoryAdmin). Capacity is between 1 and 20 (BR-01); RoomNumber is unique within a building; a deactivated building takes no new rooms (BR-05).
+         */
         post: {
             parameters: {
                 query?: never;
@@ -2814,6 +3214,20 @@ export interface paths {
                         "text/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
                 /** @description Conflict */
                 409: {
                     headers: {
@@ -2840,6 +3254,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Get a room
+         * @description Roles: DormitoryAdmin, MaintenanceStaff, FinanceOfficer, Manager. currentOccupants counts the contracts covering today in Asia/Ho_Chi_Minh and isOccupied means currentOccupants has reached capacity (BR-06, D-99).
+         */
         get: {
             parameters: {
                 query?: never;
@@ -2857,10 +3275,24 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["RoomDetailDto"];
-                        "application/json": components["schemas"]["RoomDetailDto"];
-                        "text/json": components["schemas"]["RoomDetailDto"];
+                        "text/plain": components["schemas"]["RoomDto"];
+                        "application/json": components["schemas"]["RoomDto"];
+                        "text/json": components["schemas"]["RoomDto"];
                     };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
                 /** @description Not Found */
                 404: {
@@ -2875,6 +3307,10 @@ export interface paths {
                 };
             };
         };
+        /**
+         * Update a room
+         * @description Admin only (DormitoryAdmin). Capacity cannot go below the largest number of overlapping contracts from today (BR-02); deactivation is blocked by unfinished contracts (BR-05).
+         */
         put: {
             parameters: {
                 query?: never;
@@ -2914,6 +3350,20 @@ export interface paths {
                         "text/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
                 /** @description Not Found */
                 404: {
                     headers: {
@@ -2939,6 +3389,10 @@ export interface paths {
             };
         };
         post?: never;
+        /**
+         * Delete a room
+         * @description Admin only (DormitoryAdmin). Hard delete (with its furniture) only while nothing refers to the room: no contracts, invoices, readings or repair requests. Otherwise 409 (BR-05) asking to set it Inactive via PUT. Never deactivates by itself (D-101).
+         */
         delete: {
             parameters: {
                 query?: never;
@@ -2952,6 +3406,20 @@ export interface paths {
             responses: {
                 /** @description No Content */
                 204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -3226,6 +3694,12 @@ export interface components {
             deviationPercent?: number | null;
             flag?: string | null;
         };
+        AddFurnitureRequest: {
+            name?: string | null;
+            /** Format: int32 */
+            quantity?: number;
+            status?: string | null;
+        };
         ApproveResidentRequest: {
             reviewNote?: string | null;
         };
@@ -3268,28 +3742,6 @@ export interface components {
             /** Format: int32 */
             totalCount?: number;
         };
-        BedDto: {
-            /** Format: int32 */
-            id?: number;
-            /** Format: int32 */
-            roomId?: number;
-            bedCode?: string | null;
-            status?: string | null;
-            isOccupied?: boolean;
-            isAvailable?: boolean | null;
-        };
-        BedStatusSummaryDto: {
-            /** Format: int32 */
-            totalBeds?: number;
-            /** Format: int32 */
-            usableBeds?: number;
-            /** Format: int32 */
-            occupiedBeds?: number;
-            /** Format: int32 */
-            availableBeds?: number;
-            /** Format: int32 */
-            maintenanceBeds?: number;
-        };
         BuildingDto: {
             /** Format: int32 */
             id?: number;
@@ -3300,7 +3752,7 @@ export interface components {
             /** Format: int32 */
             totalRooms?: number;
             /** Format: int32 */
-            totalBeds?: number;
+            totalCapacity?: number;
         };
         BuildingDtoPagedResult: {
             items?: components["schemas"]["BuildingDto"][] | null;
@@ -3319,11 +3771,11 @@ export interface components {
             /** Format: int32 */
             totalRooms?: number;
             /** Format: int32 */
-            totalBeds?: number;
+            totalCapacity?: number;
             /** Format: int32 */
-            usableBeds?: number;
+            usableCapacity?: number;
             /** Format: int32 */
-            occupiedBeds?: number;
+            occupiedCapacity?: number;
             /** Format: double */
             occupancyRate?: number | null;
             /** Format: double */
@@ -3344,6 +3796,21 @@ export interface components {
         CancelInvoiceRequest: {
             reason?: string | null;
         };
+        CapacitySummaryDto: {
+            /** Format: int32 */
+            totalCapacity?: number;
+            /** Format: int32 */
+            usableCapacity?: number;
+            /** Format: int32 */
+            occupiedCapacity?: number;
+            /** Format: int32 */
+            availableCapacity?: number;
+        };
+        ChangeFurnitureStatusRequest: {
+            status?: string | null;
+            /** Format: int32 */
+            quantity?: number;
+        };
         ChangeRepairStatusRequest: {
             action?: string | null;
             note?: string | null;
@@ -3355,9 +3822,6 @@ export interface components {
             /** Format: int32 */
             residentId?: number;
             residentName?: string | null;
-            /** Format: int32 */
-            bedId?: number;
-            bedCode?: string | null;
             /** Format: int32 */
             roomId?: number;
             roomNumber?: string | null;
@@ -3385,9 +3849,6 @@ export interface components {
             /** Format: int32 */
             totalCount?: number;
         };
-        CreateBedRequest: {
-            bedCode?: string | null;
-        };
         CreateBuildingRequest: {
             code?: string | null;
             name?: string | null;
@@ -3397,7 +3858,7 @@ export interface components {
             /** Format: int32 */
             residentId?: number;
             /** Format: int32 */
-            bedId?: number;
+            roomId?: number;
             /** Format: date */
             startDate?: string;
             /** Format: date */
@@ -3438,7 +3899,7 @@ export interface components {
             /** Format: int32 */
             capacity?: number;
             /** Format: double */
-            monthlyRentPerBed?: number;
+            monthlyRentPerPerson?: number;
         };
         CreateTariffRequest: {
             code?: string | null;
@@ -3461,7 +3922,7 @@ export interface components {
             referenceDate?: string;
             /** Format: double */
             occupancyRate?: number | null;
-            beds?: components["schemas"]["BedStatusSummaryDto"];
+            capacity?: components["schemas"]["CapacitySummaryDto"];
             /** Format: double */
             revenue?: number;
             /** Format: double */
@@ -3477,6 +3938,16 @@ export interface components {
             /** Format: double */
             waterM3?: number;
             repairs?: components["schemas"]["RepairStatusSummaryDto"];
+        };
+        FurnitureDto: {
+            /** Format: int32 */
+            id?: number;
+            /** Format: int32 */
+            roomId?: number;
+            name?: string | null;
+            /** Format: int32 */
+            quantity?: number;
+            status?: string | null;
         };
         GenerateInvoicesRequest: {
             month?: string | null;
@@ -3817,22 +4288,6 @@ export interface components {
             /** Format: int32 */
             totalCount?: number;
         };
-        RoomDetailDto: {
-            /** Format: int32 */
-            id?: number;
-            /** Format: int32 */
-            buildingId?: number;
-            buildingCode?: string | null;
-            roomNumber?: string | null;
-            /** Format: int32 */
-            floor?: number;
-            /** Format: int32 */
-            capacity?: number;
-            /** Format: double */
-            monthlyRentPerBed?: number;
-            isActive?: boolean;
-            beds?: components["schemas"]["BedDto"][] | null;
-        };
         RoomDto: {
             /** Format: int32 */
             id?: number;
@@ -3845,10 +4300,12 @@ export interface components {
             /** Format: int32 */
             capacity?: number;
             /** Format: double */
-            monthlyRentPerBed?: number;
+            monthlyRentPerPerson?: number;
             isActive?: boolean;
             /** Format: int32 */
-            bedCount?: number;
+            currentOccupants?: number;
+            isOccupied?: boolean;
+            isAvailable?: boolean | null;
         };
         RoomDtoPagedResult: {
             items?: components["schemas"]["RoomDto"][] | null;
@@ -3886,10 +4343,6 @@ export interface components {
             terminatedAt?: string;
             reason?: string | null;
         };
-        UpdateBedRequest: {
-            bedCode?: string | null;
-            status?: string | null;
-        };
         UpdateBuildingRequest: {
             code?: string | null;
             name?: string | null;
@@ -3917,7 +4370,7 @@ export interface components {
             /** Format: int32 */
             capacity?: number;
             /** Format: double */
-            monthlyRentPerBed?: number;
+            monthlyRentPerPerson?: number;
             isActive?: boolean;
         };
         UpdateTariffRequest: {

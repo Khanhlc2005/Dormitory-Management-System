@@ -3,14 +3,14 @@ import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../auth/AuthContext';
 import { ROLES } from '../../../auth/roles';
 import { RoomContracts } from '../contracts/RoomContracts';
-import { BedList } from './BedList';
 import { BuildingList } from './BuildingList';
+import { RoomDetail } from './RoomDetail';
 import { RoomList } from './RoomList';
 
 const toId = (value: string | null) => (value && /^[1-9]\d{0,8}$/.test(value) ? Number(value) : undefined);
 
 /**
- * Ba cấp Building → Room → Bed. Cấp đang xem nằm trên URL (?buildingId= hoặc ?roomId=)
+ * Ba cấp Building → Room → chi tiết phòng (nội thất, hợp đồng). Cấp đang xem nằm trên URL (?buildingId= hoặc ?roomId=)
  * nên drill-down và nút Back của trình duyệt dùng được. Quyền ghi thật do server quyết định.
  */
 export function BuildingsPage() {
@@ -25,7 +25,7 @@ export function BuildingsPage() {
     const canReadContracts = user?.role !== ROLES.MaintenanceStaff;
     return (
       <Space key={roomId} orientation="vertical" size="large" style={{ width: '100%' }}>
-        <BedList roomId={roomId} canWrite={canWrite} />
+        <RoomDetail roomId={roomId} canWrite={canWrite} />
         {canReadContracts && <RoomContracts roomId={roomId} />}
         {/* TODO(M2): chỉ số điện nước và hóa đơn của phòng (roomId) gắn vào đây. */}
       </Space>
