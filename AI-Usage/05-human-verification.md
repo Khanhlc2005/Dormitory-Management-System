@@ -29,7 +29,7 @@ Người đã kiểm chứng đầu ra AI như thế nào (build, test, đối c
 | Ca | Kết quả | Ghi chú |
 |---|---|---|
 | R1–R5, R7–R11 | Đạt | Import `invalid-1.xml`, `invalid-2.xml`, `invalid-business.xml`, file rỗng, file `.txt` đều hiện bảng lỗi, không trắng trang (sửa ở AI-103) |
-| R6 | Đạt có điều kiện | `valid.xml` gốc 6 dòng bị chặn BR-21 vì ca R2 đã tạo chỉ số 2026-12. Bỏ dòng A101-Electricity rồi import lại thì thành công 5 dòng. File gốc chưa import được trên dữ liệu đã test |
+| R6 | Đạt có điều kiện | Trong buổi test: `valid.xml` gốc 6 dòng bị chặn BR-21 (dòng A101-Electricity tháng 11, vì ca R2 đã tạo chỉ số A101-Electricity tháng 2026-12). Bỏ dòng đó rồi import lại thì thành công 5 dòng. Lần từ chối đầu tiên sáng 15/12 trên Pages (AI-103) xảy ra trước buổi test: nguyên nhân chưa xác định vì lúc đó trang trắng nên không thấy bảng lỗi. Cần import lại `valid.xml` sau khi reset DB để chốt |
 | T1, T4 | Đạt | Resident không vào được tab Tariffs |
 | T2 | Lỗi → sửa ở AI-111 | ELEC-2026 còn hiệu lực đến 2029-12-31 nhưng hiện Expired; ELEC-TEST-2030 chưa hiệu lực nhưng hiện Current (`IsCurrent` tính theo `EffectiveTo == null`). Giá cũ sau khi sửa bằng `PUT /api/tariffs/3`: nghi trình duyệt cache GET (không có `Cache-Control`), chờ kiểm chứng DevTools |
 | T3 | Lỗi → sửa ở AI-111 | Nhập giá 0, ô nhập tự đổi thành 1 và tạo được tariff; người dùng không được báo |
@@ -41,7 +41,7 @@ Người đã kiểm chứng đầu ra AI như thế nào (build, test, đối c
 | D1 | Chưa đạt | `/invoices?overdue=true` chưa lọc (`InvoicesPage` chưa đọc tham số URL, việc M2 còn tồn) |
 | D2 | Đạt | Tháng 2026-11: A201 Electricity = 0, Water = 0, cờ "Zero · occupied" |
 
-Buổi test đã đổi dữ liệu demo (tariff ELEC-TEST-2030, chỉ số 2026-12, 5 chỉ số tháng 11, 3 hóa đơn, hủy và thanh toán hóa đơn). Trước buổi bảo vệ 17/12 phải reset DB và chạy lại seed; chỉ xóa chỉ số tháng 12 thì `valid.xml` vẫn bị BR-19 chặn.
+Buổi test đã đổi dữ liệu demo (tariff ELEC-TEST-2030, chỉ số 2026-12, 5 chỉ số tháng 11, 3 hóa đơn, hủy và thanh toán hóa đơn). Trước buổi bảo vệ 17/12 phải reset DB và chạy lại seed; chỉ xóa chỉ số tháng 12 thì `valid.xml` vẫn bị BR-19 (mỗi phòng, tháng, loại chỉ một chỉ số) chặn ở 5 dòng tháng 11 đã import trong buổi test.
 
 ### Kiểm tay 1 hóa đơn (bắt buộc theo đề)
 
