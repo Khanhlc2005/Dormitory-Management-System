@@ -310,7 +310,7 @@ export const LoginPage: React.FC = () => {
                 Register as resident
               </Typography.Title>
               <Typography.Paragraph style={{ fontSize: 13, color: '#64748B', marginBottom: 16 }}>
-                Create a resident account for dormitory approval (BR-07, BR-10).
+                Create a resident account for dormitory approval.
               </Typography.Paragraph>
               <RegisterForm />
             </div>

@@ -260,7 +260,7 @@ export const DashboardPage: React.FC = () => {
       render: (v: number) => <MoneyText amount={v} compact />,
     },
     {
-      title: 'OPEN REPAIRS',
+      title: 'OPEN REPAIRS (NOW)',
       dataIndex: 'openRepairs',
       align: 'right',
       render: (v: number) => (
@@ -472,7 +472,7 @@ export const DashboardPage: React.FC = () => {
                 style={{ borderColor: '#E2E8F0', height: '100%' }}
               >
                 <div style={{ fontSize: 11, fontWeight: 600, color: '#64748B', letterSpacing: '0.05em' }}>
-                  OPEN REPAIRS (OPENED IN PERIOD)
+                  OPEN REPAIRS (NOW)
                 </div>
                 <div className="tabular-nums" style={{ fontSize: 26, fontWeight: 700, color: '#2563EB', margin: '4px 0' }}>
                   {summary.repairs.openRepairs}
@@ -554,6 +554,8 @@ export const DashboardPage: React.FC = () => {
             <Col xs={24} lg={8}>
               <Card
                 title="Repair status distribution"
+                // Đơn mở đếm tại thời điểm hiện tại, đơn đã đóng đếm theo kỳ (issue #41, review PR #45 điểm 1)
+                extra={<span style={{ fontSize: 12, color: '#64748B' }}>Open: now · Closed: in period</span>}
                 size="small"
                 style={{ borderColor: '#E2E8F0', height: '100%' }}
               >

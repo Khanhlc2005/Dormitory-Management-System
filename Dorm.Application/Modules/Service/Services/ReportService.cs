@@ -114,21 +114,26 @@ public sealed class ReportService(
         var electricityKwh = readings.Where(r => r.UtilityType == UtilityType.Electricity).Sum(r => r.Consumption);
         var waterM3 = readings.Where(r => r.UtilityType == UtilityType.Water).Sum(r => r.Consumption);
 
-        // 4. Sua chua (BR-40)
-        var repairsQuery = db.MaintenanceRequests
-            .AsNoTracking()
-            .Where(r => r.CreatedAt >= range.FromUtc && r.CreatedAt < range.ToUtcExclusive);
-
+        // 4. Sua chua (BR-40). Don dang mo (Submitted/Assigned/InProgress) dem tai thoi diem hien tai, khong loc theo ky,
+        // khop badge "open" o sidebar (issue #41). Don da dong (Completed/Rejected/Cancelled) van tinh theo ky.
+        var repairsQuery = db.MaintenanceRequests.AsNoTracking().AsQueryable();
         if (query.BuildingId.HasValue)
             repairsQuery = repairsQuery.Where(r => r.Room.BuildingId == query.BuildingId.Value);
 
-        var repairStatuses = await repairsQuery.Select(r => r.Status).ToListAsync(ct);
+        var openStatuses = await repairsQuery
+            .Where(r => r.Status == RepairStatus.Submitted || r.Status == RepairStatus.Assigned || r.Status == RepairStatus.InProgress)
+            .Select(r => r.Status)
+            .ToListAsync(ct);
+        var repairStatuses = await repairsQuery
+            .Where(r => r.CreatedAt >= range.FromUtc && r.CreatedAt < range.ToUtcExclusive)
+            .Select(r => r.Status)
+            .ToListAsync(ct);
 
         var repairsSummary = new RepairStatusSummaryDto(
-            OpenRepairs: ReportCalculations.CountOpenRepairs(repairStatuses),
-            Submitted: repairStatuses.Count(s => s == RepairStatus.Submitted),
-            Assigned: repairStatuses.Count(s => s == RepairStatus.Assigned),
-            InProgress: repairStatuses.Count(s => s == RepairStatus.InProgress),
+            OpenRepairs: ReportCalculations.CountOpenRepairs(openStatuses),
+            Submitted: openStatuses.Count(s => s == RepairStatus.Submitted),
+            Assigned: openStatuses.Count(s => s == RepairStatus.Assigned),
+            InProgress: openStatuses.Count(s => s == RepairStatus.InProgress),
             Completed: repairStatuses.Count(s => s == RepairStatus.Completed),
             Rejected: repairStatuses.Count(s => s == RepairStatus.Rejected),
             Cancelled: repairStatuses.Count(s => s == RepairStatus.Cancelled));
@@ -226,12 +231,13 @@ public sealed class ReportService(
             .Select(p => new { p.Invoice.Room.BuildingId, p.Amount })
             .ToListAsync(ct);
 
+        // Don dang mo: tinh hien tai (issue #41); don hoan thanh: tinh theo ky
         var repairs = await db.MaintenanceRequests
             .AsNoTracking()
             .Where(r =>
                 buildingIds.Contains(r.Room.BuildingId) &&
-                r.CreatedAt >= range.FromUtc &&
-                r.CreatedAt < range.ToUtcExclusive)
+                ((r.Status == RepairStatus.Submitted || r.Status == RepairStatus.Assigned || r.Status == RepairStatus.InProgress) ||
+                 (r.CreatedAt >= range.FromUtc && r.CreatedAt < range.ToUtcExclusive)))
             .Select(r => new { r.Room.BuildingId, r.Status })
             .ToListAsync(ct);
 
