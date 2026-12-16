@@ -29,8 +29,9 @@ public class TariffService(AppDbContext db, TimeProvider clock) : ITariffService
             var type = UtilityTypeNames.Parse(query.UtilityType!);
             q = q.Where(t => t.UtilityType == type);
         }
+        var today = Today();
         if (query.CurrentOnly == true)
-            q = q.Where(t => t.EffectiveTo == null);
+            q = q.Where(t => t.EffectiveFrom <= today && (t.EffectiveTo == null || t.EffectiveTo >= today));
         var search = query.Search?.Trim();
         if (!string.IsNullOrEmpty(search))
             q = q.Where(t => EF.Functions.ILike(t.Code, $"%{VietnamTime.EscapeLike(search)}%", "\\"));
@@ -52,13 +53,13 @@ public class TariffService(AppDbContext db, TimeProvider clock) : ITariffService
         var total = await q.CountAsync(ct);
         // Loc + phan trang ngay trong SQL; chi map DTO cho dung 1 trang
         var rows = await q.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
-        return new PagedResult<TariffDto>(rows.Select(ToDto).ToList(), page, pageSize, total);
+        return new PagedResult<TariffDto>(rows.Select(t => ToDto(t, today)).ToList(), page, pageSize, total);
     }
 
     public async Task<TariffDto?> GetAsync(int id, CancellationToken ct = default)
     {
         var t = await db.Tariffs.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct);
-        return t is null ? null : ToDto(t);
+        return t is null ? null : ToDto(t, Today());
     }
 
     public async Task<BillingResult<TariffDto>> CreateAsync(CreateTariffRequest request, CancellationToken ct = default)
@@ -97,7 +98,7 @@ public class TariffService(AppDbContext db, TimeProvider clock) : ITariffService
             // Unique index (Code, tariff hien hanh moi loai) bat truong hop 2 request tao cung luc.
             return BillingResult<TariffDto>.Conflict("The tariff was just changed by someone else. Please reload the list.");
         }
-        return BillingResult<TariffDto>.Ok(ToDto(tariff));
+        return BillingResult<TariffDto>.Ok(ToDto(tariff, Today()));
     }
 
     public async Task<BillingResult<TariffDto>> UpdateAsync(int id, UpdateTariffRequest request, CancellationToken ct = default)
@@ -120,7 +121,7 @@ public class TariffService(AppDbContext db, TimeProvider clock) : ITariffService
         {
             return BillingResult<TariffDto>.Conflict("The tariff was just changed by someone else. Please reload the list.");
         }
-        return BillingResult<TariffDto>.Ok(ToDto(tariff));
+        return BillingResult<TariffDto>.Ok(ToDto(tariff, Today()));
     }
 
     /// <summary>BR-18: tariff da gan vao UtilityReading thi coi la da dung (D-20 da noi).</summary>
@@ -135,6 +136,8 @@ public class TariffService(AppDbContext db, TimeProvider clock) : ITariffService
     private DateOnly Today() =>
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), VnTimeZone).DateTime);
 
-    private static TariffDto ToDto(Tariff t) =>
-        new(t.Id, t.Code, t.UtilityType.ToString(), t.UnitPrice, t.EffectiveFrom, t.EffectiveTo, t.EffectiveTo == null);
+    /// <summary>IsCurrent: dang hieu luc hom nay (gio VN) = da bat dau va chua het han. Khac "tariff mo" (EffectiveTo == null) ma CreateAsync dung de dong tariff cuoi.</summary>
+    private static TariffDto ToDto(Tariff t, DateOnly today) =>
+        new(t.Id, t.Code, t.UtilityType.ToString(), t.UnitPrice, t.EffectiveFrom, t.EffectiveTo,
+            t.EffectiveFrom <= today && (t.EffectiveTo == null || t.EffectiveTo >= today));
 }

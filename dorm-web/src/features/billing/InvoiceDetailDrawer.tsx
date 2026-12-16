@@ -136,8 +136,12 @@ const PaymentModal: React.FC<{ detail: InvoiceDetail; onClose: () => void }> = (
       {pay.isError && <Alert type="error" showIcon title={errorText(pay.error)} style={{ marginBottom: 16 }} />}
       <Form form={form} layout="vertical" initialValues={{ amount: detail.invoice.balance, method: 'Cash' }} onFinish={(v) => pay.mutate(v)}>
         <Form.Item name="amount" label="Amount (VND)" extra={`Outstanding: ${formatVnd(detail.invoice.balance)}`}
-          rules={[{ required: true, message: 'Please enter the amount.' }]}>
-          <InputNumber min={1} max={detail.invoice.balance} precision={0} style={{ width: '100%' }} />
+          rules={[
+            { required: true, message: 'Please enter the amount.' },
+            // Báo lỗi thay vì để InputNumber tự sửa số (kiểm thử giao diện I7)
+            { type: 'number', min: 1, max: detail.invoice.balance, message: `Amount must be between 1 and ${formatVnd(detail.invoice.balance)}.` },
+          ]}>
+          <InputNumber precision={0} style={{ width: '100%' }} />
         </Form.Item>
         <Form.Item name="method" label="Method" rules={[{ required: true }]}>
           <Select options={[{ value: 'Cash', label: 'Cash' }, { value: 'BankTransfer', label: 'Bank transfer' }]} />
