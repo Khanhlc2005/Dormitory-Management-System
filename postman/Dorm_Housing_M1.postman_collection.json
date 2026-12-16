@@ -3937,6 +3937,12 @@
               "path": [
                 "api",
                 "rooms"
+              ],
+              "query": [
+                {
+                  "key": "buildingId",
+                  "value": "{{buildingId}}"
+                }
               ]
             },
             "auth": {
@@ -3976,6 +3982,16 @@
               "path": [
                 "api",
                 "rooms"
+              ],
+              "query": [
+                {
+                  "key": "buildingId",
+                  "value": "{{buildingId}}"
+                },
+                {
+                  "key": "status",
+                  "value": "All"
+                }
               ]
             },
             "auth": {
@@ -4015,6 +4031,16 @@
               "path": [
                 "api",
                 "rooms"
+              ],
+              "query": [
+                {
+                  "key": "buildingId",
+                  "value": "{{buildingId}}"
+                },
+                {
+                  "key": "status",
+                  "value": "x"
+                }
               ]
             },
             "auth": {
@@ -4106,6 +4132,16 @@
               "path": [
                 "api",
                 "buildings"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "PM-{{run}}"
+                },
+                {
+                  "key": "status",
+                  "value": "Inactive"
+                }
               ]
             },
             "auth": {
