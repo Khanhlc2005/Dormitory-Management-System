@@ -33,7 +33,7 @@ import {
   StatusTag,
 } from '../../components/common';
 import { PageHeader } from '../../layouts/PageHeader';
-import { billingApi, previousMonth, type Invoice } from '../billing/api';
+import { billingApi, type Invoice } from '../billing/api';
 import {
   serviceApi,
   type AbnormalUsageDto,
@@ -53,8 +53,14 @@ const REPAIR_PIE_COLORS: Record<string, string> = {
 // Same roles as the /invoices route in App.tsx
 const INVOICE_ROLES: string[] = [ROLES.DormitoryAdmin, ROLES.Manager, ROLES.FinanceOfficer];
 
+// Current month in Asia/Ho_Chi_Minh, so repairs created this month appear in the charts.
+function currentMonth(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit' })
+    .format(new Date());
+}
+
 function defaultMonthRange(): { from: string; to: string } {
-  const to = previousMonth();
+  const to = currentMonth();
   const [toY, toM] = to.split('-').map(Number);
   const fromDate = new Date(Date.UTC(toY, toM - 6, 1));
   const pad = (n: number) => String(n).padStart(2, '0');
